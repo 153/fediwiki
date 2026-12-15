@@ -1,0 +1,305 @@
+"""Wiki text: titles, [[links]], and turning Markdown into safe HTML.
+
+Short links are always resolved from the page's home subwiki, so a copy of a page on another
+server links to the same places as the original.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Callable, Iterable
+from urllib.parse import quote
+
+import nh3
+from markdown_it import MarkdownIt
+from markdown_it.rules_inline import StateInline
+from mdit_py_plugins.footnote import footnote_plugin
+
+from . import urls
+from .config import settings
+
+HOME = "Home"                       # every subwiki's front page
+MAX_TITLE = 200
+WIKI_NAME_RE = re.compile(r"[a-z0-9_.\-]{1,64}")
+DOMAIN_RE = re.compile(r"[a-z0-9.\-]+(?::\d{1,5})?")
+
+
+class TitleError(ValueError):
+    pass
+
+
+# ---- text ------------------------------------------------------------------------------------
+
+
+def normalize_text(text: str) -> str:
+    """Text as an editor here saves it: \\n line endings, and one at the end."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n").rstrip()
+    return text + "\n" if text else ""
+
+
+def digest(text: str) -> str:
+    return "sha-256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def clean_line(text: str | None, limit: int) -> str:
+    """One line of plain text."""
+    text = "".join(" " if unicodedata.category(c)[0] == "C" else c for c in str(text or ""))
+    return " ".join(text.split())[:limit]
+
+
+def plain_text(markup: str | None, limit: int = 1000) -> str:
+    """The words in some HTML from another server."""
+    text = re.sub(r"<(?:br|/p|/div|/li)\b[^>]*>", " ", str(markup or ""), flags=re.I)
+    return clean_line(html.unescape(nh3.clean(text, tags=set())), limit)
+
+
+# ---- titles ----------------------------------------------------------------------------------
+
+
+def clean_title(title: str | None) -> str:
+    """A title in its usual form. Raises TitleError if it can't be one."""
+    raw = unicodedata.normalize("NFC", str(title or ""))
+    if any(unicodedata.category(c) in ("Cc", "Cs", "Co", "Cn") for c in raw if c not in "\t\r\n"):
+        raise TitleError("A title can't contain control characters.")
+    title = " ".join(raw.replace("_", " ").split())
+    if not title:
+        raise TitleError("A page needs a title.")
+    if len(title) > MAX_TITLE:
+        raise TitleError(f"A title can be at most {MAX_TITLE} characters.")
+    if bad := re.search(r"[\[\]|#<>{}\\]", title):
+        raise TitleError(f"A title can't contain “{bad.group()}”.")
+    if title.startswith("!"):
+        raise TitleError("A title can't start with “!”, which marks another subwiki.")
+    if any(part.strip() in ("", ".", "..") for part in title.split("/")):
+        raise TitleError("A title can't start or end with “/”, or have an empty part between two.")
+    if re.match(r"(category|file):", title, re.I):
+        raise TitleError("A title can't start with “Category:” or “File:”.")
+    return title
+
+
+def title_key(title: str) -> str:
+    """Titles that differ only in capitals or underscores are the same page."""
+    return " ".join(unicodedata.normalize("NFC", title).replace("_", " ").split()).casefold()
+
+
+# ---- links -----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Target:
+    """Where a [[link]] points. `title` None means the subwiki itself."""
+    name: str
+    domain: str
+    title: str | None
+    section: str = ""
+
+    @property
+    def wiki(self) -> str:
+        return f"{self.name}@{self.domain}"
+
+    @property
+    def key(self) -> str:
+        return title_key(self.title or HOME)
+
+    @property
+    def local(self) -> bool:
+        return self.domain == settings.domain
+
+    @property
+    def handle(self) -> str:
+        return self.name if self.local else self.wiki
+
+    def path(self) -> str:
+        path = urls.page_path(self.handle, self.title) if self.title else urls.wiki_path(self.handle)
+        return path + (f"#{slug(self.section)}" if self.section else "")
+
+
+def parse_wiki_address(text: str, domain: str | None = None) -> tuple[str, str] | None:
+    """(name, domain) from "!name@server" or "!name" (on `domain`, or this server)."""
+    name, _, server = text.strip().removeprefix("!").partition("@")
+    name, server = name.strip().lower(), (server.strip() or domain or settings.domain).lower()
+    if WIKI_NAME_RE.fullmatch(name) and DOMAIN_RE.fullmatch(server):
+        return name, server
+    return None
+
+
+def parse_target(text: str, name: str, domain: str) -> Target | None:
+    """What [[text]] points at, in a page of the subwiki `name`@`domain`. None if it isn't a link."""
+    text = text.strip()
+    if text.startswith("!"):
+        address, _, rest = text.partition("/")
+        address, _, section = address.partition("#")
+        parsed = parse_wiki_address(address, domain)
+        if parsed is None:
+            return None
+        name, domain = parsed
+        if not rest:
+            return Target(name, domain, None, section.strip())
+        text = rest
+    title, _, section = text.partition("#")
+    if not title.strip():
+        return None
+    try:
+        return Target(name, domain, clean_title(title), section.strip())
+    except TitleError:
+        return None
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^\w]+", "-", text.casefold()).strip("-") or "section"
+
+
+# ---- rendering -------------------------------------------------------------------------------
+
+
+@dataclass
+class Rendered:
+    html: str = ""
+    toc: list[tuple[int, str, str]] = field(default_factory=list)   # level, id, text
+    links: list[Target] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
+    redirect: Target | None = None
+
+
+def _wikilink(state: StateInline, silent: bool) -> bool:
+    m = _WIKILINK_RE.match(state.src, state.pos, state.posMax)
+    if not m:
+        return False
+    env = state.env
+    inner, _, label = m.group(1).partition("|")
+    inner, label = inner.strip(), label.strip()
+    kind, _, rest = inner.partition(":")
+    if kind.casefold() == "category" and rest.strip():
+        if not silent:
+            name = clean_line(rest, MAX_TITLE)
+            if name.casefold() not in {c.casefold() for c in env["categories"]}:
+                env["categories"].append(name)
+    elif kind.casefold() == "file" and rest.strip():
+        if not silent:
+            token = state.push("wikifile", "", 0)
+            token.meta = {"name": rest.strip(), "label": label}
+    else:
+        target = parse_target(inner, env["name"], env["domain"])
+        if target is None:
+            return False
+        if not silent:
+            token = state.push("wikilink", "", 0)
+            token.meta = {"target": target, "label": label or (target.title if inner.startswith("!") else inner.removeprefix("#")) or inner}
+            env["links"].append(target)
+    state.pos = m.end()
+    return True
+
+
+_WIKILINK_RE = re.compile(r"\[\[([^\[\]\n]{1,500})\]\]")
+_REDIRECT_RE = re.compile(r"\s*#redirect\s*\[\[([^\[\]\n|]{1,500})(?:\|[^\[\]\n]*)?\]\]", re.I)
+
+
+def _render_wikilink(renderer, tokens, idx, options, env) -> str:
+    target, label = tokens[idx].meta["target"], tokens[idx].meta["label"]
+    href, missing = env["href"](target), target in env["missing"]
+    cls = "wikilink" + (" new" if missing else "")
+    title = target.title or target.name
+    if target.wiki != f"{env['name']}@{env['domain']}":
+        title += f" · !{target.wiki}"
+        if target.domain != env["domain"]:
+            cls += " elsewhere"
+    if missing:
+        title += " (not written yet)"
+    return f'<a class="{cls}" href="{html.escape(href)}" title="{html.escape(title)}">{html.escape(label)}</a>'
+
+
+def _render_file(renderer, tokens, idx, options, env) -> str:
+    meta = tokens[idx].meta
+    src = html.escape(env["files"] + quote(meta["name"].replace(" ", "_")))
+    label = html.escape(meta["label"])
+    caption = f'<span class="caption">{label}</span>' if label else ""
+    return (f'<span class="figure"><a href="{src}"><img src="{src}" alt="{label or html.escape(meta["name"])}" '
+            f'loading="lazy"></a>{caption}</span>')
+
+
+def _render_image(renderer, tokens, idx, options, env) -> str:
+    # Pictures from elsewhere become links: showing them would tell that site who reads the page.
+    token = tokens[idx]
+    src = str(token.attrs.get("src", ""))
+    return (f'<a class="external" rel="nofollow noopener" href="{html.escape(src)}">'
+            f'{html.escape(token.content or src)}</a>')
+
+
+def _render_link_open(renderer, tokens, idx, options, env) -> str:
+    token = tokens[idx]
+    if str(token.attrs.get("href", "")).startswith(("http://", "https://", "//")):
+        token.attrSet("class", "external")
+        token.attrSet("rel", "nofollow noopener")
+    return renderer.renderToken(tokens, idx, options, env)
+
+
+def _parser() -> MarkdownIt:
+    md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "strikethrough", "linkify"])
+    md.use(footnote_plugin)
+    md.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    md.inline.ruler.before("link", "wikilink", _wikilink)
+    md.add_render_rule("wikilink", _render_wikilink)
+    md.add_render_rule("wikifile", _render_file)
+    md.add_render_rule("image", _render_image)
+    md.add_render_rule("link_open", _render_link_open)
+    return md
+
+
+_md = _parser()
+
+_TAGS = {"a", "p", "br", "hr", "strong", "em", "s", "code", "pre", "blockquote", "ul", "ol", "li", "h1", "h2",
+         "h3", "h4", "h5", "h6", "span", "sup", "sub", "table", "thead", "tbody", "tr", "th", "td", "img", "section"}
+_ATTRS = {"*": {"id", "class"}, "a": {"href", "title", "rel"}, "img": {"src", "alt", "title", "loading"},
+          "ol": {"start"}}
+
+
+def _inline_text(token) -> str:
+    parts = []
+    for t in token.children or []:
+        if t.type in ("text", "code_inline"):
+            parts.append(t.content)
+        elif t.type == "wikilink":
+            parts.append(t.meta["label"])
+        elif t.type in ("softbreak", "hardbreak"):
+            parts.append(" ")
+    return "".join(parts).strip()
+
+
+def render(source: str, name: str, domain: str, *, files: str = "",
+           missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False) -> Rendered:
+    """Render a page of the subwiki `name`@`domain`.
+
+    `missing` picks out the links whose pages don't exist. `absolute` writes full addresses, for
+    readers on other servers.
+    """
+    out = Rendered()
+
+    def href(target: Target) -> str:
+        return (urls.base() if absolute else "") + target.path()
+
+    env: dict = {"name": name, "domain": domain, "files": files, "links": out.links,
+                 "categories": out.categories, "href": href, "missing": set()}
+    if m := _REDIRECT_RE.match(source):
+        out.redirect = parse_target(m.group(1), name, domain)
+        if out.redirect:
+            out.links.append(out.redirect)
+    tokens = _md.parse(source, env)
+    used: dict[str, int] = {}
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            text = _inline_text(tokens[i + 1])
+            anchor = slug(text)
+            used[anchor] = used.get(anchor, 0) + 1
+            if used[anchor] > 1:
+                anchor += f"-{used[anchor]}"
+            token.attrSet("id", anchor)
+            out.toc.append((int(token.tag[1]), anchor, text))
+    if missing is not None and out.links:
+        env["missing"] = missing(set(out.links))
+    out.html = nh3.clean(_md.renderer.render(tokens, _md.options, env), tags=_TAGS, attributes=_ATTRS,
+                         url_schemes={"http", "https", "mailto"}, link_rel=None)
+    return out

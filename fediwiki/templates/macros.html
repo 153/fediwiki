@@ -1,0 +1,47 @@
+{% macro token(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+
+{% macro when(dt) %}<time datetime="{{ dt.isoformat() }}Z" title="{{ dt|full_time }}">{{ dt|ago }}</time>{% endmacro %}
+
+{% macro person(u) %}{% if u.deleted %}<span class="person">deleted user</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.username }}{% if not u.local %}<span class="at">@{{ u.domain }}</span>{% endif %}</a>{% endif %}{% endmacro %}
+
+{% macro address(w) %}<span class="address">!{{ w.name }}<span class="at">@{{ w.domain }}</span></span>{% endmacro %}
+
+{% macro credit(r) %}{{ person(r.author) }}
+{%- if r.restored_from %} <span class="mark" title="This version came from a subwiki download. The name is as given there.">restored</span>
+{%- elif r.confirmed is false %} <span class="mark warn" title="The author's own server didn't confirm that they wrote this.">author not confirmed</span>{% endif %}
+{%- if r.merged %} <span class="mark" title="Combined with changes someone else made at the same time">merged</span>{% endif %}{% endmacro %}
+
+{% macro changes(revisions, show_wiki=true) %}
+<ul class="changes">
+{% for r in revisions %}
+  <li>
+    <div><a class="what" href="{{ r.page.path }}">{{ r.title }}</a>{% if show_wiki %} <a class="in" href="{{ r.page.wiki.path }}">!{{ r.page.wiki.handle }}</a>{% endif %}
+      {% if r.number == 1 %}<span class="mark new">new</span>{% endif %}</div>
+    <div class="meta">{{ credit(r) }}, {{ when(r.published_at) }}
+      {% if r.number > 1 %}(<a href="/page/{{ r.page_id }}/diff?new={{ r.number }}">changes</a>){% endif %}
+      {% if r.summary %}<q class="summary">{{ r.summary }}</q>{% endif %}</div>
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro diff_table(rows) %}
+{% if rows %}
+<div class="scroll"><table class="diff">
+  {% for row in rows %}
+    {% if row.kind == 'gap' %}<tr class="gap"><td colspan="4">⋯</td></tr>
+    {% else %}<tr class="{{ row.kind }}"><td class="n">{{ row.old or '' }}</td><td class="n">{{ row.new or '' }}</td>
+      <td class="sign">{{ {'gone': '−', 'new': '+'}.get(row.kind, '') }}</td><td class="line">{{ row.html }}</td></tr>{% endif %}
+  {% endfor %}
+</table></div>
+{% else %}<p class="quiet-text">The text is the same.</p>{% endif %}
+{% endmacro %}
+
+{% macro edit_state(e) %}
+{%- if e.status == 'sending' %}<span class="state waiting">Sent to {{ e.wiki.domain }}</span>
+{%- elif e.status == 'held' %}<span class="state waiting">Waiting for a moderator</span>
+{%- elif e.status == 'accepted' %}<span class="state good">Live</span>
+{%- elif e.status == 'refused' %}<span class="state bad">{{ 'Needs sorting out' if e.reason == 'conflict' else 'Not accepted' }}</span>
+{%- elif e.status == 'withdrawn' %}<span class="state">Withdrawn</span>
+{%- else %}<span class="state bad">No answer</span>{% endif %}
+{% endmacro %}

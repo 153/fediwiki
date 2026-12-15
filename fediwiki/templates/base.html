@@ -1,0 +1,61 @@
+{% from "macros.html" import token %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.name }}{% endblock %}</title>
+  <link rel="icon" href="{{ static_url('icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+  <script src="{{ static_url('site.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>
+    <form class="find" action="/search" method="get" role="search">
+      <input type="search" name="q" value="{{ q or '' }}" placeholder="Search, or !wiki@server" aria-label="Search, or open a subwiki by its address">
+    </form>
+    <nav aria-label="Your account">
+      {% if user %}
+        {% if waiting %}<a class="waiting" href="/review">{{ waiting }} to review</a>{% endif %}
+        <details class="menu">
+          <summary>{{ user.username }}</summary>
+          <div>
+            <a href="/u/{{ user.username }}">Your page</a>
+            <a href="/edits">Your edits</a>
+            <a href="/review">Review</a>
+            <a href="/new-wiki">Start a subwiki</a>
+            <a href="/settings">Settings</a>
+            {% if user.is_admin %}<a href="/admin">Admin</a>{% endif %}
+            <form method="post" action="/logout">{{ token(csrf) }}<button class="plain">Log out</button></form>
+          </div>
+        </details>
+      {% else %}
+        <a href="/login?next={{ here|urlencode }}">Log in</a>
+        {% if settings.open_signups %}<a class="button small" href="/register">Sign up</a>{% endif %}
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<div class="frame{% block frame %}{% endblock %}">
+{% block side %}{% endblock %}
+<main id="content">
+  {% for kind, message in flashes %}<p class="flash {{ kind }}" role="status">{{ message }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</div>
+<footer class="site">
+  <span>{{ settings.domain }}</span>
+  <a href="/about">About</a>
+  <a href="/help">Writing help</a>
+  <a href="/log">Moderation log</a>
+  <span>fediwiki {{ version }}</span>
+  <form method="post" action="/theme" class="theme">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
+    <label>Colours
+      <select name="theme">{% for t, label in (('auto', 'Automatic'), ('light', 'Light'), ('dark', 'Dark')) %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="small quiet">Use</button></form>
+</footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Search · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<form class="row" action="/search" method="get"><input type="search" name="q" value="{{ q }}" aria-label="Search for">{% if inside %}<input type="hidden" name="wiki" value="{{ inside.handle }}">{% endif %}<button>Search</button></form>
+{% if inside %}<p>In {{ inside.title }} only. <a href="/search?q={{ q|urlencode }}">Search everything here</a></p>{% endif %}
+{% if error %}<p class="flash error">{{ error }}</p>
+{% elif q and not hits %}<p>Nothing here matches “{{ q }}”.</p>{% endif %}
+<ul class="changes hits">{% for p, snippet in hits %}<li><div><a class="what" href="{{ p.path }}">{{ p.title }}</a> <a class="in" href="{{ p.wiki.path }}">!{{ p.wiki.handle }}</a></div><p>{{ snippet }}</p></li>{% endfor %}</ul>
+{% endblock %}

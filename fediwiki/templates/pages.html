@@ -1,0 +1,10 @@
+{% extends "wiki.html" %}
+{% block title %}All pages · {{ wiki.title }}{% endblock %}
+{% block content %}
+<h1>All pages</h1>
+{% if not wiki.local %}<p class="notice">These are the pages this server has copies of. {% if not follow %}Follow the subwiki to get all of them.{% endif %}</p>{% endif %}
+{% if pages %}<ul class="columns">{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul>{% else %}<p>None yet.</p>{% endif %}
+{% if categories %}<h2>Categories</h2><ul class="columns">{% for name, n in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(name) }}">{{ name }}</a> ({{ n }})</li>{% endfor %}</ul>{% endif %}
+{% if wanted %}<h2>Linked to, but not written yet</h2><ul class="columns">{% for title, n in wanted %}<li><a class="new" href="/wiki/{{ wiki.handle }}/new?title={{ title|urlencode }}">{{ title }}</a> ({{ n }})</li>{% endfor %}</ul>{% endif %}
+{% if deleted %}<h2>Deleted</h2><ul class="columns">{% for p in deleted %}<li><a href="/page/{{ p.id }}/history">{{ p.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

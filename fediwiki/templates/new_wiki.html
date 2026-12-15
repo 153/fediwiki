@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block title %}Start a subwiki · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Start a subwiki</h1>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+<form class="card" method="post" action="/new-wiki">{{ token(csrf) }}
+  <label>Title <input name="title" value="{{ form.title or '' }}" required maxlength="100" placeholder="Baking" autofocus></label>
+  <label>Name <input name="name" value="{{ form.name or '' }}" required pattern="[a-z0-9_]{2,32}" placeholder="baking" autocapitalize="none"></label>
+  <p class="hint">For its address, <code>!name@{{ settings.domain }}</code>: lower-case letters, digits and _. It can't be changed later.</p>
+  <label>What it's about <textarea name="description" rows="2" maxlength="500">{{ form.description or '' }}</textarea></label>
+  <fieldset><legend>Who can edit</legend>{% for key, text in POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ key }}"{% if key == (form.policy or 'reviewNewcomers') %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
+  <label>Licence of the text <select name="license">{% for url, name in licenses.items() %}<option value="{{ url }}"{% if url == form.license %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <p class="hint">Everyone who writes here agrees to it, so it can't be changed later.</p>
+  <button>Start it</button></form>
+<details class="card"><summary>Restore a download instead</summary>
+  <form method="post" action="/restore" enctype="multipart/form-data">{{ token(csrf) }}
+    <p>If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits.</p>
+    <label>Name for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
+    <label>File <input type="file" name="download" required accept=".zip,application/zip"></label>
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>Restore it</button></form></details>
+{% endblock %}

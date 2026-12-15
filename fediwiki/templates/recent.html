@@ -1,0 +1,4 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import changes %}
+{% block title %}Recent changes · {{ wiki.title }}{% endblock %}
+{% block content %}<h1>Recent changes</h1>{{ changes(revisions, false) }}<p><a href="/wiki/{{ wiki.handle }}/log">Moderation log</a></p>{% endblock %}

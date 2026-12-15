@@ -1,0 +1,25 @@
+# Copy to config.toml in the directory you start fediwiki from. Everything is optional;
+# the values shown are the defaults. Restart the server after changing anything.
+
+# name = "Fediwiki"              # shown in the header
+# main_wiki = ""                 # name of a subwiki here to show on the front page
+# contact = ""                   # shown on the About page, for reports and takedown requests
+# open_signups = true
+# captcha = true
+
+# subwiki_creation = "members"   # or "admins"
+# subwikis_per_day = 3           # per member
+# newcomer_edits = 3             # edits accepted in a subwiki before someone's no longer reviewed there
+# edits_per_10_minutes = 30      # per person, per subwiki
+# max_page_kb = 500
+# upload_max_mb = 5              # per image; 0 turns uploads off
+# restore_max_mb = 200           # largest subwiki download that can be restored here
+
+# Federation needs a real https:// domain. Don't change it once other servers have seen it.
+# base_url = "http://localhost:8000"
+# host = "127.0.0.1"
+# port = 8000
+# db = "fediwiki.db"
+# secret = ""                    # set a long random one, or every restart logs everyone out
+# proxy_headers = false          # true behind a reverse proxy
+# allow_private = false          # true only for testing servers on one machine

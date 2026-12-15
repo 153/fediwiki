@@ -1,0 +1,257 @@
+"""Signing up, logging in, settings, people's pages and the admin page."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import accounts, captcha, pages, ratelimit, wikis
+from ..ap import wants_activitypub
+from ..ap.outbound import wake
+from ..ap.routes import ap, tombstone
+from ..ap.serialize import user_actor
+from ..config import settings
+from ..db import get_db
+from ..errors import ServiceError
+from ..models import BlockedServer, Delivery, User, Wiki, utcnow
+from ..wikitext import DOMAIN_RE, clean_line
+from .deps import THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
+
+router = APIRouter()
+FORM = [Depends(verify_csrf)]
+
+
+def go(path: str) -> RedirectResponse:
+    return RedirectResponse(path, status_code=303)
+
+
+# ---- in and out -------------------------------------------------------------------------------
+
+
+def _signup_page(request: Request, status: int = 200, error: str = "", username: str = "", display_name: str = ""):
+    challenge = None
+    if settings.captcha and settings.open_signups:
+        challenge = request.session["captcha"] = captcha.new_challenge()
+    return render(request, "register.html", None, status=status, error=error, username=username,
+                  display_name=display_name, challenge=challenge)
+
+
+@router.get("/register")
+def register_page(request: Request, user: User | None = Depends(current_user)):
+    return go("/") if user else _signup_page(request)
+
+
+@router.post("/register", dependencies=FORM)
+def register(request: Request, username: str = Form(""), password: str = Form(""), display_name: str = Form(""),
+             answer: str = Form("", alias="captcha"), db: Session = Depends(get_db)):
+    first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
+    if not settings.open_signups and not first:
+        raise ServiceError("This server isn't taking new accounts.", 403)
+    values = {"username": username[:100], "display_name": display_name[:100]}
+    if settings.captcha and not captcha.check(request.session.pop("captcha", None), answer):
+        return _signup_page(request, 400, "Those weren't the characters in the picture. Here's another one.", **values)
+    if wait := ratelimit.signups.wait((address(request),)):
+        return _signup_page(request, 429, f"Too many new accounts from your network. Try again in "
+                                          f"{ratelimit.minutes(wait)}.", **values)
+    try:
+        user = accounts.register(db, username, password, display_name)
+    except ServiceError as e:
+        return _signup_page(request, e.status, e.message, **values)
+    ratelimit.signups.count((address(request),))
+    start_session(request, user)
+    flash(request, f"Welcome! You're @{user.username}@{settings.domain}.")
+    return go("/")
+
+
+@router.get("/captcha/{challenge}.png")
+def captcha_image(challenge: str):
+    image = captcha.image_png(challenge)
+    if image is None:
+        raise HTTPException(404)
+    return Response(image, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/login")
+def login_page(request: Request, next: str = "/", user: User | None = Depends(current_user)):
+    return go(safe_path(next)) if user else render(request, "login.html", None, next=safe_path(next))
+
+
+@router.post("/login", dependencies=FORM)
+def login(request: Request, username: str = Form(""), password: str = Form(""), next: str = Form("/"),
+          db: Session = Depends(get_db)):
+    one, everyone = (username.strip().lower()[:100], address(request)), (address(request),)
+
+    def again(message: str, status: int):
+        return render(request, "login.html", None, status=status, error=message, username=username[:100],
+                      next=safe_path(next))
+    wait = max(ratelimit.wrong_passwords_account.wait(one), ratelimit.wrong_passwords_address.wait(everyone))
+    if wait:
+        return again(f"Too many wrong passwords. Try again in {ratelimit.minutes(wait)}.", 429)
+    try:
+        user = accounts.log_in(db, username, password)
+    except ServiceError as e:
+        return again(e.message, e.status)
+    if user is None:
+        ratelimit.wrong_passwords_account.count(one)
+        ratelimit.wrong_passwords_address.count(everyone)
+        return again("That username and password don't match.", 403)
+    ratelimit.wrong_passwords_account.clear(one)
+    start_session(request, user)
+    return go(safe_path(next))
+
+
+@router.post("/logout", dependencies=FORM)
+def logout(request: Request):
+    request.session.clear()
+    return go("/")
+
+
+@router.post("/theme", dependencies=FORM)
+def set_theme(theme: str = Form("auto"), back: str = Form("/")):
+    response = go(safe_path(back))
+    response.set_cookie("theme", theme if theme in THEMES else "auto", max_age=365 * 86400, samesite="lax",
+                        secure=settings.secure_cookies)
+    return response
+
+
+# ---- settings ------------------------------------------------------------------------------------
+
+
+@router.get("/settings")
+def settings_page(request: Request, user: User = Depends(require_user)):
+    return render(request, "settings.html", user)
+
+
+@router.post("/settings/profile", dependencies=FORM)
+def save_profile(request: Request, display_name: str = Form(""), bio: str = Form(""),
+                 user: User = Depends(require_user), db: Session = Depends(get_db)):
+    accounts.update_profile(db, user, display_name, bio)
+    flash(request, "Saved.")
+    return go("/settings")
+
+
+@router.post("/settings/password", dependencies=FORM)
+def save_password(request: Request, old: str = Form(""), new: str = Form(""), user: User = Depends(require_user),
+                  db: Session = Depends(get_db)):
+    accounts.change_password(db, user, old, new)
+    start_session(request, user)
+    flash(request, "Your password is changed. You've been logged out everywhere else.")
+    return go("/settings")
+
+
+@router.post("/settings/delete", dependencies=FORM)
+def delete_account(request: Request, password: str = Form(""), user: User = Depends(require_user),
+                   db: Session = Depends(get_db)):
+    accounts.delete_account(db, user, password)
+    request.session.clear()
+    flash(request, "Your account is deleted.")
+    return go("/")
+
+
+# ---- people ----------------------------------------------------------------------------------------
+
+
+@router.get("/u/{handle}")
+def user_page(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    if wants_activitypub(request.headers.get("accept")):
+        who = accounts.find_local(db, handle) if "@" not in handle else None
+        if who is None:
+            raise HTTPException(404, "Nobody here by that name")
+        return tombstone(who.ap_id) if who.deleted else ap(user_actor(who))
+    who = accounts.find_handle(db, handle)
+    if who is None:
+        raise HTTPException(404, "Nobody by that name is known here.")
+    if who.deleted:
+        raise HTTPException(410, "This account has been deleted.")
+    started = db.scalars(select(Wiki).where(Wiki.creator_id == who.id, Wiki.deleted.is_(False)).order_by(Wiki.name))
+    return render(request, "user.html", user, who=who, revisions=pages.recent(db, author_id=who.id, limit=50),
+                  started=list(started))
+
+
+# ---- admin --------------------------------------------------------------------------------------------
+
+
+def require_admin(user: User = Depends(require_user)) -> User:
+    if not user.is_admin:
+        raise ServiceError("Only admins can see this page.", 403)
+    return user
+
+
+@router.get("/admin")
+def admin_page(request: Request, q: str = "", admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    here = list(db.scalars(select(Wiki).where(Wiki.local).order_by(Wiki.name)))
+    counts = dict(db.execute(select(Delivery.status, func.count()).group_by(Delivery.status)).all())
+    problems = db.scalars(select(Delivery).where(Delivery.last_error.is_not(None), Delivery.status != "done")
+                          .order_by(Delivery.id.desc()).limit(20))
+    return render(request, "admin.html", admin, q=q, people=accounts.search(db, q), local_wikis=here,
+                  page_counts=wikis.page_counts(db), counts=counts, problems=list(problems),
+                  blocked=list(db.scalars(select(BlockedServer).order_by(BlockedServer.domain))))
+
+
+@router.post("/admin/user", dependencies=FORM)
+def admin_user(request: Request, username: str = Form(""), action: str = Form(""),
+               admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    who = accounts.find_local(db, username)
+    if who is None or who.is_bot or who.deleted:
+        raise ServiceError("There's no such account here.", 404)
+    if who.id == admin.id:
+        raise ServiceError("You can't do that to your own account.")
+    actions = {"suspend": ("suspended", "suspended an account"),
+               "unsuspend": ("no longer suspended", "lifted a suspension"),
+               "admin": ("an admin now", "made an admin"), "unadmin": ("no longer an admin", "removed an admin")}
+    if action not in actions:
+        raise ServiceError("That can't be done.")
+    done, logged = actions[action]
+    if action in ("suspend", "unsuspend"):
+        who.suspended = action == "suspend"
+    else:
+        who.is_admin = action == "admin"
+    wikis.log(db, None, admin, logged, who.handle)
+    db.commit()
+    flash(request, f"@{who.username} is {done}.")
+    return go("/admin")
+
+
+@router.post("/admin/server", dependencies=FORM)
+def admin_server(request: Request, domain: str = Form(""), note: str = Form(""), remove: str = Form(""),
+                 admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    domain = domain.strip().lower().removeprefix("https://").removeprefix("http://").strip("/@").split(":")[0]
+    if not domain or not DOMAIN_RE.fullmatch(domain):
+        raise ServiceError("Give the server's domain, like example.com.")
+    row = db.get(BlockedServer, domain)
+    if remove:
+        if row:
+            db.delete(row)
+    elif domain == settings.domain.split(":")[0]:
+        raise ServiceError("That's this server.")
+    elif row is None:
+        db.add(BlockedServer(domain=domain, note=clean_line(note, 300)))
+    wikis.log(db, None, admin, "unblocked a server" if remove else "blocked a server", domain)
+    db.commit()
+    flash(request, f"{domain} is {'no longer ' if remove else ''}blocked.")
+    return go("/admin")
+
+
+@router.post("/admin/wiki", dependencies=FORM)
+def admin_wiki(request: Request, name: str = Form(""), action: str = Form(""), admin: User = Depends(require_admin),
+               db: Session = Depends(get_db)):
+    wiki = wikis.find(db, name)
+    if wiki is None or not wiki.local:
+        raise ServiceError("There's no such subwiki here.", 404)
+    wikis.set_deleted(db, admin, wiki, action == "delete")
+    flash(request, f"!{wiki.name} is {'deleted' if wiki.deleted else 'back'}.")
+    return go("/admin")
+
+
+@router.post("/admin/retry", dependencies=FORM)
+def admin_retry(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    n = 0
+    for d in db.scalars(select(Delivery).where(Delivery.status.in_(("pending", "failed")))):
+        d.status, d.next_attempt_at, n = "pending", utcnow(), n + 1
+    db.commit()
+    wake()
+    flash(request, f"Trying {n} deliver{'y' if n == 1 else 'ies'} again.")
+    return go("/admin")
+

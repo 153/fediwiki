@@ -1,0 +1,6 @@
+{% extends "wiki.html" %}
+{% block title %}{{ category }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+<h1>Category: {{ category }}</h1>
+{% if pages %}<ul class="columns">{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul>{% else %}<p>No pages are in this category. Put <code>[[Category:{{ category }}]]</code> in a page to add it.</p>{% endif %}
+{% endblock %}

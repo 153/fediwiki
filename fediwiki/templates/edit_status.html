@@ -1,0 +1,29 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, when, person, diff_table, edit_state %}
+{% block title %}Edit of {{ edit.title }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+<h1>{{ 'Your edit' if mine else 'Edit' }} of “{{ edit.title }}”</h1>
+<p class="meta">{{ person(edit.author) }}, {{ when(edit.published_at) }}. {{ edit_state(edit) }}</p>
+{% if edit.summary %}<p><q class="summary">{{ edit.summary }}</q></p>{% endif %}
+<div class="notice {% if edit.status in ('refused', 'unanswered') %}warn{% endif %}"{% if mine and edit.status in ('sending', 'held') and not edit.wiki.local %} data-watch="/edits/{{ edit.id }}/status" data-status="{{ edit.status }}"{% endif %}>
+{% if edit.status == 'sending' %}
+  <p>It's on its way to {{ edit.wiki.domain }}, where this subwiki lives. This usually takes a few seconds. If that server is down, yours keeps trying for a week.</p>
+{% elif edit.status == 'held' %}
+  <p>It isn't live yet. {{ edit.note or 'A moderator has to approve it first.' }}</p>
+{% elif edit.status == 'accepted' %}
+  <p>It's live{% if edit.revision and edit.revision.merged %}, combined with changes someone else made meanwhile{% endif %}. <a href="{{ edit.page.path }}">See the page</a></p>
+{% elif edit.status == 'refused' and edit.reason == 'conflict' %}
+  <p>Someone else changed the same lines before your edit arrived, so it couldn't be combined with theirs. Nothing of yours is lost.</p>
+  {% if mine %}<p><a class="button" href="/edits/{{ edit.id }}/fix">Sort out the changes</a></p>{% endif %}
+{% elif edit.status == 'refused' %}
+  <p>{{ REASONS.get(edit.reason, 'The subwiki refused it.') }}{% if edit.note and edit.note != REASONS.get(edit.reason) %} <q>{{ edit.note }}</q>{% endif %}</p>
+{% elif edit.status == 'withdrawn' %}<p>You took this edit back.</p>
+{% else %}<p>{{ edit.note }} Its text is kept here.</p>{% endif %}
+{% if mine and edit.status in ('refused', 'unanswered', 'withdrawn') and edit.reason != 'conflict' %}<p><a class="button quiet" href="/edits/{{ edit.id }}/fix">Open it in the editor</a></p>{% endif %}
+{% if mine and edit.status in ('sending', 'held') %}<form method="post" action="/edits/{{ edit.id }}/withdraw">{{ token(csrf) }}<button class="quiet small">Take it back</button></form>{% endif %}
+</div>
+{% if held_here and moderator %}{% include "decide.html" %}{% endif %}
+{% if edit.base_title and edit.base_title != edit.title %}<p>Renames the page from “{{ edit.base_title }}”.</p>{% endif %}
+<h2>{{ 'What it changes' if edit.page_ap_id else 'The new page' }}</h2>
+{{ diff_table(rows) }}
+{% endblock %}

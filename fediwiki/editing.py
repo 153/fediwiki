@@ -1,0 +1,332 @@
+"""The one path every edit takes, whoever makes it and wherever (PROTOCOL.md, section 5).
+
+Someone here proposes an edit with propose(). If the subwiki lives here, decide() settles it at
+once; if not, it's sent to the subwiki's server, whose answer arrives in ap/inbox.py. Edits that
+arrive from other servers go through decide() too.
+"""
+
+from __future__ import annotations
+
+import threading
+from datetime import timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import pages, urls, wikis
+from .config import settings
+from .errors import ServiceError
+from .merge import Merged, has_markers, merge3, merge_title
+from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, normalize_text, title_key
+
+# Edits to subwikis here are settled strictly one at a time.
+LOCK = threading.RLock()
+
+REASONS = {
+    "conflict": "Someone else changed the same lines first.",
+    "not-permitted": "This account can't edit here.",
+    "banned": "This account is banned from this subwiki.",
+    "protected": "This page is protected: only moderators can edit it.",
+    "rejected-by-moderator": "A moderator turned this edit down.",
+    "license-mismatch": "The subwiki's licence isn't the one this edit was made under.",
+    "title-taken": "There's already a page with this title.",
+    "page-deleted": "This page has been deleted.",
+    "unknown-base": "The version this edit started from isn't one of this page's.",
+    "too-large": "The text is too long.",
+    "rate-limited": "Too many edits in a short time. Wait a few minutes, then try again.",
+    "expired": "The edit was made too long ago.",
+    "invalid": "The edit couldn't be understood.",
+}
+MAX_HELD = 20            # edits one person can have waiting in one subwiki
+
+
+class Refused(Exception):
+    def __init__(self, reason: str, revision: Revision | None = None):
+        super().__init__(reason)
+        self.reason, self.revision = reason, revision
+
+
+# ---- proposing ----------------------------------------------------------------------------------
+
+
+def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str, source: str, summary: str = "",
+            base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None) -> Edit:
+    """An edit made here. It's settled on return if the subwiki is here; otherwise it's on its way."""
+    from .ap import outbound
+    if author.suspended or author.deleted:
+        raise ServiceError("This account is suspended.", 403)
+    if wiki.deleted:
+        raise ServiceError("This subwiki has been deleted.", 410)
+    if wiki.protocol != wikis.PROTOCOL:
+        raise ServiceError("This subwiki's server uses a version of the edit protocol that this one doesn't know.")
+    try:
+        title = clean_title(title)
+    except TitleError as e:
+        raise ServiceError(str(e)) from None
+    source = normalize_text(source)
+    if not source:
+        raise ServiceError("The page is empty. Write something, or ask a moderator to delete it.")
+    if has_markers(source):
+        raise ServiceError("Some changes are still marked with <<<<<<< and >>>>>>>. "
+                           "Keep the text you want from each, and take the marks out.")
+    if len(source.encode()) > wiki.max_source_bytes:
+        raise ServiceError(f"The page is too long: at most {wiki.max_source_bytes // 1000} KB.", 413)
+    if page is not None and base is None:
+        raise ServiceError("The version this edit started from is missing. Open the page and edit it again.")
+    ap_id = urls.new_edit()
+    edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
+                wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
+                base_ap_id=base.ap_id if base else None, base_title=base.title if base else None,
+                base_source=base.source if base else None, title=title, source=source, digest=digest(source),
+                summary=clean_line(summary, 300), license=wiki.license, status="sending",
+                revert_to=revert_to.ap_id if revert_to else None, replaces=replaces.ap_id if replaces else None,
+                published_at=utcnow())
+    edit.author, edit.wiki, edit.page = author, wiki, page
+    db.add(edit)
+    if wiki.local:
+        decide(db, edit)
+    else:
+        outbound.send_offer(db, edit)
+        db.commit()
+        outbound.wake()
+    return edit
+
+
+def withdraw(db: Session, author: User, edit: Edit) -> None:
+    from .ap import outbound
+    if edit.author_id != author.id:
+        raise ServiceError("That isn't your edit.", 403)
+    with LOCK:
+        db.refresh(edit)
+        if edit.status not in ("sending", "held"):
+            raise ServiceError("This edit has already been settled.")
+        edit.status = "withdrawn"
+        if not edit.wiki.local:
+            outbound.send_withdrawal(db, edit)
+        _finish(db)
+
+
+def conflict_of(edit: Edit) -> Merged | None:
+    """For an edit made here and refused as a conflict: both sets of changes, combined where they can be."""
+    if edit.reason != "conflict" or edit.revision is None or edit.revision.source is None or edit.base_source is None:
+        return None
+    return merge3(edit.base_source, edit.revision.source, edit.source)
+
+
+# ---- settling (subwikis here) ----------------------------------------------------------------------
+
+
+def decide(db: Session, edit: Edit) -> None:
+    """Accept, hold or refuse a new edit, and tell its author."""
+    with LOCK:
+        db.flush()
+        try:
+            _check(db, edit)
+            if wikis.needs_review(db, edit.wiki, edit.author):
+                _hold(db, edit)
+            else:
+                _apply(db, edit, edit.wiki.ap_id)
+        except Refused as e:
+            _refuse(db, edit, e)
+        _finish(db)
+
+
+def approve(db: Session, moderator: User, edit: Edit) -> None:
+    """Accept a held edit, onto the page as it is now."""
+    wikis.require_moderator(db, moderator, edit.wiki)
+    with LOCK:
+        _reload_held(db, edit)
+        try:
+            _check(db, edit, again=True)
+            _apply(db, edit, moderator.ap_id)
+            wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.author.handle}")
+        except Refused as e:
+            _refuse(db, edit, e)
+        _finish(db)
+
+
+def reject(db: Session, moderator: User, edit: Edit, note: str = "") -> None:
+    wikis.require_moderator(db, moderator, edit.wiki)
+    with LOCK:
+        _reload_held(db, edit)
+        _refuse(db, edit, Refused("rejected-by-moderator"), clean_line(note, 500))
+        wikis.log(db, edit.wiki, moderator, "turned down an edit", f"{edit.title}, by {edit.author.handle}")
+        _finish(db)
+
+
+def refuse_unread(db: Session, edit: Edit, reason: str) -> None:
+    """Refuse an edit from another server before looking at what it changes."""
+    with LOCK:
+        db.flush()
+        _refuse(db, edit, Refused(reason))
+        _finish(db)
+
+
+def _reload_held(db: Session, edit: Edit) -> None:
+    db.refresh(edit)
+    if edit.status != "held":
+        raise ServiceError("This edit has already been settled.")
+
+
+def _finish(db: Session) -> None:
+    from .ap import outbound
+    db.commit()
+    outbound.wake()
+
+
+def _check(db: Session, edit: Edit, again: bool = False) -> None:
+    """Whether this person may make this edit at all. `again`: it was held, and is being approved."""
+    wiki, author = edit.wiki, edit.author
+    moderator = wikis.can_moderate(db, author, wiki)
+    if wiki.deleted or author.deleted:
+        raise Refused("not-permitted")
+    if author.suspended or wikis.role_of(db, wiki, author) == "banned":
+        raise Refused("banned")
+    if len(edit.source.encode()) > wiki.max_source_bytes:
+        raise Refused("too-large")
+    if edit.license != wiki.license:
+        raise Refused("license-mismatch")
+    if edit.page_ap_id:
+        # Read again: another request may have changed the page since this session first saw it.
+        page = db.scalar(select(Page).where(Page.ap_id == edit.page_ap_id, Page.wiki_id == wiki.id)
+                         .execution_options(populate_existing=True))
+        if page is None or page.deleted:
+            raise Refused("page-deleted")
+        edit.page = page
+        if page.protected and not (moderator or again):
+            raise Refused("protected")
+        if _base(db, edit) is None:
+            raise Refused("unknown-base")
+    if not again and not moderator:
+        recent = db.scalar(select(func.count()).select_from(Edit).where(
+            Edit.wiki_id == wiki.id, Edit.author_id == author.id, Edit.id != edit.id,
+            Edit.updated_at > utcnow() - timedelta(minutes=10))) or 0
+        if recent >= settings.edits_per_10_minutes:
+            raise Refused("rate-limited")
+
+
+def _base(db: Session, edit: Edit) -> Revision | None:
+    return db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id, Revision.page_id == edit.page.id))
+
+
+def _hold(db: Session, edit: Edit) -> None:
+    waiting = db.scalar(select(func.count()).select_from(Edit).where(
+        Edit.wiki_id == edit.wiki_id, Edit.author_id == edit.author_id, Edit.status == "held")) or 0
+    if waiting >= MAX_HELD:
+        raise Refused("rate-limited")
+    edit.status = "held"
+    edit.note = ("Only approved editors' changes go live at once here." if edit.wiki.edit_policy == "approvedEditors"
+                 else "A moderator looks at people's first few edits here.")
+    _answer(db, edit)
+
+
+def title_taken(db: Session, wiki: Wiki, title: str, page: Page | None = None) -> bool:
+    other = pages.find(db, wiki, title)
+    return other is not None and (page is None or other.id != page.id)
+
+
+def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
+    from .ap import outbound
+    wiki, page = edit.wiki, edit.page
+    title, source, merged, is_new = edit.title, edit.source, False, page is None
+    if page is None:
+        if title_taken(db, wiki, title):
+            raise Refused("title-taken")
+        page = Page(wiki_id=wiki.id, title=title, title_key=title_key(title))
+        page.wiki = wiki
+        db.add(page)
+        db.flush()
+        page.ap_id = urls.page(page.id)
+        if old := db.get(Alias, (wiki.id, page.title_key)):     # it led to a page that's been deleted
+            db.delete(old)
+    else:
+        current, base = db.get(Revision, page.revision_id), _base(db, edit)
+        if base.id != current.id:
+            result = merge3(base.source, current.source, source)
+            merged_title = merge_title(base.title, current.title, title)
+            if not result.clean or merged_title is None:
+                raise Refused("conflict", current)
+            merged = True
+            source, title = result.text, merged_title
+        if title == current.title and source == current.source:      # nothing left to change
+            _accept(db, edit, page, current)
+            return
+        if title_key(title) != page.title_key:
+            if page.title_key == title_key(HOME):
+                raise Refused("not-permitted")                       # the front page keeps its title
+            if title_taken(db, wiki, title, page):
+                raise Refused("title-taken")
+        pages.set_title(db, page, title)
+    revision = Revision(page_id=page.id, number=page.revision_number + 1,
+                        previous_ap_id=None if is_new else current.ap_id, author_id=edit.author_id,
+                        accepted_by=accepted_by, edit_ap_id=edit.ap_id, merged=merged, title=title, source=source,
+                        digest=digest(source), summary=edit.summary, license=edit.license, confirmed=True,
+                        published_at=utcnow())
+    revision.author, revision.page = edit.author, page
+    db.add(revision)
+    db.flush()
+    revision.ap_id = urls.revision(revision.id)
+    page.revision, page.revision_number, page.updated_at = revision, revision.number, revision.published_at
+    db.flush()
+    pages.index(db, page, source)
+    _accept(db, edit, page, revision)
+    outbound.announce_page(db, page, created=is_new)
+
+
+def _accept(db: Session, edit: Edit, page: Page, revision: Revision) -> None:
+    edit.status, edit.reason, edit.note = "accepted", None, ""
+    edit.page, edit.revision = page, revision
+    _answer(db, edit)
+
+
+def _refuse(db: Session, edit: Edit, e: Refused, note: str = "") -> None:
+    edit.status, edit.reason, edit.note, edit.revision = "refused", e.reason, note, e.revision
+    _answer(db, edit)
+
+
+def _answer(db: Session, edit: Edit) -> None:
+    from .ap import outbound
+    db.flush()
+    if not edit.author.local:
+        outbound.send_answer(db, edit)
+
+
+# ---- moderating pages ---------------------------------------------------------------------------------
+
+
+def set_protected(db: Session, moderator: User, page: Page, protected: bool) -> None:
+    from .ap import outbound
+    wikis.require_moderator(db, moderator, page.wiki)
+    with LOCK:
+        db.refresh(page)
+        page.protected = protected
+        wikis.log(db, page.wiki, moderator, "protected a page" if protected else "unprotected a page", page.title)
+        db.flush()
+        outbound.announce_page(db, page)
+        _finish(db)
+
+
+def set_deleted(db: Session, moderator: User, page: Page, deleted: bool, note: str = "") -> None:
+    """A deleted page keeps its history, and moderators can bring it back."""
+    from .ap import outbound
+    wikis.require_moderator(db, moderator, page.wiki)
+    note = clean_line(note, 300)
+    with LOCK:
+        db.refresh(page)
+        if page.deleted == deleted:
+            return
+        if deleted and page.title_key == title_key(HOME):
+            raise ServiceError("The front page can't be deleted. Edit it instead.")
+        if not deleted and title_taken(db, page.wiki, page.title, page):
+            raise ServiceError("There's another page with this title now. Rename that one first.")
+        page.deleted = deleted
+        db.flush()
+        pages.index(db, page, page.revision.source)
+        wikis.log(db, page.wiki, moderator, "deleted a page" if deleted else "restored a page",
+                  page.title + (f": {note}" if note else ""))
+        if deleted:
+            outbound.announce_page_deletion(db, page)
+        else:
+            outbound.announce_page(db, page)
+        _finish(db)

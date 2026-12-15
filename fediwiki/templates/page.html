@@ -1,0 +1,33 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, when, person, edit_state %}
+{% block title %}{{ wiki.title if is_home else page.title ~ ' · ' ~ wiki.title }}{% endblock %}
+{% block wiki_head %}<link rel="canonical" href="{{ home_url(page) }}"><link rel="alternate" type="application/activity+json" href="{{ page.ap_id }}">{% endblock %}
+{% block content %}
+{% set tab = 'read' %}{% include "page_tabs.html" %}
+{% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now. This is the copy from {{ page.fetched_at|day }}.</p>{% endif %}
+{% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
+<article>
+  <h1>{{ wiki.title if is_home else page.title }}</h1>
+  {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
+  {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
+  {% if out.toc|length >= 4 %}
+  <details class="toc" open><summary>Contents</summary>
+    <ol>{% for level, id, text in out.toc if level <= 3 %}<li class="level{{ level }}"><a href="#{{ id }}">{{ text }}</a></li>{% endfor %}</ol>
+  </details>{% endif %}
+  <div class="text">{{ out.html|safe }}</div>
+</article>
+<footer class="page-foot">
+  {% if categories %}<p class="categories">Categories: {% for c in categories %}<a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <p>Written by {% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if writers|length == 6 %} <a href="/page/{{ page.id }}/history">and others</a>{% endif %}.
+    Last changed {{ when(page.updated_at) }}. {% if page.protected %}Only moderators can edit this page.{% endif %}
+    Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
+    {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
+  {% if moderator and not is_home %}
+  <details class="mod"><summary>Moderate this page</summary>
+    <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
+      {% if page.protected %}<button class="quiet small">Let others edit it again</button>{% else %}<button class="quiet small" name="on" value="1">Let only moderators edit it</button>{% endif %}</form>
+    <form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
+      <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>
+  </details>{% endif %}
+</footer>
+{% endblock %}

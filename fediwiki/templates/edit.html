@@ -1,0 +1,34 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token %}
+{% block title %}{{ 'Edit ' ~ page.title if page else 'New page' }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% if page %}{% set tab = 'edit' %}{% include "page_tabs.html" %}{% endif %}
+<h1>{{ 'Edit “' ~ page.title ~ '”' if page else 'New page' }}</h1>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+{% if fixing %}<p class="notice warn">Where you and someone else changed the same lines, both versions are below, between
+  <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Keep what the page should say, delete the marks, and save.</p>{% endif %}
+{% if page and page.protected and not moderator %}<p class="notice warn">This page is protected, so only moderators' edits are accepted.</p>{% endif %}
+{% if review %}<p class="notice">{% if wiki.edit_policy == 'approvedEditors' %}Only approved editors' changes go live at once here. A moderator will look at yours.{% else %}Your first few edits here wait for a moderator. After that they go live at once.{% endif %}</p>{% endif %}
+<form class="editor" method="post" action="{{ '/page/' ~ page.id ~ '/edit' if page else '/wiki/' ~ wiki.handle ~ '/new' }}" data-wiki="{{ wiki.handle }}">
+  {{ token(csrf) }}
+  {% if base %}<input type="hidden" name="base" value="{{ base.id }}">{% endif %}
+  {% if replaces %}<input type="hidden" name="replaces" value="{{ replaces.id }}">{% endif %}
+  {% if keep_title %}<input type="hidden" name="title" value="{{ title }}">{% else %}
+  <label>Title <input name="title" value="{{ title }}" required maxlength="200"{% if not page and not title %} autofocus{% endif %}></label>{% endif %}
+  <label for="source">Text</label>
+  <div class="tools" hidden>
+    <button type="button" data-wrap="**">Bold</button><button type="button" data-wrap="*">Italic</button>
+    <button type="button" data-line="## ">Heading</button><button type="button" data-line="- ">List</button>
+    <button type="button" data-wrap="[[" data-end="]]">Link to a page</button>
+    <a href="/help" target="_blank" rel="noopener">Writing help</a></div>
+  <div class="suggest-holder"><textarea id="source" name="source" rows="24" required spellcheck="true">{{ source }}</textarea>
+    <ul class="suggest" role="listbox" hidden></ul></div>
+  <label>What did you change? <input name="summary" value="{{ summary }}" maxlength="300" placeholder="For the page's history"></label>
+  <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
+    It's public, and other servers keep copies.</p>
+  <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>
+    <button type="button" class="quiet preview-button" hidden>Preview</button>
+    <a href="{{ page.path if page else wiki.path }}">Cancel</a></p>
+</form>
+<section class="preview" hidden aria-live="polite"><h2>Preview</h2><div class="text"></div></section>
+{% endblock %}

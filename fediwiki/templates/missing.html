@@ -1,0 +1,10 @@
+{% extends "wiki.html" %}
+{% block title %}{{ title }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if unreachable %}<p>{{ wiki.domain }} can't be reached right now, and this server has no copy of this page. Try again in a minute.</p>
+{% else %}<p>Nobody has written this page yet.</p>
+<p><a class="button" href="/wiki/{{ wiki.handle }}/new?title={{ title|urlencode }}">Write it</a></p>{% endif %}
+{% if close %}<h2>Pages with a similar title</h2><ul>{% for t in close %}<li><a href="{{ page_path(wiki.handle, t) }}">{{ t }}</a></li>{% endfor %}</ul>{% endif %}
+<p><a href="/search?q={{ title|urlencode }}&amp;wiki={{ wiki.handle }}">Search {{ wiki.title }} for “{{ title }}”</a></p>
+{% endblock %}

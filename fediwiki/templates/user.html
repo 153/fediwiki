@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import changes, address %}
+{% block title %}{{ who.label }} · {{ settings.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>{{ who.label }}</h1>
+<p class="address">@{{ who.username }}<span class="at">@{{ who.domain }}</span>{% if who.is_admin %} <span class="mark">admin</span>{% endif %}{% if who.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
+{% if who.bio %}<p>{{ who.bio }}</p>{% endif %}
+{% if not who.local and who.url %}<p><a href="{{ who.url }}" rel="nofollow noopener">Their page on {{ who.domain }}</a></p>{% endif %}
+{% if started %}<h2>Subwikis started</h2><ul>{% for w in started %}<li><a href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}</li>{% endfor %}</ul>{% endif %}
+<h2>Edits</h2>{% if revisions %}{{ changes(revisions) }}{% else %}<p>None that this server knows of.</p>{% endif %}
+{% endblock %}

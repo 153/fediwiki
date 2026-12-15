@@ -1,0 +1,8 @@
+{% extends "wiki.html" if wiki else "base.html" %}
+{% from "macros.html" import when %}
+{% block title %}Moderation log · {{ wiki.title if wiki else settings.name }}{% endblock %}
+{% block content %}
+<h1>Moderation log</h1>
+{% if not entries %}<p>Nothing yet.</p>{% endif %}
+<ul class="changes">{% for e in entries %}<li><div><strong>{{ e.actor }}</strong> {{ e.action }}{% if e.detail %}: {{ e.detail }}{% endif %}{% if not wiki and e.wiki %} <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% endif %}</div><div class="meta">{{ when(e.created_at) }}</div></li>{% endfor %}</ul>
+{% endblock %}

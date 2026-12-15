@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, address with context %}
+{% block frame %} with-side{% endblock %}
+{% block head %}{% if not indexable %}<meta name="robots" content="noindex">{% endif %}{% block wiki_head %}{% endblock %}{% endblock %}
+{% block side %}
+<aside class="side" aria-label="{{ wiki.title }}">
+  <a class="wiki-name" href="{{ wiki.path }}">{{ wiki.title }}</a>
+  {{ address(wiki) }}
+  {% if not wiki.local %}<p class="copy-note">A copy from <a href="{{ wiki.url }}" rel="noopener">{{ wiki.domain }}</a>, its home. You can read and edit it here.</p>{% endif %}
+  <nav aria-label="This subwiki">
+    <a href="{{ wiki.path }}">Front page</a>
+    <a href="/wiki/{{ wiki.handle }}/pages">All pages</a>
+    <a href="/wiki/{{ wiki.handle }}/recent">Recent changes</a>
+    {% if wiki.local %}<a href="/wiki/{{ wiki.handle }}/files">Pictures</a>{% endif %}
+    {% if moderator %}<a href="/wiki/{{ wiki.handle }}/settings">Run this subwiki</a>{% endif %}
+  </nav>
+  <a class="button" href="/wiki/{{ wiki.handle }}/new">New page</a>
+  {% if user %}
+  <form method="post" action="/wiki/{{ wiki.handle }}/follow">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
+    {% if follow %}<button class="quiet" name="stop" value="1">{{ 'Following' if follow.accepted else 'Asked to follow' }}<span class="hover"> · stop</span></button>
+    {% else %}<button class="quiet">Follow</button>{% endif %}</form>
+  {% endif %}
+</aside>
+{% endblock %}

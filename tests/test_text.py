@@ -1,0 +1,160 @@
+import random
+
+import pytest
+
+from fediwiki.merge import diff_rows, has_markers, merge3, merge_title
+from fediwiki.wikitext import TitleError, clean_title, normalize_text, parse_target, render
+
+
+def html(source, **kw):
+    return render(source, "baking", "a.net", **kw).html
+
+
+def test_links_resolve_from_the_home_subwiki():
+    assert parse_target("Bread", "baking", "a.net").path() == "/w/baking@a.net/Bread"
+    assert parse_target("!cakes/Sponge cake", "baking", "a.net").path() == "/w/cakes@a.net/Sponge_cake"
+    assert parse_target("!cakes@b.org/Sponge: a/b", "baking", "a.net").path() == "/w/cakes@b.org/Sponge:_a/b"
+    assert parse_target("!cakes@b.org", "baking", "a.net").path() == "/w/cakes@b.org"
+    assert parse_target("Bread", "baking", "testserver").path() == "/w/baking/Bread"
+    assert parse_target("Bread#How to bake", "baking", "testserver").path() == "/w/baking/Bread#how-to-bake"
+    assert parse_target("!no spaces/Bread", "baking", "a.net") is None
+
+
+def test_link_markup():
+    out = render("See [[Bread]], [[bread|this]] and `[[Not a link]]`.\n\n[[Category:Basics]]", "baking", "a.net")
+    assert '>Bread</a>' in out.html and '>this</a>' in out.html
+    assert "<code>[[Not a link]]</code>" in out.html
+    assert [t.title for t in out.links] == ["Bread", "bread"]
+    assert out.categories == ["Basics"]
+    assert "Category" not in out.html
+
+
+def test_missing_links_are_marked():
+    out = html("[[Bread]] [[Cake]]", missing=lambda targets: {t for t in targets if t.title == "Cake"})
+    assert out.count("wikilink new") == 1
+
+
+def test_redirect():
+    assert render("#REDIRECT [[Sourdough]]", "baking", "a.net").redirect.title == "Sourdough"
+    assert render("Not a #REDIRECT [[Sourdough]]", "baking", "a.net").redirect is None
+
+
+@pytest.mark.parametrize("source", [
+    "<script>alert(1)</script>", "[x](javascript:alert(1))", "<img src=x onerror=alert(1)>",
+    '[[Bread|"><script>alert(1)</script>]]', "[[File:x\"onerror=alert(1)|y]]", "![x](javascript:alert(1))",
+])
+def test_nothing_dangerous_gets_through(source):
+    import re
+    out = html(source)
+    tags = re.findall(r"<[^>]+>", out)
+    assert not any("script" in t.split()[0] or re.search(r'\son\w+\s*=', re.sub(r'"[^"]*"', '""', t)) for t in tags)
+    assert "href=\"javascript" not in out
+
+
+def test_outside_pictures_become_links():
+    out = html("![a cat](https://example.com/cat.png)")
+    assert "<img" not in out and 'href="https://example.com/cat.png"' in out
+
+
+def test_headings_get_anchors():
+    out = render("# One\n## Two\n## Two", "baking", "a.net")
+    assert out.toc == [(1, "one", "One"), (2, "two", "Two"), (2, "two-2", "Two")]
+    assert 'id="two-2"' in out.html
+
+
+@pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:X", "x" * 201])
+def test_bad_titles(bad):
+    with pytest.raises(TitleError):
+        clean_title(bad)
+
+
+def test_titles_are_tidied():
+    assert clean_title("  Rye_bread  (dark) ") == "Rye bread (dark)"
+
+
+def test_text_is_normalized():
+    assert normalize_text("a\r\nb\rc\n\n\n") == "a\nb\nc\n"
+    assert normalize_text(" \n ") == ""
+
+
+# ---- merging ----
+
+BASE = "one\ntwo\nthree\nfour\nfive\n"
+
+
+def test_separate_changes_merge():
+    m = merge3(BASE, BASE.replace("one", "ONE"), BASE.replace("five", "FIVE"))
+    assert m.clean and m.text == "ONE\ntwo\nthree\nfour\nFIVE\n"
+
+
+def test_one_sided_changes():
+    changed = BASE.replace("two\n", "").replace("four", "four\nfour and a half")
+    assert merge3(BASE, changed, BASE).text == changed
+    assert merge3(BASE, BASE, changed).text == changed
+
+
+def test_same_change_twice_is_no_conflict():
+    changed = BASE.replace("three", "3")
+    assert merge3(BASE, changed, changed).text == changed
+
+
+def test_same_and_neighbouring_lines_conflict():
+    assert not merge3(BASE, BASE.replace("two", "2"), BASE.replace("two", "II")).clean
+    assert not merge3(BASE, BASE.replace("two", "2"), BASE.replace("three", "III")).clean
+    assert merge3(BASE, BASE.replace("two", "2"), BASE.replace("four", "IV")).clean
+
+
+def test_conflicts_are_marked():
+    marked = merge3(BASE, BASE.replace("two", "2"), BASE.replace("two", "II")).marked()
+    assert has_markers(marked) and "\n2\n=======\nII\n" in marked
+    assert not has_markers("a\n=======\nb\n")
+
+
+def test_insertions_at_the_same_place_conflict():
+    assert not merge3("a\nb\n", "a\nx\nb\n", "a\ny\nb\n").clean
+
+
+def test_merging_random_texts():
+    rng = random.Random(4)
+
+    def vary(lines):
+        out = []
+        for line in lines:
+            roll = rng.random()
+            if roll < .1:
+                continue
+            out.append(rng.choice("xyz") if roll < .2 else line)
+            if roll > .92:
+                out.append(rng.choice("uvw"))
+        return out
+
+    def text(lines):
+        return "".join(f"{line}\n" for line in lines)
+    clean = 0
+    for _ in range(2000):
+        base = [rng.choice("abcdef") for _ in range(rng.randint(0, 14))]
+        a, b = text(vary(base)), text(vary(base))
+        base = text(base)
+        assert merge3(base, a, base).text == a
+        assert merge3(base, base, b).text == b
+        assert merge3(base, a, a).text == a
+        one, two = merge3(base, a, b), merge3(base, b, a)
+        assert one.clean == two.clean          # which side came first doesn't matter
+        if one.clean:
+            assert one.text == two.text
+            clean += 1
+    assert clean > 100
+
+
+def test_titles_merge():
+    assert merge_title("A", "A", "B") == "B"
+    assert merge_title("A", "B", "A") == "B"
+    assert merge_title("A", "B", "B") == "B"
+    assert merge_title("A", "B", "C") is None
+
+
+def test_diff_marks_words_and_escapes():
+    rows = diff_rows("Bake for 30 minutes.\n", "Bake for 35 minutes <now>.\n")
+    assert [r.kind for r in rows] == ["gone", "new"]
+    assert "<del>30</del>" in rows[0].html
+    assert "<ins>35</ins>" in rows[1].html and "&lt;" in rows[1].html

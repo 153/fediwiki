@@ -1,0 +1,228 @@
+"""Handling activities from other servers. Their signature has been checked: `signer` sent this.
+
+Everything here asks one question first: may this signer say this? Nothing is believed because of
+a name or address written inside the message.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import accounts, editing, urls, wikis
+from ..models import Edit, Follow, Page, SeenActivity, User, Wiki, utcnow
+from ..wikitext import TitleError, clean_line, clean_title, digest
+from . import id_of, outbound, parse_time, remote, text_of
+from .remote import FetchError
+
+log = logging.getLogger("fediwiki.inbox")
+
+TOO_OLD = timedelta(days=30)
+
+
+class Ignored(Exception):
+    """A message we won't act on. `status` is the HTTP answer."""
+
+    def __init__(self, message: str, status: int = 202):
+        super().__init__(message)
+        self.status = status
+
+
+def handle(db: Session, activity: dict, signer: User | Wiki) -> None:
+    if id_of(activity.get("actor")) != signer.ap_id:
+        raise Ignored("signed by someone else", 403)
+    kind = activity.get("type")
+    if kind == "Offer":
+        return _on_offer(db, activity, signer)
+    if kind in ("Accept", "TentativeAccept", "Reject"):
+        _on_answer(db, activity, signer)
+    elif kind == "Follow":
+        _on_follow(db, activity, signer)
+    elif kind == "Undo":
+        _on_undo(db, activity, signer)
+    elif kind == "Announce":
+        _on_announce(db, activity, signer)
+    elif kind == "Delete" and isinstance(signer, User) and id_of(activity.get("object")) == signer.ap_id:
+        accounts.forget(db, signer)
+    # Anything else (posts, replies, likes, updates from ordinary accounts) changes nothing here.
+    db.commit()
+    outbound.wake()
+
+
+def _wiki_here(db: Session, ap_id: str | None) -> Wiki | None:
+    return db.scalar(select(Wiki).where(Wiki.ap_id == ap_id, Wiki.local)) if ap_id else None
+
+
+# ---- edits offered to subwikis here ------------------------------------------------------------------
+
+
+def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
+    data = activity.get("object")
+    if not isinstance(signer, User) or not isinstance(data, dict) or data.get("type") != "Edit":
+        raise Ignored("not an edit")
+    edit_id, offer_id, host = data.get("id"), activity.get("id"), urls.host_of(signer.ap_id)
+    if not isinstance(edit_id, str) or not isinstance(offer_id, str) or max(len(edit_id), len(offer_id)) > 1000 \
+            or urls.host_of(edit_id) != host or urls.host_of(offer_id) != host:
+        raise Ignored("the edit isn't on its author's server", 403)
+    if id_of(data.get("attributedTo")) != signer.ap_id:
+        raise Ignored("the edit is someone else's", 403)
+    wiki = _wiki_here(db, id_of(activity.get("target")))
+    if wiki is None or id_of(data.get("audience")) != wiki.ap_id:
+        raise Ignored("there's no such subwiki here", 404)
+
+    known = db.scalar(select(Edit).where(Edit.ap_id == edit_id))
+    if known is not None:                                       # sent again: give the same answer
+        if known.author_id == signer.id and known.wiki_id == wiki.id:
+            outbound.repeat_answer(db, known)
+            db.commit()
+            outbound.wake()
+        return
+
+    source = data.get("source")
+    text = source.get("content") if isinstance(source, dict) else None
+    published = parse_time(data.get("published"))
+    page_id, base_id = id_of(data.get("page")), id_of(data.get("baseRevision"))
+    problem = None
+    try:
+        title = clean_title(text_of(data.get("name")))
+    except TitleError:
+        title, problem = clean_line(text_of(data.get("name")), 200), "invalid"
+    if not isinstance(text, str) or not text.strip() or "\r" in text or not _encodable(text) \
+            or digest(text) != data.get("sourceDigest") or published is None or bool(page_id) != bool(base_id) \
+            or (isinstance(source, dict) and source.get("mediaType") != "text/markdown"):
+        problem = "invalid"
+    elif len(text.encode()) > wiki.max_source_bytes:
+        problem = "too-large"
+    elif published < utcnow() - TOO_OLD:
+        problem = "expired"
+    edit = Edit(ap_id=edit_id, offer_id=offer_id, author_id=signer.id, wiki_id=wiki.id, page_ap_id=page_id,
+                base_ap_id=base_id, title=title, source="" if problem else text,
+                digest=text_of(data.get("sourceDigest"))[:100], summary=clean_line(text_of(data.get("summary")), 300),
+                license=text_of(data.get("license"))[:300], revert_to=id_of(data.get("revertTo")),
+                replaces=id_of(data.get("replaces")), published_at=published or utcnow(), status="sending")
+    edit.author, edit.wiki = signer, wiki
+    withdrawn = db.get(SeenActivity, f"undone {offer_id}")
+    db.add(edit)
+    if withdrawn is not None:                                  # the withdrawal overtook it
+        edit.status = "withdrawn"
+        db.commit()
+    elif problem:
+        editing.refuse_unread(db, edit, problem)
+    else:
+        editing.decide(db, edit)
+
+
+def _encodable(text: str) -> bool:
+    try:
+        text.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def _on_undo(db: Session, activity: dict, signer: User | Wiki) -> None:
+    obj = activity.get("object")
+    if not isinstance(signer, User) or not isinstance(obj, dict):
+        return
+    if obj.get("type") == "Follow":
+        wiki = _wiki_here(db, id_of(obj.get("object")))
+        if wiki is not None and (row := wikis.follow_of(db, wiki, signer)):
+            db.delete(row)
+    elif obj.get("type") == "Offer" and isinstance(obj.get("id"), str) \
+            and urls.host_of(obj["id"]) == urls.host_of(signer.ap_id):
+        with editing.LOCK:
+            edit = db.scalar(select(Edit).where(Edit.offer_id == obj["id"], Edit.author_id == signer.id)
+                             .execution_options(populate_existing=True))
+            if edit is None:
+                db.merge(SeenActivity(ap_id=f"undone {obj['id']}"))
+            elif edit.status == "held":
+                edit.status, edit.answer = "withdrawn", None
+            db.commit()
+
+
+# ---- following subwikis here -------------------------------------------------------------------------------
+
+
+def _on_follow(db: Session, activity: dict, signer: User | Wiki) -> None:
+    wiki = _wiki_here(db, id_of(activity.get("object")))
+    if not isinstance(signer, User) or wiki is None or wiki.deleted:
+        raise Ignored("there's no such subwiki here", 404)
+    row = wikis.follow_of(db, wiki, signer)
+    if row is None:
+        row = Follow(wiki_id=wiki.id, user_id=signer.id)
+        db.add(row)
+    row.accepted, row.activity_id = True, id_of(activity)
+    outbound.accept_follow(db, wiki, signer, {k: activity[k] for k in ("id", "type", "actor", "object") if k in activity})
+
+
+# ---- answers to people here -----------------------------------------------------------------------------------
+
+
+def _on_answer(db: Session, activity: dict, signer: User | Wiki) -> None:
+    if not isinstance(signer, Wiki):
+        return
+    kind, about = activity["type"], id_of(activity.get("object"))
+    follow = db.scalar(select(Follow).where(Follow.activity_id == about, Follow.wiki_id == signer.id)) if about else None
+    if follow is not None and follow.user.local:
+        if kind == "Accept" and not follow.accepted:
+            follow.accepted = True
+            db.commit()
+            remote.start_backfill(signer.id)
+        elif kind == "Reject":
+            db.delete(follow)
+        return
+    edit = db.scalar(select(Edit).where(Edit.offer_id == about, Edit.wiki_id == signer.id)) if about else None
+    if edit is None or not edit.author.local or edit.status == "accepted":
+        return
+    note = clean_line(text_of(activity.get("summary")), 500)
+    if kind == "Accept":
+        result = activity.get("result")
+        if not isinstance(result, dict):
+            raise Ignored("the accepted edit has no result")
+        revision = remote.store_revision(db, signer, result)
+        remote.set_current(db, revision.page, revision)
+        edit.status, edit.reason, edit.note = "accepted", None, ""
+        edit.page, edit.revision = revision.page, revision
+        if revision.edit_ap_id == edit.ap_id:
+            revision.confirmed = revision.author_id == edit.author_id
+    elif edit.status == "refused":
+        return                                   # an older message, arriving late
+    elif kind == "TentativeAccept":
+        if edit.status != "withdrawn":
+            edit.status, edit.note = "held", note
+    else:
+        edit.status, edit.note = "refused", note
+        edit.reason = clean_line(text_of(activity.get("reason"), "not-permitted"), 50)
+        if isinstance(current := activity.get("currentRevision"), dict):
+            revision = remote.store_revision(db, signer, current)
+            remote.set_current(db, revision.page, revision)
+            edit.revision = revision
+
+
+# ---- news from subwikis we hold copies of --------------------------------------------------------------------------
+
+
+def _on_announce(db: Session, activity: dict, signer: User | Wiki) -> None:
+    inner = activity.get("object")
+    if not isinstance(signer, Wiki) or not isinstance(inner, dict):
+        return                                   # a bare address is for other software; the same news came in full
+    obj, kind = inner.get("object"), inner.get("type")
+    if id_of(obj) == signer.ap_id:
+        if kind == "Delete":
+            signer.deleted = True
+        elif kind == "Update" and isinstance(obj, dict):
+            remote.store_actor(db, obj)
+        return
+    page = db.scalar(select(Page).where(Page.ap_id == id_of(obj), Page.wiki_id == signer.id))
+    if kind == "Delete" and page is not None:
+        remote.mark_deleted(db, page)
+    elif kind in ("Create", "Update") and isinstance(obj, dict):
+        if page is None and not wikis.has_local_followers(db, signer):
+            return                               # nobody here asked for it
+        try:
+            remote.store_page(db, signer, obj)
+        except FetchError as e:
+            raise Ignored(f"can't use the page: {e}") from None

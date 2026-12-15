@@ -1,0 +1,149 @@
+"""Accounts on this server."""
+
+from __future__ import annotations
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from . import urls
+from .config import settings
+from .errors import ServiceError
+from .models import Follow, KeyValue, Role, User, Wiki
+from .security import generate_keypair, hash_password, valid_name, verify_password
+from .wikitext import clean_line
+
+WIKIBOT = "wikibot"       # pages are credited to this account, for software that needs a person's name on them
+RESERVED = {"actor", "admin", "administrator", "inbox", "root", "support", "system", WIKIBOT}
+
+
+def name_taken(db: Session, name: str) -> bool:
+    """Users and subwikis share one pool of names: WebFinger doesn't tell @name from !name.
+    Deleted ones keep theirs, because other servers remember them."""
+    return (name in RESERVED
+            or db.scalar(select(User.id).where(User.local, User.username == name)) is not None
+            or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None)
+
+
+def _new_user(name: str, **values) -> User:
+    private, public = generate_keypair()
+    ap_id = urls.user(name)
+    return User(username=name, domain=settings.domain, local=True, ap_id=ap_id, url=ap_id,
+                inbox=f"{urls.base()}/ap/u/{name}/inbox", shared_inbox=urls.shared_inbox(),
+                private_key_pem=private, public_key_pem=public, **values)
+
+
+def _check_password(password: str) -> None:
+    if len(password) < 8:
+        raise ServiceError("The password needs at least 8 characters.")
+    if len(password) > 1000:
+        raise ServiceError("That password is too long.")
+
+
+def register(db: Session, name: str, password: str, display_name: str = "") -> User:
+    name = name.strip().lower()
+    if not valid_name(name):
+        raise ServiceError("A username is 2 to 32 characters: a-z, 0-9 and _.")
+    _check_password(password)
+    if name_taken(db, name):
+        raise ServiceError("That name is taken.")
+    first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
+    user = _new_user(name, display_name=clean_line(display_name, 80) or None, is_admin=first,
+                     password_hash=hash_password(password))
+    db.add(user)
+    db.commit()
+    return user
+
+
+def wikibot(db: Session) -> User:
+    bot = db.scalar(select(User).where(User.local, User.username == WIKIBOT))
+    if bot is None:
+        bot = _new_user(WIKIBOT, display_name=f"{settings.name} wiki bot", is_bot=True,
+                        bio="Posts wiki pages on behalf of everyone who wrote them. "
+                            "Each page's history says who they are.")
+        db.add(bot)
+        db.commit()
+    return bot
+
+
+def instance_keys(db: Session) -> tuple[str, str]:
+    """(private, public) key of the server itself, which signs its requests for things."""
+    private, public = db.get(KeyValue, "private_key"), db.get(KeyValue, "public_key")
+    if private is None or public is None:
+        a, b = generate_keypair()
+        db.add_all([KeyValue(key="private_key", value=a), KeyValue(key="public_key", value=b)])
+        db.commit()
+        return a, b
+    return private.value, public.value
+
+
+def log_in(db: Session, name: str, password: str) -> User | None:
+    user = find_local(db, name)
+    if user is None or user.deleted or not verify_password(password, user.password_hash):
+        return None
+    if user.suspended:
+        raise ServiceError("This account is suspended.", 403)
+    return user
+
+
+def change_password(db: Session, user: User, old: str, new: str) -> None:
+    if not verify_password(old, user.password_hash):
+        raise ServiceError("The current password isn't right.")
+    set_password(db, user, new)
+
+
+def set_password(db: Session, user: User, new: str) -> None:
+    _check_password(new)
+    user.password_hash = hash_password(new)
+    user.session_version += 1      # logs out every other device
+    db.commit()
+
+
+def update_profile(db: Session, user: User, display_name: str, bio: str) -> None:
+    user.display_name = clean_line(display_name, 80) or None
+    user.bio = clean_line(bio, 500)
+    db.commit()
+
+
+def delete_account(db: Session, user: User, password: str) -> None:
+    """What they wrote stays, credited to "deleted user"."""
+    from .ap import outbound
+    if not verify_password(password, user.password_hash):
+        raise ServiceError("The password isn't right.")
+    if user.is_admin and not db.scalar(select(User.id).where(User.local, User.is_admin, User.id != user.id,
+                                                             User.deleted.is_(False))):
+        raise ServiceError("You're the only admin. Make someone else an admin first.")
+    outbound.announce_account_deletion(db, user)
+    forget(db, user)
+    user.password_hash = None
+    user.session_version += 1
+    user.is_admin = False
+    db.commit()
+    outbound.wake()
+
+
+def forget(db: Session, user: User) -> None:
+    """Remove what we know about someone who deleted their account."""
+    user.deleted, user.display_name, user.bio = True, None, ""
+    for row in db.scalars(select(Follow).where(Follow.user_id == user.id)):
+        db.delete(row)
+    for row in db.scalars(select(Role).where(Role.user_id == user.id, Role.role != "banned")):
+        db.delete(row)
+
+
+def find_local(db: Session, name: str) -> User | None:
+    return db.scalar(select(User).where(User.local, User.username == name.strip().lower().lstrip("@")))
+
+
+def find_handle(db: Session, handle: str) -> User | None:
+    """Someone this server already knows, by name or name@server."""
+    name, _, domain = handle.strip().lstrip("@").partition("@")
+    return db.scalar(select(User).where(func.lower(User.username) == name.lower(),
+                                        User.domain == (domain.lower() or settings.domain)))
+
+
+def search(db: Session, text: str) -> list[User]:
+    query = select(User).where(User.local, User.deleted.is_(False), User.is_bot.is_(False))
+    if text.strip():
+        like = f"%{text.strip().lstrip('@')}%"
+        query = query.where(or_(User.username.like(like), User.display_name.like(like)))
+    return list(db.scalars(query.order_by(User.created_at.desc()).limit(100)))

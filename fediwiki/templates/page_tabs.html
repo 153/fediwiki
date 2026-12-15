@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="This page">
+  <a href="{{ page.path }}"{% if tab == 'read' %} aria-current="page"{% endif %}>Read</a>
+  {% if not page.deleted %}<a href="/page/{{ page.id }}/edit"{% if tab == 'edit' %} aria-current="page"{% endif %}>{{ 'Protected' if page.protected and not moderator else 'Edit' }}</a>{% endif %}
+  <a href="/page/{{ page.id }}/history"{% if tab == 'history' %} aria-current="page"{% endif %}>History</a>
+  {% if not page.deleted %}<a href="/page/{{ page.id }}/links"{% if tab == 'links' %} aria-current="page"{% endif %}>Links here</a>{% endif %}
+</nav>

@@ -1,0 +1,27 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, when, credit, person %}
+{% block title %}History of {{ page.title }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% set tab = 'history' %}{% include "page_tabs.html" %}
+<h1>History of “{{ page.title }}”</h1>
+{% if page.deleted %}<p class="notice warn">This page has been deleted. Only moderators can see this.</p>
+<form method="post" action="/page/{{ page.id }}/delete">{{ token(csrf) }}<button name="undo" value="1">Bring it back</button></form>{% endif %}
+{% if incomplete %}<p class="notice warn">Some older versions are missing, because {{ wiki.domain }} couldn't be reached.</p>{% endif %}
+<form action="/page/{{ page.id }}/diff" method="get">
+<div class="scroll"><table class="list history">
+  <thead><tr><th>From</th><th>To</th><th>Version</th><th>Who and when</th><th>What changed</th></tr></thead>
+  <tbody>
+  {% for r in revisions %}<tr>
+    <td><input type="radio" name="old" value="{{ r.number }}" aria-label="Compare from version {{ r.number }}"{% if loop.index == 2 %} checked{% endif %}></td>
+    <td><input type="radio" name="new" value="{{ r.number }}" aria-label="Compare to version {{ r.number }}"{% if loop.first %} checked{% endif %}></td>
+    <td><a href="/rev/{{ r.id }}">{{ r.number }}</a></td>
+    <td>{{ credit(r) }}<br><span class="meta">{{ when(r.published_at) }}{% if accepted_by(r) %}, approved by {{ accepted_by(r) }}{% endif %}</span></td>
+    <td>{% if r.summary %}{{ r.summary }}{% endif %}{% if r.number > 1 %} <a href="/page/{{ page.id }}/diff?new={{ r.number }}">See changes</a>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if revisions|length > 1 %}<p><button class="quiet">Compare the chosen versions</button></p>{% endif %}
+</form>
+<h2>Everyone who wrote it</h2>
+<p>{% for u, n in writers %}{{ person(u) }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endblock %}

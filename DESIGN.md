@@ -1,0 +1,292 @@
+# Fediwiki design
+
+Status: 2026-12-16. Stage 1 is built (section 12). Section 14 lists where it differs from this document.
+
+Fediwiki is a wiki server that federates over ActivityPub, as [Fedibbs](https://fedibbs.net) is a
+forum server that does. A server hosts many **subwikis**. Anyone on the network can read them and,
+where a subwiki allows it, edit them with the account they already have on their own Fediwiki server.
+The flagship server will be [fediwiki.net](https://fediwiki.net).
+
+> Start a wiki in a minute. Anyone on the network can read it and contribute. If you ever dislike
+> your host, take it with you.
+
+Each section below is marked **Decided** (agreed) or **Proposed** (a working default, open to change).
+
+## 1. Principles (Decided)
+
+1. **ActivityPub is central.** Federation is in the first version, not added later.
+2. **Starting a subwiki is as easy as starting a subforum on Fedibbs.**
+3. **Linking and forking are separate tools.** A link says "read theirs"; a fork says "here's ours".
+   Forking is always a person's deliberate choice.
+4. **Wikis are edited with wiki software.** People on other Fediverse software can follow
+   subwikis, but what they can contribute from there is limited and never includes editing.
+
+Also proposed: communities can leave. The host doesn't own a community's content, and Fediwiki should
+be pleasant to use even on a server with no others around.
+
+## 2. Terms
+
+| Term | Meaning |
+|---|---|
+| **Server** | One Fediwiki installation, at one domain |
+| **Subwiki** | One wiki on a server, with its own pages, moderators and rules |
+| **Page** | One article in a subwiki |
+| **Revision** | One accepted version of a page |
+| **Home server** | The server a subwiki lives on. It decides which edits are accepted, and in what order |
+| **Copy** | Another server's readable copy of a page. Not a fork |
+| **Fork** | A new, independent page started from a revision of another |
+
+We avoid "namespace": in MediaWiki that means a division inside one wiki (`Talk:`, `User:`).
+
+## 3. Subwikis and addresses
+
+**Decided**
+
+- A server hosts many subwikis, each addressed as `!name@server`, like a Fedibbs subforum.
+- Any member can create one. It exists at once, and its creator becomes its moderator.
+
+**Proposed**
+
+- Servers never merge subwikis. `!baking@a.net` and `!baking@b.org` are unrelated.
+- People follow subwikis, not servers.
+- Users and subwikis share one pool of names, because WebFinger ignores the `@` or `!` in front. Names
+  can't be changed, and a deleted one is never reused. Fedibbs does the same.
+- Subwikis are flat. Any grouping is for display only.
+- A server may choose a main subwiki to show on its front page.
+- There is a daily limit on new subwikis per member. Admins can require approval; it's off by default.
+- Each subwiki has a front page, logo, accent colour and sidebar menu.
+- If a subwiki's moderators have been away for 60 days, an active editor can ask an admin to take over.
+- Empty subwikis are left out of the directory.
+
+## 4. Pages and links
+
+**Decided:** there is one general way to link to any page on the network.
+
+**Proposed syntax**
+
+| Written in a page | Means |
+|---|---|
+| `[[Bread]]` | Bread, in this subwiki |
+| `[[!baking/Bread]]` | Bread, in another subwiki on this page's home server |
+| `[[!baking@b.org/Bread]]` | Bread, in a subwiki on another server |
+| `[[!baking@b.org/Bread\|their guide]]` | The same, with custom text |
+
+The first `/` after the subwiki separates it from the title, so titles can contain `/` and `:`.
+
+**Proposed rules**
+
+- Short links resolve from the page's **home server**, not the reader's. A copy must link to the same
+  places as the original.
+- Each page has a permanent ID. Titles are labels, so a rename leaves a redirect and breaks nothing.
+  Links remember the target's ID as well as its title.
+- A link opens the page on the reader's own server, fetching a copy if needed. If the home server is
+  down, the last copy is shown with its date.
+- Typing `[[` suggests known pages. A pasted page address becomes a wiki link.
+- Pages are written in Markdown with wiki links, categories and redirects. There are no
+  MediaWiki-style templates; a simple built-in infobox comes in stage 3.
+- Web addresses are `/w/baking/Bread` for local pages and `/w/baking@b.org/Bread` for copies.
+- Copies name the home page as canonical, so they don't compete with it in search engines. Forks are
+  listed as pages of their own.
+
+## 5. Editing across servers (Proposed)
+
+The exact messages are in [PROTOCOL.md](PROTOCOL.md).
+
+When Bob, on b.org, edits `!baking@a.net/Bread`:
+
+1. b.org sends a.net the full new text, an edit summary and the revision Bob started from.
+2. a.net checks whether Bob may edit, then answers:
+
+| Result | When | What Bob sees |
+|---|---|---|
+| **Accepted** | Nobody else changed the page | His edit is live |
+| **Merged** | Others changed different parts | His edit is live, marked as merged |
+| **Conflict** | Others changed the same lines | Both versions, to fix and resend |
+| **Held** | His edit needs review | "Waiting for approval" |
+| **Refused** | He is banned, or the page is protected | The reason |
+
+3. a.net announces the new revision to the subwiki's followers.
+
+Rules:
+
+- b.org shows the edit as pending until a.net confirms it. If a.net is down, b.org keeps it and retries.
+- The full text is sent, not a diff. A diff only applies if both servers hold identical text.
+- Each revision records its author and who accepted it. A merged revision says so.
+- Resending the same edit must not create a second revision.
+- Local edits go through the same steps, so there is one editing path to test.
+
+## 6. Forks
+
+**Decided:** when people disagree, they can manually fork a page from another server's subwiki.
+
+**Proposed**
+
+- A page can be forked into any subwiki where you can create pages, on the same server or another.
+- The fork takes the text, images and history or, if the history isn't available, at least the list of
+  contributors. Talk pages stay behind.
+- It permanently shows the page and revision it came from.
+- It is independent. People can compare it with the original, pull in changes by hand, or offer changes
+  back as a normal edit.
+- It keeps the original's licence. If the destination's licence isn't compatible, forking is refused
+  with an explanation.
+- In a fork, `[[Bread]]` means the fork's own Bread; if there is none, the original's is offered.
+  `[[!baking/Bread]]` is expanded to its full address when forked.
+- The original's moderators control the "Other versions" list on their own server. Other servers show
+  the forks they know about, under their own moderation.
+- Forking a whole subwiki comes later (stage 4). Page forks must be stored so that it's possible.
+
+## 7. ActivityPub (Proposed)
+
+| Wiki concept | ActivityPub |
+|---|---|
+| Subwiki | `Group` actor |
+| Editor | `Person` actor |
+| Page | `Article`, belonging to the Group |
+| Proposed edit | `Offer` of an `Edit`, from the editor to the Group. The answer is `Accept`, `TentativeAccept` (held) or `Reject` |
+| Accepted edit | `Update` of the page, which the Group sends on with `Announce` |
+| Talk page comment | `Note` in reply to the page, marked as a wiki comment |
+| Fork | A new `Article` that references the original |
+
+- Distribution follows [FEP-1b12](https://codeberg.org/fediverse/fep/src/branch/main/fep/1b12/fep-1b12.md),
+  the Group model Fedibbs and Lemmy use.
+- We found no FEP for proposing edits to a shared page. [PROTOCOL.md](PROTOCOL.md) is our draft, to be published so other wiki
+  software can work with Fediwiki. [FEP-bad1](https://codeberg.org/fediverse/fep/src/branch/main/fep/bad1/fep-bad1.md)
+  (object history) and [FEP-b2b8](https://codeberg.org/fediverse/fep/src/branch/main/fep/b2b8/fep-b2b8.md)
+  (long-form text) are drafts to check first.
+- Not every edit should reach Mastodon-style followers' timelines. They get new pages and, perhaps,
+  digests. Fediwiki servers get every revision.
+
+### Other software
+
+**Decided**
+
+- People on any ActivityPub software can follow subwikis.
+- What they can contribute from there is limited, and **never includes editing pages**. Editing takes
+  Fediwiki or another client built for wikis.
+- Replies from other software to talk pages are **off by default**. A subwiki's moderators can turn them on.
+- Nothing is added to Fedibbs for Fediwiki.
+
+**Proposed limits**
+
+| Action | Fediwiki and other wiki clients | Mastodon, Lemmy, Fedibbs and the rest |
+|---|---|---|
+| Follow, read, like, share, report | Yes | Yes |
+| Comment on a talk page | Yes | Only if the subwiki turns on outside replies (off by default) |
+| Create, edit, rename, revert or fork pages | Where the subwiki allows it | Never |
+| Approve edits or moderate | If given the role | Never |
+
+- The line is drawn by protocol, not by software name, which is easy to fake. Page changes count only in
+  Fediwiki's published edit format. An ordinary post, reply or `Update` can never change a page. Any wiki
+  client that implements the format is welcome.
+- With outside replies on, a reply becomes a talk page comment, under the same newcomer review and bans as
+  any other. With them off, replies are ignored.
+- Fedibbs already accepts any `Group` as a forum and any `Article` as a thread. Subwikis are therefore
+  sent with `postingRestrictedToMods: true`, so nobody is offered a "new thread" button, and pages with
+  `commentsEnabled: false` while outside replies are off. Fedibbs reads both. Lemmy and Mastodon
+  are untested.
+
+## 8. Moderation, licence and deletion
+
+**Decided:** new subwikis review newcomers by default. A newcomer's first few edits to a subwiki are held
+until a moderator approves or rejects them. This is in stage 1.
+
+**Proposed**
+
+- Moderators, edit rights, bans and licence belong to each subwiki. Server admins stand above them.
+- Each subwiki chooses who can edit: **open**, **review newcomers** (the first few edits are held) or
+  **approved editors only**. Review applies to local and remote people alike.
+- From stage 2, trusted editors can approve held edits too, so queues don't depend on moderators alone.
+- Moderators can protect pages, revert edits, and block or always hold a whole server.
+- Each subwiki has one content licence, CC BY-SA 4.0 by default, shown before editing and sent with
+  every page.
+- When an account is deleted, its contributions stay and its name becomes "deleted user".
+- New subwikis stay out of search engines until they have real content.
+- Uploads have size limits, and there is a takedown process from day one.
+
+Anything federated can be copied. A deletion asks other servers to remove their copies but can't force them.
+
+## 9. Leaving a server (Proposed)
+
+- **Stage 1:** moderators can download a whole subwiki (pages, history, images and credits) and restore it
+  on another server.
+- **Stage 4:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
+  followers and links switch over. This needs the old server's cooperation. If it's gone or hostile, the
+  community restores from a download or other servers' copies, and followers choose the new address
+  themselves.
+
+## 10. Code
+
+**Decided:** the code is public domain under the [Unlicense](https://unlicense.org), like Fedibbs. Code from
+AGPL projects, such as Ibis, Lemmy and Mastodon, can't be copied in. This is separate from the licence of
+wiki content (section 8).
+
+**Proposed**
+
+- Its own repository, with Fedibbs's stack: Python, FastAPI, SQLAlchemy, SQLite and Jinja templates.
+- Start from copies of Fedibbs's HTTP signatures, delivery queue, safe fetching, accounts, themes and
+  moderation basics. Don't make a shared library yet: Fedibbs's federation code is tied to its forum
+  models.
+- One server process, as Fedibbs has. The network grows through many modest servers.
+- Page and edit formats carry a version from the start.
+
+## 11. Audience and prior art (Proposed)
+
+In order:
+
+1. Fediverse communities that have nowhere to keep lasting knowledge. Their editors join a Fediwiki server.
+2. New small wikis: games, hobbies, local groups, open-source projects.
+3. Established wikis leaving a wiki farm. They depend on complex templates and search ranking.
+
+**Ibis** is the closest prior art: one wiki per server, with edits sent as diffs to the article's home server.
+Its GitHub repository is archived (last push October 2026); we don't know why. It's AGPL, so
+its code can't be copied into a project under a permissive licence.
+
+**Wiki farms** (Fandom, Wikidot, Miraheze) show that instant creation, shared accounts and a distinct
+look for each wiki work, and that communities suffer when the host controls their address and content.
+
+## 12. Build order (Proposed)
+
+1. **A small wiki that federates from the start.** Create and follow subwikis; read and edit pages from
+   another server, with history and conflicts; link across servers; basic moderation,
+   including a review queue for newcomers' edits; download and restore.
+2. **Talk pages and forks.** Talk pages shared between Fediwiki servers; page forks; approval of held edits by
+   trusted editors.
+3. **Community tools.** Infoboxes, themes, the directory, adopting abandoned subwikis.
+4. **Freedom to move.** Automatic moves, whole-subwiki forks, MediaWiki import.
+
+**Stage 1 is done when** two real servers pass an automated test in which a user on one follows a subwiki
+on the other, edits a page, has that edit held and approved, hits and resolves a conflict, and is
+reverted by a moderator, and when a subwiki downloaded from one server restores on the other with its history and credits.
+
+**Before stage 3,** we want one real community using Fediwiki weekly, and a second server run by someone
+else.
+
+## 13. Open questions
+
+1. Who is the first community? Its needs should shape stage 1.
+2. On the original's own server, are forks listed until a moderator hides them, or only once approved?
+3. Does the automatic move need to come before stage 4?
+4. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
+   Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
+   pages and edits all arrive. Lemmy and Mastodon are untested.
+5. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
+
+Not in the first version: live co-editing, MediaWiki-style templates, private subwikis.
+
+## 14. What stage 1 does differently
+
+| This document | Stage 1 |
+|---|---|
+| Links remember the target's ID (section 4) | Links are stored as written. Renamed pages keep their old titles as aliases, so links still work unless a new page takes the old title |
+| Admins can require approval of new subwikis (3) | The setting is "any member" or "admins only" |
+| A logo, accent colour and sidebar menu for each subwiki (3) | Not yet. The front page is an ordinary page called Home, which can't be renamed or deleted |
+| A missing page's links are marked | Only for subwikis on the reader's own server. For others, the server can't tell |
+| People on other servers get roles (8) | They can be approved editors or be banned. A moderator needs an account on the subwiki's server |
+| "Approved editors only" (8) | Other people's edits are held for review, not refused |
+| Always hold a whole server (8) | Admins can block a server entirely. There's no way to only hold its edits |
+| Likes and reports from elsewhere (7) | Ignored |
+| Pictures | Added only on the subwiki's own server, once someone is past review |
+| Digests for Mastodon-style followers (7) | They get a plain boost of each new page, and no edits |
+
+The database also keeps every text in full, not as differences. That's simple and safe, and pages are small,
+but a very busy subwiki may want it compressed one day.

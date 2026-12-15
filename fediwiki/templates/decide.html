@@ -1,0 +1,5 @@
+<div class="decide">
+  <form method="post" action="/edits/{{ edit.id }}/approve">{{ token(csrf) }}<button>Approve</button></form>
+  <form method="post" action="/edits/{{ edit.id }}/reject" class="row">{{ token(csrf) }}
+    <input name="note" maxlength="500" placeholder="Why not? (they'll see this)" aria-label="Why the edit is turned down"><button class="quiet">Turn down</button></form>
+</div>

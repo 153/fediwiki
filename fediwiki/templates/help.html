@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Writing help · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Writing help</h1>
+<h2>Links</h2>
+<div class="scroll"><table class="list"><thead><tr><th>You write</th><th>It links to</th></tr></thead><tbody>
+<tr><td><code>[[Bread]]</code></td><td>The page Bread in this subwiki</td></tr>
+<tr><td><code>[[Bread|fresh bread]]</code></td><td>The same page, with other words</td></tr>
+<tr><td><code>[[Bread#Baking]]</code></td><td>A section of it</td></tr>
+<tr><td><code>[[!cakes/Sponge]]</code></td><td>A page in another subwiki on the same server</td></tr>
+<tr><td><code>[[!cakes@example.org/Sponge]]</code></td><td>A page on another server</td></tr>
+<tr><td><code>https://example.com</code></td><td>Any web address</td></tr>
+</tbody></table></div>
+<p>A link to a page nobody has written yet is shown in another colour. Follow it to write the page.</p>
+<h2>Text</h2>
+<div class="scroll"><table class="list"><tbody>
+<tr><td><code>**bold**</code></td><td><strong>bold</strong></td></tr><tr><td><code>*italic*</code></td><td><em>italic</em></td></tr>
+<tr><td><code>## Heading</code></td><td>A heading. More # make it smaller</td></tr>
+<tr><td><code>- item</code> or <code>1. item</code></td><td>A list</td></tr><tr><td><code>&gt; words</code></td><td>A quotation</td></tr>
+<tr><td><code>A fact.[^1]</code> and <code>[^1]: Where it's from</code></td><td>A footnote</td></tr>
+<tr><td><code>| A | B |</code><br><code>|---|---|</code><br><code>| 1 | 2 |</code></td><td>A table</td></tr>
+</tbody></table></div>
+<p>Leave an empty line between paragraphs.</p>
+<h2>Pages</h2>
+<div class="scroll"><table class="list"><tbody>
+<tr><td><code>[[Category:Recipes]]</code></td><td>Puts the page in a category. Nothing shows in the text</td></tr>
+<tr><td><code>[[File:loaf.jpg|A loaf]]</code></td><td>Shows a picture from the subwiki's Pictures, with a caption</td></tr>
+<tr><td><code>#REDIRECT [[Bread]]</code></td><td>On the first line: sends readers to another page</td></tr>
+</tbody></table></div>
+<p>To rename a page, edit its title. Links to the old title still work.</p>
+{% endblock %}

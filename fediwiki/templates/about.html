@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import person %}
+{% block title %}About · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>About {{ settings.name }}</h1>
+<p>This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts.</p>
+<p>It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this.</p>
+<h2>Who runs it</h2>
+<p>{% if admins %}{% for a in admins %}{{ person(a) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Nobody yet: the first person to sign up becomes the admin.{% endif %}</p>
+<h2>Reports and takedown requests</h2>
+<p>{% if settings.contact %}Write to <strong>{{ settings.contact }}</strong>. Give the address of the page or picture, and say what's wrong with it.{% else %}The people who run this server haven't given a contact address yet.{% endif %}</p>
+<h2>What's public</h2>
+<p>Everything you save in a subwiki is public, with your name on it, and other servers keep copies. When something is deleted here, they're asked to delete theirs, but nobody can make them.</p>
+{% endblock %}

@@ -1,0 +1,75 @@
+# Fediwiki
+
+A wiki server that federates over ActivityPub. A server hosts many wikis, called subwikis, each with an
+address like `!baking@example.org`. People on any other Fediwiki server can read, follow and edit them
+with the account they already have.
+
+- **Start a subwiki in a minute.** Any member can, and becomes its moderator.
+- **Edit across servers.** Changes to different parts of a page are combined. Changes to the same lines
+  come back to be sorted out, and nothing is lost.
+- **Link to any page on the network:** `[[Bread]]`, or `[[!baking@example.org/Bread]]`.
+- **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
+- **Leave when you like.** Moderators can download a whole subwiki, with its history and credits, and
+  restore it on another server.
+- **Follow from other Fediverse software.** Editing takes wiki software, though.
+
+[DESIGN.md](DESIGN.md) explains the choices and what comes next. [PROTOCOL.md](PROTOCOL.md) describes how
+servers exchange edits, for anyone who wants to write compatible software.
+
+## Running it
+
+It needs Python 3.11 or later.
+
+```
+python -m venv .venv
+.venv/bin/pip install .          # on Windows: .venv\Scripts\pip install .
+.venv/bin/python -m fediwiki serve
+```
+
+Open http://localhost:8000. The first person to sign up becomes the admin.
+
+To let other servers connect, it needs a domain with HTTPS:
+
+1. Copy `config.example.toml` to `config.toml`. Set `base_url` to your address, `secret` to a long random
+   text, and `proxy_headers = true`. Choose the domain carefully: it can't be changed later.
+2. Put a web server that does HTTPS in front, passing everything to port 8000. With Caddy, that's:
+
+   ```
+   wiki.example.com {
+       reverse_proxy 127.0.0.1:8000
+   }
+   ```
+
+Run one server process only. Everything is in one SQLite file, `fediwiki.db`. To back it up while the server
+runs, use `sqlite3 fediwiki.db ".backup copy.db"`, and keep `config.toml` with it.
+
+Other commands, each starting with `python -m fediwiki`:
+
+| Command | What it does |
+|---|---|
+| `make-admin NAME` | Makes someone an admin |
+| `reset-password NAME` | Gives someone a new password |
+| `download WIKI FILE` | Saves a whole subwiki to a zip file |
+
+## Working on it
+
+```
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/python -m pytest
+```
+
+`tests/test_federation.py` starts three real servers and has them edit each other's pages.
+
+| File in `fediwiki/` | What's in it |
+|---|---|
+| `wikitext.py`, `merge.py` | Wiki text, links, merging and comparing. No database |
+| `editing.py` | The one path every edit takes |
+| `wikis.py`, `pages.py`, `accounts.py` | Subwikis, pages and people |
+| `archive.py` | Downloading and restoring |
+| `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |
+| `web/`, `templates/`, `static/` | The site |
+
+## Licence
+
+The code is public domain, under the [Unlicense](LICENSE). Each subwiki's text has its own licence, CC BY-SA
+4.0 unless its creator picks another.

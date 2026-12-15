@@ -1,0 +1,312 @@
+"""Tables. Times are naive UTC. Rows for things on other servers have local=False."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from sqlalchemy import ForeignKey, Index, LargeBinary, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from . import urls
+from .db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("username", "domain"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str]
+    domain: Mapped[str]
+    local: Mapped[bool] = mapped_column(default=False)
+    ap_id: Mapped[str] = mapped_column(unique=True)
+    url: Mapped[str | None]
+    display_name: Mapped[str | None]
+    bio: Mapped[str] = mapped_column(Text, default="")        # plain text
+    inbox: Mapped[str | None]
+    shared_inbox: Mapped[str | None]
+    public_key_pem: Mapped[str | None] = mapped_column(Text)
+    private_key_pem: Mapped[str | None] = mapped_column(Text)
+    password_hash: Mapped[str | None]
+    session_version: Mapped[int] = mapped_column(default=0)
+    is_admin: Mapped[bool] = mapped_column(default=False)
+    is_bot: Mapped[bool] = mapped_column(default=False)
+    suspended: Mapped[bool] = mapped_column(default=False)
+    deleted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    fetched_at: Mapped[datetime | None]
+
+    @property
+    def handle(self) -> str:
+        return self.username if self.local else f"{self.username}@{self.domain}"
+
+    @property
+    def label(self) -> str:
+        if self.deleted:
+            return "deleted user"
+        return self.display_name or self.username
+
+
+class Wiki(Base):
+    """A subwiki."""
+    __tablename__ = "wikis"
+    __table_args__ = (UniqueConstraint("name", "domain"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    domain: Mapped[str]
+    local: Mapped[bool] = mapped_column(default=False)
+    ap_id: Mapped[str] = mapped_column(unique=True)
+    url: Mapped[str | None]
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(Text, default="")   # plain text
+    license: Mapped[str]
+    edit_policy: Mapped[str] = mapped_column(default="reviewNewcomers")
+    protocol: Mapped[int] = mapped_column(default=1)
+    max_source_bytes: Mapped[int] = mapped_column(default=500_000)
+    inbox: Mapped[str | None]
+    shared_inbox: Mapped[str | None]
+    followers_url: Mapped[str | None]
+    pages_url: Mapped[str | None]
+    files_url: Mapped[str | None]
+    public_key_pem: Mapped[str | None] = mapped_column(Text)
+    private_key_pem: Mapped[str | None] = mapped_column(Text)
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    restored_from: Mapped[str | None]            # address of the subwiki this was restored from
+    deleted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    fetched_at: Mapped[datetime | None]
+
+    @property
+    def handle(self) -> str:
+        return self.name if self.local else f"{self.name}@{self.domain}"
+
+    @property
+    def address(self) -> str:
+        return f"!{self.name}@{self.domain}"
+
+    @property
+    def path(self) -> str:
+        return urls.wiki_path(self.handle)
+
+
+class Role(Base):
+    """What someone is in a subwiki on this server: moderator, editor (always trusted) or banned."""
+    __tablename__ = "roles"
+
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    role: Mapped[str]
+    note: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship()
+    wiki: Mapped[Wiki] = relationship()
+
+
+class Follow(Base):
+    __tablename__ = "follows"
+    __table_args__ = (UniqueConstraint("wiki_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    activity_id: Mapped[str | None]
+    accepted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship()
+    wiki: Mapped[Wiki] = relationship()
+
+
+class Page(Base):
+    __tablename__ = "pages"
+    __table_args__ = (Index("ix_pages_title", "wiki_id", "title_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    ap_id: Mapped[str | None] = mapped_column(unique=True)     # None only while being created
+    url: Mapped[str | None]
+    title: Mapped[str]
+    title_key: Mapped[str]
+    revision_id: Mapped[int | None] = mapped_column(ForeignKey("revisions.id", use_alter=True))
+    revision_number: Mapped[int] = mapped_column(default=0)
+    protected: Mapped[bool] = mapped_column(default=False)
+    deleted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    fetched_at: Mapped[datetime | None]
+    wiki: Mapped[Wiki] = relationship()
+    revision: Mapped["Revision | None"] = relationship(foreign_keys=[revision_id], post_update=True)
+
+    @property
+    def path(self) -> str:
+        return urls.page_path(self.wiki.handle, self.title)
+
+
+class Alias(Base):
+    """A title a page used to have. It still leads to the page."""
+    __tablename__ = "aliases"
+
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), primary_key=True)
+    title_key: Mapped[str] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"), index=True)
+    title: Mapped[str]
+
+
+class Revision(Base):
+    __tablename__ = "revisions"
+    __table_args__ = (Index("ix_revisions_page", "page_id", "number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"))
+    ap_id: Mapped[str | None] = mapped_column(unique=True)
+    number: Mapped[int]
+    previous_ap_id: Mapped[str | None]
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    accepted_by: Mapped[str]                         # ActivityPub id of a moderator or the subwiki
+    edit_ap_id: Mapped[str] = mapped_column(index=True)
+    merged: Mapped[bool] = mapped_column(default=False)
+    title: Mapped[str]
+    source: Mapped[str | None] = mapped_column(Text)  # None: on another server, not fetched yet
+    digest: Mapped[str]
+    summary: Mapped[str] = mapped_column(default="")
+    license: Mapped[str]
+    restored_from: Mapped[str | None]                # the revision this is a restored copy of
+    published_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    confirmed: Mapped[bool | None]                   # did the author's server say they wrote it? None: not asked yet
+    confirm_tries: Mapped[int] = mapped_column(default=0)
+    confirm_at: Mapped[datetime | None]
+    page: Mapped[Page] = relationship(foreign_keys=[page_id])
+    author: Mapped[User] = relationship()
+
+
+class Edit(Base):
+    """A proposed change: one made here (to any subwiki), or one sent to a subwiki here.
+
+    status: sending (no answer yet), held, accepted, refused, withdrawn, unanswered (gave up).
+    """
+    __tablename__ = "edits"
+    __table_args__ = (Index("ix_edits_wiki_status", "wiki_id", "status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ap_id: Mapped[str] = mapped_column(unique=True)
+    offer_id: Mapped[str] = mapped_column(index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    page_id: Mapped[int | None] = mapped_column(ForeignKey("pages.id"))
+    page_ap_id: Mapped[str | None]                   # None: proposes a new page
+    base_ap_id: Mapped[str | None]
+    base_title: Mapped[str | None]                   # kept for edits made here, to sort out conflicts
+    base_source: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str]
+    source: Mapped[str] = mapped_column(Text)
+    digest: Mapped[str]
+    summary: Mapped[str] = mapped_column(default="")
+    license: Mapped[str]
+    revert_to: Mapped[str | None]
+    replaces: Mapped[str | None]
+    published_at: Mapped[datetime] = mapped_column(default=utcnow)
+    status: Mapped[str] = mapped_column(default="sending")
+    reason: Mapped[str | None]
+    note: Mapped[str] = mapped_column(default="")
+    answer: Mapped[str | None] = mapped_column(Text)  # the last answer sent, to send again if asked
+    revision_id: Mapped[int | None] = mapped_column(ForeignKey("revisions.id"))   # accepted as, or in conflict with
+    sent_at: Mapped[datetime | None]
+    sends: Mapped[int] = mapped_column(default=0)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+    author: Mapped[User] = relationship()
+    wiki: Mapped[Wiki] = relationship()
+    page: Mapped[Page | None] = relationship()
+    revision: Mapped[Revision | None] = relationship()
+
+
+class Link(Base):
+    """A link in the current text of a page. `wiki` is name@domain, so it works for any server."""
+    __tablename__ = "links"
+    __table_args__ = (Index("ix_links_target", "wiki", "title_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"), index=True)
+    wiki: Mapped[str]
+    title_key: Mapped[str]
+    title: Mapped[str]
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    __table_args__ = (Index("ix_categories_key", "wiki_id", "name_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"), index=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    name_key: Mapped[str]
+    name: Mapped[str]
+
+
+class File(Base):
+    """An image uploaded to a subwiki here."""
+    __tablename__ = "files"
+    __table_args__ = (UniqueConstraint("wiki_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    name: Mapped[str]
+    media_type: Mapped[str]
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    size: Mapped[int]
+    credit: Mapped[str] = mapped_column(default="")   # who made it, and under what licence
+    uploader: Mapped[str]                             # their address
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class LogEntry(Base):
+    """Public moderation log."""
+    __tablename__ = "log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wiki_id: Mapped[int | None] = mapped_column(ForeignKey("wikis.id"), index=True)
+    actor: Mapped[str]
+    action: Mapped[str]
+    detail: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    wiki: Mapped[Wiki | None] = relationship()
+
+
+class BlockedServer(Base):
+    __tablename__ = "blocked_servers"
+
+    domain: Mapped[str] = mapped_column(primary_key=True)
+    note: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Delivery(Base):
+    __tablename__ = "deliveries"
+    __table_args__ = (Index("ix_deliveries_due", "status", "next_attempt_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    inbox: Mapped[str]
+    payload: Mapped[str] = mapped_column(Text)
+    signer: Mapped[str]                              # ActivityPub id of a local user or subwiki
+    status: Mapped[str] = mapped_column(default="pending")   # pending, done, failed
+    attempts: Mapped[int] = mapped_column(default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    next_attempt_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class SeenActivity(Base):
+    __tablename__ = "seen_activities"
+
+    ap_id: Mapped[str] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class KeyValue(Base):
+    __tablename__ = "key_values"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
