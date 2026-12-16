@@ -289,8 +289,9 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   #menu-open { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
   #menu-open:not(:checked) ~ header :is(.find, nav, .server), #menu-open:not(:checked) ~ .frame > .side { display: none; }
   .bar { flex-wrap: wrap; gap: .6rem 1rem; padding: .3rem 1.1rem; }
-  .brand, .brands { flex: 1; min-width: 0; } .brands .brand { font-size: 1.25rem; }
-  #menu-open:not(:checked) ~ header .brands .brand { -webkit-line-clamp: 1; }
+  .brand, .brands { flex: 1; min-width: 0; }
+  /* Longer titles are smaller. The longest take two lines, which are no taller than the button beside them. */
+  .brands .brand { font-size: 1.3rem; text-wrap: balance; } .brands.long .brand { font-size: 1.12rem; } .brands.longest .brand { font-size: 1rem; }
   .menu-button { display: inline-flex; position: relative; order: 2; margin: 0 -.6rem 0 0; padding: .6rem; border-radius: 4px; cursor: pointer; }
   #menu-open:checked ~ header .menu-button { background: var(--wash); }
   #menu-open:focus-visible ~ header .menu-button { outline: 2px solid var(--link); }

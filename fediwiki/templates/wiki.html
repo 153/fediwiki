@@ -2,7 +2,7 @@
 {% from "macros.html" import token, address with context %}
 {% block frame %} with-side{% endblock %}
 {% block head %}{% if not indexable %}<meta name="robots" content="noindex">{% endif %}{% block wiki_head %}{% endblock %}{% endblock %}
-{% block brand %}<div class="brands">
+{% block brand %}<div class="brands{{ ' longest' if wiki.title|length > 30 else ' long' if wiki.title|length > 20 }}">
       <a class="brand" href="{{ wiki.path }}" title="{{ wiki.title }}"><span aria-hidden="true">[[</span>{{ wiki.title }}<span aria-hidden="true">]]</span></a>
       <a class="server" href="/">on {{ settings.name }}</a>
     </div>{% endblock %}
