@@ -2,9 +2,12 @@
 {% from "macros.html" import token, address with context %}
 {% block frame %} with-side{% endblock %}
 {% block head %}{% if not indexable %}<meta name="robots" content="noindex">{% endif %}{% block wiki_head %}{% endblock %}{% endblock %}
+{% block brand %}<div class="brands">
+      <a class="brand" href="{{ wiki.path }}" title="{{ wiki.title }}"><span aria-hidden="true">[[</span>{{ wiki.title }}<span aria-hidden="true">]]</span></a>
+      <a class="server" href="/">on {{ settings.name }}</a>
+    </div>{% endblock %}
 {% block side %}
 <aside class="side" aria-label="{{ wiki.title }}">
-  <a class="wiki-name" href="{{ wiki.path }}">{{ wiki.title }}</a>
   {{ address(wiki) }}
   {% if not wiki.local %}<p class="copy-note">A copy from <a href="{{ wiki.url }}" rel="noopener">{{ wiki.domain }}</a>, its home. You can read and edit it here.</p>{% endif %}
   <nav aria-label="This subwiki">

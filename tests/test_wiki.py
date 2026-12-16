@@ -146,6 +146,9 @@ def test_editing_a_section(people):
     assert ann.get(f"/w/{w}/Bread").count('class="edit-section"') == 3
     html = ann.get(f"/w/{w}/Bread")
     assert html.index("Intro.") < html.index('class="toc"') < html.index('<h2 id="flour">')
+    header = html[html.index('<header class="site">'):html.index("</header>")]
+    assert f'<a class="brand" href="/w/{w}"' in header and '<a class="server" href="/">' in header
+    assert '<a class="brand" href="/">' in ann.get("/") and 'class="server"' not in ann.get("/")
     path = f"/page/{page.id}/edit?section=flour"
     html = bob.get(path)
     assert "White." in html and "Dark." in html and "Wet." not in html and "Intro." not in html

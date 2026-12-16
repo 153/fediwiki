@@ -13,7 +13,7 @@
 <a class="skip" href="#content">Skip to the page</a>
 <header class="site">
   <div class="bar">
-    <a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>
+    {% block brand %}<a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>{% endblock %}
     <form class="find" action="/search" method="get" role="search">
       <input type="search" name="q" value="{{ q or '' }}" placeholder="Search, or !wiki@server" aria-label="Search, or open a subwiki by its address">
     </form>
