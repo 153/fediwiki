@@ -547,7 +547,8 @@ def preview(handle: str = Form(""), source: str = Form(""), user: User = Depends
     wiki = wikis.find(db, handle)
     if wiki is None or len(source) > wiki.max_source_bytes * 2:
         raise ServiceError("This can't be previewed.")
-    return JSONResponse({"html": pages.rendered(db, wiki, normalize_text(source)).html})
+    out = pages.rendered(db, wiki, normalize_text(source))
+    return JSONResponse({"html": out.html, "categories": out.categories})
 
 
 @router.get("/api/titles")
@@ -561,6 +562,10 @@ def titles(q: str = "", wiki: str = "", db: Session = Depends(get_db)):
         found, prefix = wikis.find(db, other), f"{address_}/"
     if found is None or found.deleted or not q.strip():
         return []
+    kind, colon, rest = q.partition(":")
+    if colon and kind.strip().lower() in ("file", "category"):
+        names = wikis.suggest_files if kind.strip().lower() == "file" else pages.suggest_categories
+        return [f"{kind.strip().capitalize()}:{name}" for name in names(db, found, rest[:100])]
     return [prefix + t for t in pages.suggest(db, found, q[:100])]
 
 
@@ -668,7 +673,7 @@ def protect(request: Request, page_id: int, on: str = Form(""), user: User = Dep
             db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
     editing.set_protected(db, user, page, bool(on))
-    flash(request, "Only moderators can edit this page now." if on else "This page isn't protected any more.")
+    flash(request, "Locked. Only moderators can edit this page now." if on else "Unlocked. Others can edit this page again.")
     return go(page.path)
 
 

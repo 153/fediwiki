@@ -239,5 +239,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
     wikis.log(db, wiki, user, "restored this subwiki from a download", wiki.restored_from)
     db.commit()
     if pages.find(db, wiki, HOME) is None:
-        editing.propose(db, user, wiki, None, HOME, f"Welcome to **{wiki.title}**.\n", "Start the front page")
+        first = editing.propose(db, user, wiki, None, HOME, f"Welcome to **{wiki.title}**.\n", "Start the front page")
+        first.page.protected = True
+        db.commit()
     return wiki

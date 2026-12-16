@@ -3,11 +3,17 @@
 {% block title %}{{ 'Edit ' ~ page.title if page else 'New page' }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% if page %}{% set tab = 'edit' %}{% include "page_tabs.html" %}{% endif %}
-<h1>{{ 'Edit “' ~ page.title ~ '”' if page else 'New page' }}</h1>
+{% set locked = page and page.protected and not moderator %}
+{% if locked and not error and not replaces %}
+<h1>“{{ page.title }}” is locked</h1>
+<p class="notice">Only this subwiki's moderators can edit this page. You can still read and copy its text.</p>
+<label>Text <textarea rows="24" readonly class="source">{{ source }}</textarea></label>
+{% else %}
+<h1>{{ 'Edit “' ~ page.title ~ '”' if page else 'New page in ' ~ wiki.title }}</h1>
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
 {% if fixing %}<p class="notice warn">Where you and someone else changed the same lines, both versions are below, between
   <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Keep what the page should say, delete the marks, and save.</p>{% endif %}
-{% if page and page.protected and not moderator %}<p class="notice warn">This page is protected, so only moderators' edits are accepted.</p>{% endif %}
+{% if locked %}<p class="notice warn">This page is locked, so only moderators' edits are accepted.</p>{% endif %}
 {% if review %}<p class="notice">{% if wiki.edit_policy == 'approvedEditors' %}Only approved editors' changes go live at once here. A moderator will look at yours.{% else %}Your first few edits here wait for a moderator. After that they go live at once.{% endif %}</p>{% endif %}
 <form class="editor" method="post" action="{{ '/page/' ~ page.id ~ '/edit' if page else '/wiki/' ~ wiki.handle ~ '/new' }}" data-wiki="{{ wiki.handle }}">
   {{ token(csrf) }}
@@ -15,20 +21,60 @@
   {% if replaces %}<input type="hidden" name="replaces" value="{{ replaces.id }}">{% endif %}
   {% if keep_title %}<input type="hidden" name="title" value="{{ title }}">{% else %}
   <label>Title <input name="title" value="{{ title }}" required maxlength="200"{% if not page and not title %} autofocus{% endif %}></label>{% endif %}
-  <label for="source">Text</label>
-  <div class="tools" hidden>
-    <button type="button" data-wrap="**">Bold</button><button type="button" data-wrap="*">Italic</button>
-    <button type="button" data-line="## ">Heading</button><button type="button" data-line="- ">List</button>
-    <button type="button" data-wrap="[[" data-end="]]">Link to a page</button>
-    <a href="/help" target="_blank" rel="noopener">Writing help</a></div>
-  <div class="suggest-holder"><textarea id="source" name="source" rows="24" required spellcheck="true">{{ source }}</textarea>
-    <ul class="suggest" role="listbox" hidden></ul></div>
+  <p class="preview-options" hidden>
+    <label><input type="checkbox" class="live"> Live preview</label>
+    <label class="where">Place it <select>
+      <option value="beside">beside the text</option><option value="above">above the text</option>
+      <option value="below">below the text</option></select></label>
+    <button type="button" class="quiet small show">Show preview</button></p>
+  <div class="panes">
+    <div class="write">
+      <label for="source">Text</label>
+      <div class="tools" role="toolbar" aria-label="Formatting" aria-controls="source" hidden>
+        <span class="group">
+          <button type="button" data-wrap="**" data-key="b" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+          <button type="button" data-wrap="*" data-key="i" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+          <button type="button" data-wrap="~~" title="Crossed out" aria-label="Crossed out"><s>S</s></button>
+          <button type="button" data-wrap="`" title="Code, or text shown exactly as typed" aria-label="Code"><code>&lt;&gt;</code></button>
+        </span>
+        <span class="group">
+          <button type="button" data-heading="2" title="Heading">Heading</button>
+          <button type="button" data-heading="3" title="Smaller heading" aria-label="Smaller heading">Sub</button>
+        </span>
+        <span class="group">
+          <button type="button" data-line="- " title="List with dots" aria-label="List with dots">• List</button>
+          <button type="button" data-line="1. " title="Numbered list" aria-label="Numbered list">1. List</button>
+          <button type="button" data-line="&gt; " title="Quotation">Quote</button>
+        </span>
+        <span class="group">
+          <button type="button" data-wrap="[[" data-end="]]" data-key="k" title="Link to a wiki page (Ctrl+K)">Page link</button>
+          <button type="button" data-do="web" title="Link to a web address">Web link</button>
+          <button type="button" data-wrap="[[File:" data-end="]]" title="Show one of this subwiki's pictures">Picture</button>
+          <button type="button" data-do="category" title="Put this page in a category">Category</button>
+          <button type="button" data-do="footnote" title="Footnote, for saying where a fact is from">Footnote</button>
+        </span>
+        <span class="group">
+          <button type="button" data-do="table" title="Table">Table</button>
+          <button type="button" data-do="block" title="Several lines shown exactly as typed">Code block</button>
+          <button type="button" data-do="rule" title="Line across the page" aria-label="Line across the page">—</button>
+        </span>
+        <details class="menu symbols"><summary title="Characters that are hard to type">Ω</summary><div>
+          {% for c in '–—…“”‘’«»°×÷±≈≠≤≥½¼¾€£¥©→←↑↓•§¶ÀÁÂÄÆÇÈÉÊËÍÑÓÔÖØÚÜßàáâäæçèéêëíîïñóôöøœúûü' %}<button type="button" data-char="{{ c }}">{{ c }}</button>{% endfor %}</div></details>
+        <a href="/help" target="_blank" rel="noopener">Help</a>
+      </div>
+      <div class="suggest-holder"><textarea id="source" name="source" rows="24" required spellcheck="true">{{ source }}</textarea>
+        <ul class="suggest" role="listbox" hidden></ul></div>
+    </div>
+    <section class="preview" aria-label="Preview" hidden>
+      <p class="preview-head">Preview <span class="preview-note" role="status"></span></p>
+      <div class="sheet"><div class="text"></div><p class="preview-categories meta"></p></div>
+    </section>
+  </div>
   <label>What did you change? <input name="summary" value="{{ summary }}" maxlength="300" placeholder="For the page's history"></label>
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
   <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>
-    <button type="button" class="quiet preview-button" hidden>Preview</button>
     <a href="{{ page.path if page else wiki.path }}">Cancel</a></p>
 </form>
-<section class="preview" hidden aria-live="polite"><h2>Preview</h2><div class="text"></div></section>
+{% endif %}
 {% endblock %}

@@ -1,8 +1,8 @@
 {% extends "wiki.html" %}
 {% from "macros.html" import token, when, person %}
-{% block title %}Run {{ wiki.title }}{% endblock %}
+{% block title %}Subwiki settings · {{ wiki.title }}{% endblock %}
 {% block content %}
-<h1>Run this subwiki</h1>
+<h1>Subwiki settings</h1>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/settings">{{ token(csrf) }}
   <label>Title <input name="title" value="{{ wiki.title }}" required maxlength="100"></label>
   <label>What it's about <textarea name="description" rows="3" maxlength="500">{{ wiki.description }}</textarea></label>

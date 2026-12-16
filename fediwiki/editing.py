@@ -27,7 +27,7 @@ REASONS = {
     "conflict": "Someone else changed the same lines first.",
     "not-permitted": "This account can't edit here.",
     "banned": "This account is banned from this subwiki.",
-    "protected": "This page is protected: only moderators can edit it.",
+    "protected": "This page is locked: only moderators can edit it.",
     "rejected-by-moderator": "A moderator turned this edit down.",
     "license-mismatch": "The subwiki's licence isn't the one this edit was made under.",
     "title-taken": "There's already a page with this title.",
@@ -301,7 +301,7 @@ def set_protected(db: Session, moderator: User, page: Page, protected: bool) -> 
     with LOCK:
         db.refresh(page)
         page.protected = protected
-        wikis.log(db, page.wiki, moderator, "protected a page" if protected else "unprotected a page", page.title)
+        wikis.log(db, page.wiki, moderator, "locked a page" if protected else "unlocked a page", page.title)
         db.flush()
         outbound.announce_page(db, page)
         _finish(db)

@@ -114,10 +114,13 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
     wiki = new_wiki(db, user, name, title, description, license, policy)
     db.commit()
     about = f" {wiki.description}" if wiki.description else ""
-    editing.propose(db, user, wiki, None, HOME,
-                    f"Welcome to **{wiki.title}**.{about}\n\n"
-                    "This is the front page. Edit it to say what this wiki is about, and link to its first pages:\n\n"
-                    "- [[About this wiki]]\n", "Start the wiki")
+    first = editing.propose(
+        db, user, wiki, None, HOME,
+        f"Welcome to **{wiki.title}**.{about}\n\n"
+        "This is the front page. Edit it to say what this wiki is about, and link to its first pages:\n\n"
+        "- [[About this wiki]]\n", "Start the wiki")
+    first.page.protected = True             # everyone's first sight of the wiki; moderators can unlock it
+    db.commit()
     return wiki
 
 
@@ -353,6 +356,12 @@ def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit
 
 def find_file(db: Session, wiki: Wiki, name: str) -> File | None:
     return db.scalar(select(File).where(File.wiki_id == wiki.id, func.lower(File.name) == name.lower()))
+
+
+def suggest_files(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
+    text = text.strip().replace(" ", "_")
+    return list(db.scalars(select(File.name).where(File.wiki_id == wiki.id, File.name.icontains(text, autoescape=True))
+                           .order_by(File.name).limit(limit)))
 
 
 def delete_file(db: Session, moderator: User, wiki: Wiki, file: File) -> None:

@@ -40,8 +40,7 @@ class Person:
         return self.post(f"/wiki/{wiki}/new", title=title, source=source, **more)
 
     def edit(self, page_id, source, base=None, title="", **more):
-        html = self.get(f"/page/{page_id}/edit")
-        base = base or re.search(r'name="base" value="(\d+)"', html)[1]
+        base = base or re.search(r'name="base" value="(\d+)"', self.get(f"/page/{page_id}/edit"))[1]
         return self.post(f"/page/{page_id}/edit", source=source, base=base, title=title, **more)
 
 
@@ -122,6 +121,23 @@ def test_home_keeps_its_title(people):
     assert ann.post(f"/page/{home.id}/delete").status_code == 400
 
 
+def test_front_page_starts_locked(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("sixteen")
+    home = page_of(w, "Home")
+    assert home.protected and ">Locked<" in bob.get(f"/w/{w}") and ">Locked<" not in ann.get(f"/w/{w}")
+    bob.edit(home.id, "Mine now", base=home.revision_id)
+    assert last_edit().reason == "protected"
+    assert ann.edit(home.id, "Hello").headers["location"] == f"/w/{w}/Home"
+    html = ann.get(f"/w/{w}")
+    assert "Unlock page" in html and "Delete page" not in html
+    ann.post(f"/page/{home.id}/protect")
+    assert "Lock page" in ann.get(f"/w/{w}")
+    assert bob.edit(home.id, "Hello all").headers["location"] == f"/w/{w}/Home"
+    bob.write(w, "Other", "text")
+    assert not page_of(w, "Other").protected              # only the front page starts locked
+
+
 def test_merge_and_conflict(people):
     ann, bob = people("ann"), people("bob")
     w = ann.wiki("four")
@@ -192,8 +208,10 @@ def test_moderation(people):
     assert bob.post(f"/wiki/{w}/role", who=bob.name, role="moderator").status_code == 403
     assert bob.c.get(f"/wiki/{w}/download").status_code == 403
     ann.post(f"/page/{page.id}/protect", on="1")
-    bob.edit(page.id, "Changed")
-    assert last_edit().reason == "protected"
+    html = bob.get(f"/page/{page.id}/edit")
+    assert "is locked" in html and "A fact." in html and 'name="source"' not in html
+    bob.edit(page.id, "Changed", base=page.revision_id)
+    assert last_edit().reason == "protected" and "page is locked" in bob.get(f"/edits/{last_edit().id}")
     ann.post(f"/page/{page.id}/protect")
     ann.post(f"/wiki/{w}/role", who=bob.name, role="banned", note="spam")
     bob.edit(page.id, "Changed")
@@ -258,6 +276,13 @@ def test_pictures_and_download(people):
     assert ann.post(f"/wiki/{w}/files", files={"picture": ("x.jpg", b"<svg>", "image/jpeg")}, credit="x").status_code == 400
     bob.write(w, "Loaf", "[[File:My_loaf.jpg|Mine]] [[Category:Bread]]")
     assert f"/files/{w}/My_loaf.jpg" in bob.get(f"/w/{w}/Loaf")
+
+    def ask(q):
+        return bob.c.get("/api/titles", params={"wiki": w, "q": q}).json()
+    assert ask("File:") == ask("file:loaf") == ["File:My_loaf.jpg"] and ask("Category:br") == ["Category:Bread"]
+    assert ask("File:%") == [] and ask("Category:zzz") == []
+    r = bob.post("/preview", handle=w, source="**Hi** <script> [[Category:Bread]]").json()
+    assert "<strong>Hi</strong>" in r["html"] and "<script>" not in r["html"] and r["categories"] == ["Bread"]
     page = page_of(w, "Loaf")
     ann.edit(page.id, "Better. [[Category:Bread]]", title="Good loaf")
 

@@ -49,23 +49,128 @@ function setUpEditor(form) {
   function insert(value, start, end) {
     text.focus();
     text.setSelectionRange(start, end);
-    if (!document.execCommand("insertText", false, value)) text.setRangeText(value, start, end, "end");
+    if (start === end && !value) return;
+    const done = value ? document.execCommand("insertText", false, value) : document.execCommand("delete");
+    if (!done) text.setRangeText(value, start, end, "end");
+    text.setSelectionRange(start + value.length, start + value.length);    // not always where the browser leaves it
   }
 
+  // ---- the toolbar
+
+  // Put marks around the selection, or take them off if they're there.
+  function wrap(open, close) {
+    const { selectionStart: s, selectionEnd: t, value } = text;
+    const chosen = value.slice(s, t), [o, c] = [open.length, close.length];
+    // "*" is also half of "**": only count it when it stands alone, or there are three.
+    const alone = open !== "*" || !/(^|[^*])\*\*$/.test(value.slice(0, s));
+    if (alone && value.slice(s - o, s) === open && value.slice(t, t + c) === close) {
+      insert(chosen, s - o, t + c);
+      text.setSelectionRange(s - o, t - o);
+    } else {
+      insert(open + chosen + close, s, t);
+      text.setSelectionRange(s + o, t + o);
+    }
+  }
+  // Change each chosen line as a whole.
+  function eachLine(change) {
+    const { selectionStart: s, selectionEnd: t, value } = text;
+    const from = s ? value.lastIndexOf("\n", s - 1) + 1 : 0;
+    let to = value.indexOf("\n", Math.max(from, t > s && value[t - 1] === "\n" ? t - 1 : t));
+    if (to < 0) to = value.length;
+    const lines = value.slice(from, to).split("\n"), out = change(lines).join("\n");
+    insert(out, from, to);
+    if (lines.length > 1) text.setSelectionRange(from, from + out.length);
+  }
+  const MARK = /^(#{1,6} |[-*+] |\d+[.)] |> )/;
+  function prefix(mark) {
+    const is = (line) => mark === "1. " ? /^\d+[.)] /.test(line) : line.startsWith(mark);
+    eachLine((lines) => {
+      const full = lines.filter((line) => line.trim());
+      if (full.length && full.every(is)) return lines.map((line) => line.replace(MARK, ""));
+      let n = 0;
+      return lines.map((line) => !line.trim() && lines.length > 1 ? line
+        : (mark === "1. " ? `${++n}. ` : mark) + line.replace(MARK, ""));
+    });
+  }
+  // Put something on lines of its own. The part between "\u0001" marks is selected, to type over.
+  function block(what) {
+    const { selectionEnd: at, value } = text, before = value.slice(0, at), after = value.slice(at);
+    const lead = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const tail = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+    const parts = what.split("\u0001");
+    insert(lead + parts.join("") + tail, at, at);
+    const start = at + lead.length + parts[0].length;
+    if (parts.length > 1) text.setSelectionRange(start, start + parts[1].length);
+  }
+  const actions = {
+    web() {
+      const { selectionStart: s, selectionEnd: t, value } = text, chosen = value.slice(s, t);
+      if (/^https?:\/\/\S+$/.test(chosen)) {
+        insert(`[words](${chosen})`, s, t);
+        text.setSelectionRange(s + 1, s + 6);
+      } else {
+        insert(`[${chosen || "words"}](https://)`, s, t);
+        const end = text.selectionEnd - 1;
+        text.setSelectionRange(end, end);
+      }
+    },
+    category() {
+      const end = text.value.trimEnd().length;
+      const lead = !end ? "" : /\[\[category:[^\]]*\]\]$/i.test(text.value.slice(0, end)) ? "\n" : "\n\n";
+      insert(`${lead}[[Category:]]\n`, end, text.value.length);
+      text.setSelectionRange(end + lead.length + 11, end + lead.length + 11);
+      text.scrollTop = text.scrollHeight;
+    },
+    footnote() {
+      const at = text.selectionEnd;
+      let n = 1;
+      while (text.value.includes(`[^${n}]`)) n++;
+      const end = text.value.trimEnd().length;
+      const lead = /\n\[\^[^\]]+\]: [^\n]*$/.test(text.value.slice(0, end)) ? "\n" : "\n\n";
+      const spot = Math.min(at, end), note = `${lead}[^${n}]: `, told = "Where it's from";
+      insert(`${note}${told}\n`, end, text.value.length);
+      insert(`[^${n}]`, spot, spot);
+      const start = end + `[^${n}]`.length + note.length;
+      text.setSelectionRange(start, start + told.length);
+      text.scrollTop = text.scrollHeight;
+    },
+    table() { block("| \u0001Heading\u0001 | Heading |\n|---|---|\n| Text | Text |\n| Text | Text |"); },
+    block() {
+      const { selectionStart: s, selectionEnd: t, value } = text;
+      if (s === t) block("```\n\u0001Text\u0001\n```");
+      else eachLine((lines) => ["```", ...lines, "```"]);
+    },
+    rule() { block("---"); },
+  };
   tools.hidden = false;
+  tools.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // keep the selection
   tools.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    const { selectionStart: s, selectionEnd: t, value } = text;
-    if (b.dataset.wrap) {
-      const open = b.dataset.wrap, close = b.dataset.end || open;
-      insert(open + value.slice(s, t) + close, s, t);
-      if (s === t) text.setSelectionRange(s + open.length, s + open.length);
-    } else {
-      const from = value.lastIndexOf("\n", s - 1) + 1;
-      insert(value.slice(from, t).split("\n").map((line) => b.dataset.line + line).join("\n"), from, t);
+    if (b) press(b);
+  });
+  function press(b) {
+    const d = b.dataset;
+    if (d.wrap) wrap(d.wrap, d.end || d.wrap);
+    else if (d.heading) prefix("#".repeat(Number(d.heading)) + " ");
+    else if (d.line) prefix(d.line);
+    else if (d.char) insert(d.char, text.selectionStart, text.selectionEnd);
+    else actions[d.do]();
+    if (d.char) b.closest("details").open = false;
+    if (d.end || d.do === "category") suggest();
+  }
+  text.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      const b = tools.querySelector(`[data-key="${CSS.escape(e.key.toLowerCase())}"]`);
+      if (b) { e.preventDefault(); press(b); }
+    } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && list.hidden && text.selectionStart === text.selectionEnd) {
+      // Carry a list on. Enter on an empty item ends it.
+      const at = text.selectionStart, from = text.value.lastIndexOf("\n", at - 1) + 1;
+      const m = text.value.slice(from, at).match(/^(\s*)([-*+]|(\d+)([.)])|>)( +)(.*)$/);
+      if (!m) return;
+      e.preventDefault();
+      if (!m[6].trim()) insert("\n", from, at);     // without an empty line, what follows would join the last item
+      else insert(`\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}`, at, at);
     }
-    if (b.dataset.end) suggest();
   });
 
   // A pasted page address becomes a wiki link.
@@ -87,7 +192,7 @@ function setUpEditor(form) {
     if (text.selectionStart !== text.selectionEnd) return null;
     const before = text.value.slice(Math.max(0, text.selectionStart - 200), text.selectionStart);
     const m = before.match(/\[\[([^[\]|#\n]+)$/);
-    return m && !/^(category|file):/i.test(m[1]) ? m[1] : null;
+    return m ? m[1] : null;
   }
   function hide() { list.hidden = true; choices = []; }
   // Where the cursor is inside the text box: lay the same text out in a hidden copy, and measure that.
@@ -154,21 +259,71 @@ function setUpEditor(form) {
     e.preventDefault();
   });
 
-  const button = form.querySelector(".preview-button");
-  const preview = document.querySelector(".preview");
-  button.hidden = false;
-  button.addEventListener("click", async () => {
-    const body = new FormData();
+  // ---- the preview
+
+  const panes = form.querySelector(".panes"), preview = form.querySelector(".preview"), sheet = form.querySelector(".sheet");
+  const out = sheet.querySelector(".text"), note = form.querySelector(".preview-note");
+  const options = form.querySelector(".preview-options"), choice = options.querySelector("select");
+  const live = options.querySelector(".live"), show = options.querySelector(".show");
+  let shown = null, asking = null, pause = 300, later;
+  const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* only for this time, then */ } };
+
+  // Without the live preview there's none until it's asked for, and then it stays as it was.
+  function arrange(open) {
+    panes.classList.remove("beside", "above", "below", "off");
+    panes.classList.add(open ? choice.value : "off");
+    preview.hidden = !open;
+    choice.closest("label").hidden = !open;
+    show.hidden = live.checked;
+    show.textContent = open ? "Update preview" : "Show preview";
+  }
+  async function showPreview() {
+    if (preview.hidden || text.value === shown) return;
+    if (asking) asking.abort();
+    const mine = asking = new AbortController(), source = text.value, body = new FormData(), began = performance.now();
     body.set("csrf", form.elements.csrf.value);
     body.set("handle", form.dataset.wiki);
-    body.set("source", text.value);
-    const out = preview.querySelector(".text");
+    body.set("source", source);
     try {
-      const answer = await fetch("/preview", { method: "POST", body });
-      if (!answer.ok) throw new Error();
-      out.innerHTML = (await answer.json()).html;      // made safe by the server, the same way as a page
-    } catch { out.textContent = "The preview couldn't be made. Your text is still above."; }
-    preview.hidden = false;
-    preview.scrollIntoView({ behavior: "smooth", block: "start" });
+      const answer = await fetch("/preview", { method: "POST", body, signal: mine.signal });
+      if (!answer.ok || answer.redirected) throw new Error();
+      const { html, categories } = await answer.json();
+      out.innerHTML = html;                       // made safe by the server, the same way as a page
+      sheet.querySelector(".preview-categories").textContent = categories.length ? `Categories: ${categories.join(", ")}` : "";
+      shown = source;
+      note.textContent = "";
+      follow();
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      note.textContent = "This couldn't be updated. Your text is safe here, but copy it before leaving the page.";
+    }
+    pause = Math.min(Math.max(300, 2 * (performance.now() - began)), 3000);       // slower for very long pages
+  }
+  // Keep the same part of the page in view on both sides.
+  function follow() {
+    const room = text.scrollHeight - text.clientHeight;
+    if (room > 0) sheet.scrollTop = text.scrollTop / room * (sheet.scrollHeight - sheet.clientHeight);
+  }
+  text.addEventListener("scroll", follow);
+  text.addEventListener("input", () => { clearTimeout(later); if (live.checked) later = setTimeout(showPreview, pause); });
+  // Following a link in the preview shouldn't lose the edit.
+  out.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (a && !a.getAttribute("href").startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; }
   });
+  live.addEventListener("change", () => {
+    remember("live-preview", live.checked ? "yes" : "no");
+    clearTimeout(later);
+    arrange(live.checked);
+    showPreview();
+  });
+  choice.addEventListener("change", () => { remember("preview-place", choice.value); arrange(true); });
+  show.addEventListener("click", () => { arrange(true); showPreview(); });
+  const spot = recall("preview-place");
+  choice.value = ["beside", "above", "below"].includes(spot) ? spot : matchMedia("(min-width: 60.01rem)").matches ? "beside" : "below";
+  live.checked = recall("live-preview") !== "no";
+  options.hidden = false;
+  arrange(live.checked);
+  showPreview();
 }

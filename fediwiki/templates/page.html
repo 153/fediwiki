@@ -19,15 +19,15 @@
 <footer class="page-foot">
   {% if categories %}<p class="categories">Categories: {% for c in categories %}<a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   <p>Written by {% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if writers|length == 6 %} <a href="/page/{{ page.id }}/history">and others</a>{% endif %}.
-    Last changed {{ when(page.updated_at) }}. {% if page.protected %}Only moderators can edit this page.{% endif %}
+    Last changed {{ when(page.updated_at) }}. {% if page.protected %}It's locked, so only moderators can edit it.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
     {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
-  {% if moderator and not is_home %}
+  {% if moderator %}
   <details class="mod"><summary>Moderate this page</summary>
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
-      {% if page.protected %}<button class="quiet small">Let others edit it again</button>{% else %}<button class="quiet small" name="on" value="1">Let only moderators edit it</button>{% endif %}</form>
-    <form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
-      <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>
+      {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button> Then only moderators can edit it.{% endif %}</form>
+    {% if not is_home %}<form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
+      <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>{% endif %}
   </details>{% endif %}
 </footer>
 {% endblock %}

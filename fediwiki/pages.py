@@ -164,3 +164,10 @@ def suggest(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
         select(Page.title).where(Page.wiki_id == wiki.id, Page.deleted.is_(False),
                                  or_(first, Page.title_key.like(f"% {key}%", escape="\\")))
         .order_by(first.desc(), func.length(Page.title)).limit(limit)))
+
+
+def suggest_categories(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
+    return list(db.scalars(
+        select(func.min(Category.name)).where(Category.wiki_id == wiki.id,
+                                              Category.name_key.contains(title_key(text), autoescape=True))
+        .group_by(Category.name_key).order_by(func.count().desc(), Category.name_key).limit(limit)))

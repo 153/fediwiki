@@ -196,7 +196,11 @@ until a moderator approves or rejects them. This is in stage 1.
 - Each subwiki chooses who can edit: **open**, **review newcomers** (the first few edits are held) or
   **approved editors only**. Review applies to local and remote people alike.
 - From stage 2, trusted editors can approve held edits too, so queues don't depend on moderators alone.
-- Moderators can protect pages, revert edits, and block or always hold a whole server.
+- Moderators and server admins can lock (protect) pages, so that only they can edit them. A new subwiki's
+  front page starts locked.
+- The editor shows a live preview beside, above or below the text. People can turn it off and ask for a preview
+  instead. Pages are still written as text, with a toolbar for everything the format can do.
+- Moderators can revert edits, and block or always hold a whole server.
 - Each subwiki has one content licence, CC BY-SA 4.0 by default, shown before editing and sent with
   every page.
 - When an account is deleted, its contributions stay and its name becomes "deleted user".
