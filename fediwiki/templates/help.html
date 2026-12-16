@@ -21,14 +21,42 @@
 <tr><td><code>| A | B |</code><br><code>|---|---|</code><br><code>| 1 | 2 |</code></td><td>A table</td></tr>
 </tbody></table></div>
 <p>Leave an empty line between paragraphs.</p>
+<h2>Pictures</h2>
+<div class="scroll"><table class="list"><tbody>
+<tr><td><code>[[File:loaf.jpg|A loaf]]</code></td><td>Shows a picture from the subwiki's Pictures, with a caption</td></tr>
+<tr><td><code>[[File:loaf.jpg|300px|right|A loaf]]</code></td><td>The same, 300 dots wide, with the text beside it. <code>left</code> and <code>center</code> work too</td></tr>
+<tr><td><code>```gallery<br>loaf.jpg | A loaf<br>rolls.jpg | Rolls<br>```</code></td><td>Several pictures together, one on each line</td></tr>
+</tbody></table></div>
+<p>Whoever added a picture can replace it, from its page under Pictures. The older ones are kept there.</p>
+<h2>Infoboxes</h2>
+<p>An infobox is a box of facts beside the text. Put it at the top of the page:</p>
+<pre><code>```infobox
+title: Sourdough bread
+image: loaf.jpg | A loaf
+Type: [[Bread]]
+Baking:
+Temperature: 230 °C
+Time: 40 minutes
+```</code></pre>
+<p>Each line is a fact: its name, a colon, and what it is. A name with nothing after the colon is a heading. Only <code>title</code> and <code>image</code> are special.</p>
+<h2>Code and formulas</h2>
+<div class="scroll"><table class="list"><tbody>
+<tr><td><code>```python<br>print("Hi")<br>```</code></td><td>Code, in colour if you give its language</td></tr>
+<tr><td><code>$\frac{a}{b}$</code></td><td>A formula in the text, in LaTeX. Write <code>\$</code> for a dollar sign, if one is ever taken for a formula</td></tr>
+<tr><td><code>$$\sum_{n=1}^\infty \frac{1}{n^2}$$</code></td><td>A formula on a line of its own</td></tr>
+</tbody></table></div>
 <h2>Pages</h2>
 <div class="scroll"><table class="list"><tbody>
 <tr><td><code>Category: Recipes</code></td><td>On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too</td></tr>
 <tr><td><code>[[:Category:Recipes]]</code></td><td>Links to a category, without putting the page in it</td></tr>
-<tr><td><code>[[File:loaf.jpg|A loaf]]</code></td><td>Shows a picture from the subwiki's Pictures, with a caption</td></tr>
 <tr><td><code>#REDIRECT [[Bread]]</code></td><td>On the first line: sends readers to another page</td></tr>
 </tbody></table></div>
 <p>To rename a page, edit its title. Moderators can also use “Rename page”, under “Moderate this page” at its end. Links to the old title still work.</p>
+<p>A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another.</p>
+<p>“All pages” lists pages that nothing links to, and links to pages nobody has written yet.</p>
+<h2>Editing with others</h2>
+<p>If someone else on this server has the page open in the editor, you're told so. You can both go on: changes to different parts are combined. If you both change the same lines, the second one to save sorts it out.</p>
+<p>Mark an edit as <strong>minor</strong> if nobody needs to check it, like a corrected spelling mistake. Recent changes can be shown without those.</p>
 <h2>Drafts</h2>
 <p>While you write, your text is kept as a draft every few seconds, and “Save draft” keeps it at once. Only you can see your drafts. They're under Your edits, in the menu with your name.</p>
 <h2>Forks</h2>
@@ -36,4 +64,6 @@
 <h2>Talking about pages</h2>
 <p>Every page has a <strong>Talk</strong> tab for questions and disagreements about it. Start a topic, or reply in one. The same wiki text works there.</p>
 <p>To hear about a page, <strong>watch</strong> it with the star at its top. Changes and comments then show under Alerts, in the menu with your name. You also get an alert for replies in topics you've taken part in.</p>
+{% if settings.adoption_days %}<h2>Subwikis nobody looks after</h2>
+<p>If none of a subwiki's moderators has been here for {{ settings.adoption_days }} days, you can offer to run it. Its front page and the <a href="/directory">directory</a> say so. An admin of this server decides.</p>{% endif %}
 {% endblock %}

@@ -865,3 +865,52 @@ def test_28_moved(ann, bob, eve):
         assert f'href="/w/{old}"' not in bob.get("/directory")
     finally:
         stand_in.shutdown()
+
+
+def test_29_minor_edits_and_category_texts_travel(ann, bob, eve):
+    w = ann.wiki("tools")
+    ann.write("tools", "Bread", "Fluor.\n\nCategory: Basics")
+    ann.write("tools", "Category:Basics", "Where to **begin**.\n\nCategory: Everything")
+    bob.edit(w, "Bread", "Flour.\n\nCategory: Basics", summary="Spelling", minor="1")
+    assert bob.settled("accepted")["minor"] == 1
+    page = ann.page("tools", "Bread")
+    assert ann.server.sql("SELECT minor FROM revisions WHERE id=?", page["revision_id"])[0][0] == 1
+    copy = eve.page(w, "Bread")
+    assert eve.server.sql("SELECT minor FROM revisions WHERE id=?", copy["revision_id"])[0][0] == 1
+    # A category's text is fetched when someone opens the category, and can be edited from there.
+    html = eve.get(f"/wiki/{w}/category/Basics")
+    assert "Where to <strong>begin" in html and "Bread" in html and f"/wiki/{w}/category/Everything" in html
+    about = eve.server.sql("SELECT p.* FROM pages p WHERE p.title='Category:Basics'")[0]
+    base = re.search(r'name="base" value="(\d+)"', eve.get(f"/page/{about['id']}/edit"))[1]
+    eve.post(f"/page/{about['id']}/edit", base=base, title="Category:Basics", source="Start here.")
+    eve.settled("accepted")
+    assert "Start here." in ann.get("/wiki/tools/category/Basics")
+    assert "Write about this category" in eve.get(f"/wiki/{w}/category/Nothing")
+
+
+def test_30_pictures_in_sizes(ann, bob):
+    from io import BytesIO
+    from PIL import Image
+    w = ann.wiki("sizes")
+
+    def send(path, colour, **more):
+        out = BytesIO()
+        Image.new("RGB", (900, 600), colour).save(out, "PNG")
+        data = {"csrf": csrf_of(ann.get("/about")), "credit": "Ann", **more}
+        assert ann.c.post(path, data=data, files={"picture": ("loaf.png", out.getvalue())}).status_code == 303
+    send("/wiki/sizes/files", "red")
+    ann.write("sizes", "Bread", "```gallery\nloaf.png | One\n```\n\n[[File:loaf.png|300px|right|Two]]")
+    html = bob.get(f"/w/{w}/Bread")
+    src = f"{ann.server.base}/files/sizes/loaf.png?width=600"
+    assert f'src="{src}"' in html and 'class="gallery"' in html
+
+    def seen():
+        img = Image.open(BytesIO(httpx.get(src).content)).convert("RGB")
+        return img.size, img.getpixel((1, 1))
+    assert seen() == ((800, 533), (255, 0, 0))
+    send("/wiki/sizes/file/loaf.png", "blue")
+    assert seen() == ((800, 533), (0, 0, 255))
+    # A fork takes the pictures of a gallery along too.
+    bob.wiki("sizes2")
+    bob.post(f"/page/{bob.page(w, 'Bread')['id']}/fork", into="sizes2", title="Bread")
+    assert bob.c.get("/files/sizes2/loaf.png").status_code == 200

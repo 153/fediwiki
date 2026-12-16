@@ -1,0 +1,27 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, when %}
+{% block title %}{{ file.name }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% set address = "/files/" ~ wiki.name ~ "/" ~ file.name %}
+<h1>{{ file.name }}</h1>
+<p class="one-picture"><a href="{{ address }}"><img src="{{ address }}?width=800" alt="{{ file.credit }}"></a></p>
+<p>{{ file.credit }}<br><span class="meta">{{ file.size|size }}, added {{ when(file.created_at) }} by {{ file.uploader }}</span></p>
+<p>To show it in a page: <code>[[File:{{ file.name }}|A caption]]</code>, or 300 dots wide at the right: <code>[[File:{{ file.name }}|300px|right|A caption]]</code></p>
+<h2>Pages that show it</h2>
+{% if shown_on %}<ul class="columns">{% for p in shown_on %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}
+{% if can_replace and settings.upload_max_mb %}<h2>Replace it</h2>
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/file/{{ file.name }}" enctype="multipart/form-data">{{ token(csrf) }}
+  <p>The new picture shows on every page that has this one. What it was before is kept.</p>
+  <label>File <input type="file" name="picture" required accept="{{ file.media_type }}"></label>
+  <p class="hint">The same kind of file, {{ file.media_type.split('/')[1]|upper }}, up to {{ settings.upload_max_mb }} MB.</p>
+  <label>Who made it, and its licence <input name="credit" required maxlength="300" value="{{ file.credit }}"></label>
+  <button>Replace</button></form>{% endif %}
+{% if versions %}<h2>What it was before</h2>
+<ul class="pictures">{% for v in versions %}<li><a href="{{ address }}?version={{ v.id }}"><img src="{{ address }}?version={{ v.id }}" alt="" loading="lazy"></a>
+  <div class="meta">{{ v.credit }}<br>{{ v.size|size }}, added {{ when(v.created_at) }} by {{ v.uploader }}</div>
+  {% if can_replace or moderator %}<form class="inline" method="post" action="/wiki/{{ wiki.handle }}/file/{{ file.name }}/versions/{{ v.id }}">{{ token(csrf) }}
+    {% if can_replace %}<button class="quiet small" name="action" value="back">Put back</button>{% endif %}{% if moderator %}<button class="danger small" name="action" value="delete">Delete</button>{% endif %}</form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if moderator %}<h2>Delete it</h2><form method="post" action="/wiki/{{ wiki.handle }}/files/delete">{{ token(csrf) }}
+  <p>It goes away for good, with {{ 'its older versions and ' if versions else '' }}its place on {{ 'the pages above' if shown_on else 'any page' }}.</p><button class="danger small" name="name" value="{{ file.name }}">Delete picture</button></form>{% endif %}
+<p><a href="/wiki/{{ wiki.handle }}/files">All pictures</a></p>
+{% endblock %}

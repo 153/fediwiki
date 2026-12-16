@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
     # limits
     "subwiki_creation": "members",   # or "admins"
     "subwikis_per_day": 3,
+    "adoption_days": 90,          # days without any of a subwiki's moderators before others can offer to run it
     "newcomer_edits": 3,          # accepted edits to a subwiki before someone is trusted there
     "edits_per_10_minutes": 30,
     "max_page_kb": 500,
@@ -81,6 +82,7 @@ class Settings:
     captcha: bool
     subwiki_creation: str
     subwikis_per_day: int
+    adoption_days: int
     newcomer_edits: int
     edits_per_10_minutes: int
     max_page_kb: int

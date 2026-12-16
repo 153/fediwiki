@@ -5,6 +5,8 @@
 {% if not wiki.local %}<p class="notice">These are the pages this server has copies of. {% if not follow %}Follow the subwiki to get all of them.{% endif %}</p>{% endif %}
 {% if pages %}<ul class="columns">{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul>{% else %}<p>None yet.</p>{% endif %}
 {% if categories %}<h2 id="categories">Categories</h2><ul class="columns">{% for name, n in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(name) }}">{{ name }}</a> ({{ n }})</li>{% endfor %}</ul>{% endif %}
+{% if unlinked %}<h2 id="unlinked">Nothing links to these</h2><p>People can only find them in a list or by searching. Link to them from another page, or from the menu.</p>
+<ul class="columns">{% for p in unlinked %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul>{% endif %}
 {% if wanted %}<h2>Linked to, but not written yet</h2><ul class="columns">{% for title, n in wanted %}<li><a class="new" href="/wiki/{{ wiki.handle }}/new?title={{ title|urlencode }}">{{ title }}</a> ({{ n }})</li>{% endfor %}</ul>{% endif %}
 {% if deleted %}<h2>Deleted</h2><ul class="columns">{% for p in deleted %}<li><a href="/page/{{ p.id }}/history">{{ p.title }}</a></li>{% endfor %}</ul>{% endif %}
 {% endblock %}

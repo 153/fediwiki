@@ -20,6 +20,8 @@ dependencies = [
     "linkify-it-py>=2",
     "nh3>=0.2",
     "pillow>=10",
+    "pygments>=2.15",
+    "latex2mathml>=3.77",
     # fastapi 0.165's built-in telemetry calls an opentelemetry API removed in 1.46.
     "opentelemetry-api<1.46",
 ]

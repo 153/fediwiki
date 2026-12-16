@@ -20,7 +20,7 @@ from markdown_it.rules_block import StateBlock
 from markdown_it.rules_inline import StateInline
 from mdit_py_plugins.footnote import footnote_plugin
 
-from . import urls
+from . import blocks, urls
 from .config import settings
 
 HOME = "Home"                       # every subwiki's front page
@@ -88,14 +88,33 @@ def clean_title(title: str | None) -> str:
         raise TitleError("A title can't start with “!”, which marks another subwiki.")
     if any(part.strip() in ("", ".", "..") for part in title.split("/")):
         raise TitleError("A title can't start or end with “/”, or have an empty part between two.")
-    if re.match(r"(category|file):", title, re.I):
-        raise TitleError("A title can't start with “Category:” or “File:”.")
+    if re.match(r"file:", title, re.I):
+        raise TitleError("A title can't start with “File:”.")
+    if is_category(title):                  # the page about a category
+        name = category_of(title)
+        if not name or name.startswith("!") or re.match(r"(category|file):", name, re.I):
+            raise TitleError("That can't be the name of a category.")
+        title = f"Category:{name}"
     return title
+
+
+def is_category(title: str) -> bool:
+    """Whether this is the title of a page about a category."""
+    return title[:9].casefold() == "category:"
+
+
+def category_of(title: str) -> str:
+    return title[9:].strip()
 
 
 def title_key(title: str) -> str:
     """Titles that differ only in capitals or underscores are the same page."""
-    return " ".join(unicodedata.normalize("NFC", title).replace("_", " ").split()).casefold()
+    key = " ".join(unicodedata.normalize("NFC", title).replace("_", " ").split()).casefold()
+    return f"category:{category_of(key)}" if is_category(key) else key
+
+
+def file_key(name: str) -> str:
+    return name.strip().replace(" ", "_").lower()
 
 
 # ---- links -----------------------------------------------------------------------------------
@@ -176,6 +195,7 @@ class Rendered:
     toc: list[tuple[int, str, str]] = field(default_factory=list)   # level, id, text
     links: list[Target] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
+    files: list[str] = field(default_factory=list)          # names of the pictures it shows
     redirect: Target | None = None
 
     @property
@@ -234,7 +254,8 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
     elif kind.casefold() == "file" and rest.strip():
         if not silent:
             token = state.push("wikifile", "", 0)
-            token.meta = {"name": rest.strip(), "label": label}
+            caption, width, place = blocks.picture_options(label)
+            token.meta = {"name": rest.strip(), "label": caption, "alt": caption, "width": width, "place": place}
     else:
         target = parse_target(inner, env["name"], env["domain"])
         if target is None:
@@ -272,10 +293,14 @@ def _render_categorylink(renderer, tokens, idx, options, env) -> str:
 
 def _render_file(renderer, tokens, idx, options, env) -> str:
     meta = tokens[idx].meta
+    env["shown_files"].append(meta["name"].replace(" ", "_"))
     src = html.escape(env["files"] + quote(meta["name"].replace(" ", "_")))
-    label = html.escape(meta["label"])
+    label, width = html.escape(meta["label"]), meta["width"]
     caption = f'<span class="caption">{label}</span>' if label else ""
-    return (f'<span class="figure"><a href="{src}"><img src="{src}" alt="{label or html.escape(meta["name"])}" '
+    size = f' width="{width}"' if width else ""
+    # Screens with small dots need twice as many. The server sends the nearest size it makes.
+    return (f'<span class="figure{" " + meta["place"] if meta["place"] else ""}"><a href="{src}">'
+            f'<img src="{src}?width={width * 2 or 1600}" alt="{html.escape(meta["alt"] or meta["name"])}"{size} '
             f'loading="lazy"></a>{caption}</span>')
 
 
@@ -316,6 +341,7 @@ def _parser() -> MarkdownIt:
     md.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
     md.inline.ruler.before("link", "wikilink", _wikilink)
     md.block.ruler.before("heading", "category", _category_line, {"alt": ["paragraph", "reference", "blockquote", "list"]})
+    blocks.add_to(md)
     md.add_render_rule("wikilink", _render_wikilink)
     md.add_render_rule("categorylink", _render_categorylink)
     md.add_render_rule("wikifile", _render_file)
@@ -329,15 +355,15 @@ def _parser() -> MarkdownIt:
 _md = _parser()
 
 _TAGS = {"a", "p", "br", "hr", "strong", "em", "s", "code", "pre", "blockquote", "ul", "ol", "li", "h1", "h2",
-         "h3", "h4", "h5", "h6", "span", "sup", "sub", "table", "thead", "tbody", "tr", "th", "td", "img", "section"}
-_ATTRS = {"*": {"id", "class"}, "a": {"href", "title", "rel"}, "img": {"src", "alt", "title", "loading"},
-          "ol": {"start"}}
+         "h3", "h4", "h5", "h6", "span", "sup", "sub", "table", "thead", "tbody", "tr", "th", "td", "img", "section"} | blocks.MATHS_TAGS
+_ATTRS = {"*": {"id", "class"}, "a": {"href", "title", "rel"}, "img": {"src", "alt", "title", "loading", "width"},
+          "ol": {"start"}, "th": {"colspan"}, "td": {"colspan"}, **blocks.MATHS_ATTRS}
 
 
 def _inline_text(token) -> str:
     parts = []
     for t in token.children or []:
-        if t.type in ("text", "code_inline"):
+        if t.type in ("text", "code_inline", "maths"):
             parts.append(t.content)
         elif t.type in ("wikilink", "categorylink"):
             parts.append(t.meta["label"])
@@ -381,7 +407,8 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
         return (urls.base() if absolute else "") + urls.category_path(handle, title)
 
     env: dict = {"category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
-                 "categories": out.categories, "href": href, "missing": set(), "edit": edit}
+                 "categories": out.categories, "href": href, "missing": set(), "edit": edit,
+                 "shown_files": out.files}
     if m := _REDIRECT_RE.match(source):
         out.redirect = parse_target(m.group(1), name, domain)
         if out.redirect:
@@ -399,7 +426,7 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
     first = next((i for i, t in enumerate(tokens) if t.type == "heading_open" and t.level == 0), 0)
     out.lead, out.body = (
         nh3.clean(_md.renderer.render(part, _md.options, env), tags=_TAGS, attributes=_ATTRS,
-                  url_schemes={"http", "https", "mailto"}, link_rel=None)
+                  attribute_filter=blocks.maths_attribute, url_schemes={"http", "https", "mailto"}, link_rel=None)
         for part in (tokens[:first], tokens[first:]))
     return out
 

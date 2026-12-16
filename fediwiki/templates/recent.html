@@ -1,7 +1,8 @@
 {% extends "wiki.html" %}
 {% from "macros.html" import changes, person, when %}
 {% block title %}Recent changes · {{ wiki.title }}{% endblock %}
-{% block content %}<h1>Recent changes</h1>{{ changes(revisions, false) }}{% if comments %}<h2>On talk pages</h2>
+{% block content %}<h1>Recent changes</h1>
+<p>{% if no_minor %}Without minor edits. <a href="/wiki/{{ wiki.handle }}/recent">Show them too</a>{% else %}<a href="/wiki/{{ wiki.handle }}/recent?minor=no">Hide minor edits</a>{% endif %}</p>{{ changes(revisions, false) }}{% if comments %}<h2>On talk pages</h2>
 <ul class="changes">{% for c in comments %}<li><div><a class="what" href="{{ c.path }}">{{ (c.topic and c.topic.title) or c.title or 'Comment' }}</a> <span class="in">about {{ c.page.title }}</span></div>
   <div class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}</div></li>{% endfor %}</ul>{% endif %}
 <p><a href="/wiki/{{ wiki.handle }}/log">Moderation log</a> · <a href="/wiki/{{ wiki.handle }}/feed">Feed of changes</a></p>{% endblock %}

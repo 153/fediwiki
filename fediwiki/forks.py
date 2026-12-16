@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import editing, pages, urls, wikis
+from . import blocks, editing, pages, urls, wikis
 from .ap import remote
 from .ap.remote import FetchError
 from .config import settings
@@ -35,32 +35,17 @@ def fits(license: str, into: str) -> bool:
 # ---- text ------------------------------------------------------------------------------------------
 
 _SHORT_LINK_RE = re.compile(r"(\[\[\s*!\s*[a-z0-9_.\-]{1,64})(?=\s*(?:[/|#]|\]\]))", re.I)
-_FILE_RE = re.compile(r"(\[\[\s*file:\s*)([^\[\]|\n]+?)(\s*(?:\|[^\[\]\n]*)?\]\])", re.I)
-_FENCE_RE = re.compile(r" {0,3}(```|~~~)")
-
-
-def _outside_code(text: str, change) -> str:
-    """Apply `change` to the lines that aren't in a block of code."""
-    out, fence = [], None
-    for line in text.split("\n"):
-        mark = _FENCE_RE.match(line)
-        if mark and fence in (None, mark[1]):
-            fence = mark[1] if fence is None else None
-        elif fence is None:
-            line = change(line)
-        out.append(line)
-    return "\n".join(out)
 
 
 def expand_links(text: str, domain: str) -> str:
     """[[!baking/Bread]] means a subwiki on the page's own server, so elsewhere it needs the whole address."""
-    return _outside_code(text, lambda line: _SHORT_LINK_RE.sub(rf"\g<1>@{domain}", line))
+    return blocks.change_text(text, lambda line: _SHORT_LINK_RE.sub(rf"\g<1>@{domain}", line))
 
 
 def shorten_links(text: str, domain: str) -> str:
     """The reverse, for text going back to where it came from."""
     full = re.compile(rf"(\[\[\s*!\s*[a-z0-9_.\-]{{1,64}})@{re.escape(domain)}(?=\s*(?:[/|#]|\]\]))", re.I)
-    return _outside_code(text, lambda line: full.sub(r"\1", line))
+    return blocks.change_text(text, lambda line: full.sub(r"\1", line))
 
 
 # ---- making one ---------------------------------------------------------------------------------------
@@ -98,7 +83,7 @@ class _Picture:
 def _pictures(db: Session, page: Page, text: str) -> tuple[list[tuple[str, _Picture]], list[str]]:
     """The pictures a page shows, by the names it uses, and the names of those that can't be had."""
     wanted: list[str] = []
-    _outside_code(text, lambda line: (wanted.extend(m[2].strip() for m in _FILE_RE.finditer(line)), line)[1])
+    blocks.change_pictures(text, lambda name: (wanted.append(name), name)[1])
     wanted = list(dict.fromkeys(wanted))
     found, lost, credits = [], wanted[MAX_PICTURES:], None
     for name in wanted[:MAX_PICTURES]:
@@ -142,7 +127,7 @@ def _store_pictures(db: Session, user: User, wiki: Wiki, found: list[tuple[str, 
             names[used] = name
     if not names:
         return text
-    return _outside_code(text, lambda line: _FILE_RE.sub(lambda m: m[1] + names.get(m[2].strip(), m[2]) + m[3], line))
+    return blocks.change_pictures(text, lambda name: names.get(name, name))
 
 
 def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[Page, list[str]]:
@@ -206,7 +191,7 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
             revision = Revision(page_id=copy.id, number=n, previous_ap_id=previous.ap_id if previous else None,
                                 author_id=r.author_id, accepted_by=r.accepted_by, edit_ap_id=r.edit_ap_id, merged=r.merged,
                                 title=r.title, source=None if r.hidden else r.source, digest=r.digest,
-                                summary="" if r.hidden else r.summary, license=r.license, restored_from=r.ap_id,
+                                summary="" if r.hidden else r.summary, license=r.license, minor=r.minor, restored_from=r.ap_id,
                                 confirmed=False, hidden=r.hidden, published_at=r.published_at)
             revision.page = copy
             db.add(revision)

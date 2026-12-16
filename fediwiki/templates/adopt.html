@@ -1,0 +1,17 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, when %}
+{% block title %}Adopt {{ wiki.title }}{% endblock %}
+{% block content %}
+<h1>Adopt this subwiki</h1>
+{% if moderator and not user.is_admin %}<p>You're a moderator of it already.</p>
+{% elif offer and offer.status == 'waiting' %}<p class="notice">You offered to run it {{ when(offer.created_at) }}. An admin of this server will decide, and you'll get an alert.</p>
+<form method="post" action="/wiki/{{ wiki.handle }}/adopt">{{ token(csrf) }}<button class="quiet" name="withdraw" value="1">Withdraw your offer</button></form>
+{% elif not abandoned %}<p>{{ wiki.title }} has a moderator who still comes here, so it can't be adopted. To help them, edit its pages, or write to them on a talk page.</p>
+{% else %}
+{% if offer %}<p class="notice">An admin turned your offer down{% if offer.reason %}: {{ offer.reason }}{% else %}.{% endif %} You can offer again a month after the last time.</p>{% endif %}
+<p>{% if last_seen %}None of its moderators has been here since {{ last_seen|day }}.{% else %}It has no moderators any more.{% endif %}
+  If you'd like to run it, say so here. An admin of this server decides. You'd be a moderator, able to review edits, lock pages and change its settings. Nothing in it is lost, and everyone keeps their credit.</p>
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/adopt">{{ token(csrf) }}
+  <label>What would you like to do with it? <textarea name="note" rows="4" maxlength="1000" required></textarea></label>
+  <button>Offer to run it</button></form>{% endif %}
+{% endblock %}

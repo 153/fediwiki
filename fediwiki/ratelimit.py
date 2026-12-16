@@ -52,6 +52,7 @@ wrong_passwords_address = Limiter(20, 15 * 60)    # (address,)
 signups = Limiter(10, 3600)                       # (address,)
 fetches_guest = Limiter(30, 3600)                 # opening pages this server hasn't fetched yet
 fetches_member = Limiter(300, 3600)
+category_checks = Limiter(1, 30 * 60)             # (subwiki, name): asking a server whether a category has a text
 
 
 def minutes(seconds: int) -> str:

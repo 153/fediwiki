@@ -83,6 +83,7 @@ later examples leave out:
       "accent": "fw:accent",
       "menu": "fw:menu",
       "hidden": "fw:hidden",
+      "minor": "fw:minor",
       "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},
       "forkedRevision": {"@id": "fw:forkedRevision", "@type": "@id"},
       "forks": {"@id": "fw:forks", "@type": "@id"},
@@ -144,7 +145,9 @@ A `Group` actor, as in FEP-1b12, with:
   title or used to have it, or with 404.
 - `files` is where its pictures are. `[[File:loaf.jpg]]` in a page is `files` followed by `loaf.jpg`. It's also
   an `OrderedCollection` of them, as `Image` objects with `name`, `url`, `mediaType`, `credit` (who made it
-  and its licence, in the uploader's words) and `uploader` (their name).
+  and its licence, in the uploader's words) and `uploader` (their name). `?width=600` after a picture's address asks for a copy at least that many pixels
+  wide. A server may send the whole picture instead. A picture can be replaced by another with the same name, so
+  receivers SHOULD ask again now and then.
 - `directory` lists the server's subwikis (section 16). `movedTo` is there if the subwiki has moved (section 17).
 - `commentPolicy` says who may comment on talk pages (section 14). A subwiki without it has none.
 - `accent`, `menu` and `icon` are how the subwiki looks: the colour of its links, a menu in wiki text, and
@@ -233,6 +236,7 @@ What someone proposes. It lives on its author's server.
 | `sourceDigest` | Yes | Digest of that text (section 4) |
 | `summary` | No | The author's plain-text note on what changed |
 | `license` | Yes | The licence the author was shown and agreed to |
+| `minor` | No | `true` if the author says it's only a small change, like a spelling mistake. Not for a new page |
 | `revertTo` | No | The older revision this edit restores |
 | `replaces` | No | The author's earlier refused edit that this one corrects |
 | `published` | Yes | When it was made |
@@ -253,6 +257,7 @@ what it says.
 | `edit` | The `id` of the author's `Edit` |
 | `merged` | `true` if the home server combined the edit with others' changes |
 | `name`, `source`, `sourceDigest`, `summary`, `license` | The resulting title and text, and the edit's summary and licence |
+| `minor` | `true` if the edit had it |
 | `restoredFrom` | If the subwiki was restored from a download, or the page is a fork: the original revision's `id`. Its credits are this server's word for it |
 | `hidden` | `true` if a moderator hid what it says. `source` and `summary` are then left out, and `name` is the page's title now |
 | `published` | When it was accepted |
@@ -265,6 +270,10 @@ what it says.
 - A receiver MUST compute the digest itself, and refuse an edit with a wrong one (`invalid`).
 - Wiki links stay in the text as written. `[[Bread]]` and `[[!baking/Bread]]` are resolved from the
   page's home server, wherever the page is read.
+- A page titled `Category:Bread` is the text about that category. The categories it's in are the ones this category is
+  inside. It keeps its title, and no other page can take one like it: an edit that tries is refused (`not-permitted`).
+- Blocks of code named `infobox` and `gallery`, and formulas between dollar signs, are ordinary text to the protocol. A server
+  that doesn't know them shows them as they were written.
 
 ## 5. Proposing an edit
 
@@ -644,6 +653,9 @@ don't know.
 26. A hidden revision's text goes from every server that has it, and comes back if it's shown again.
 27. Servers show each other's directories.
 28. A `Move` is followed only if the new subwiki names the old one.
+29. An edit marked `minor` is marked so in its revision, on every server. A category's text can be read and edited from
+    another server.
+30. A page shows its pictures in the size it asks for, on every server. When one is replaced, others show the new one.
 
 ## 14. Talk pages
 

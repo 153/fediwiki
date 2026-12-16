@@ -39,6 +39,7 @@ class User(Base):
     deleted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     fetched_at: Mapped[datetime | None]
+    last_seen_at: Mapped[datetime | None]                     # someone here: when they last used the site, to within hours
 
     @property
     def handle(self) -> str:
@@ -218,6 +219,7 @@ class Revision(Base):
     digest: Mapped[str]
     summary: Mapped[str] = mapped_column(default="")
     license: Mapped[str]
+    minor: Mapped[bool] = mapped_column(default=False)    # its author says it's a small change
     restored_from: Mapped[str | None]                # the revision this is a restored copy of
     published_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     confirmed: Mapped[bool | None]                   # did the author's server say they wrote it? None: not asked yet
@@ -251,6 +253,7 @@ class Edit(Base):
     digest: Mapped[str]
     summary: Mapped[str] = mapped_column(default="")
     license: Mapped[str]
+    minor: Mapped[bool] = mapped_column(default=False)
     revert_to: Mapped[str | None]
     replaces: Mapped[str | None]
     published_at: Mapped[datetime] = mapped_column(default=utcnow)
@@ -337,6 +340,7 @@ class Draft(Base):
     title: Mapped[str] = mapped_column(default="")
     source: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(default="")
+    minor: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
     wiki: Mapped[Wiki] = relationship()
     page: Mapped[Page | None] = relationship()
@@ -353,7 +357,8 @@ class Watch(Base):
 
 
 class Alert(Base):
-    """kind: change (to a watched page), comment (on a watched page) or reply (in a topic they're in)."""
+    """kind: change (to a watched page), comment (on a watched page) or reply (in a topic they're in); or about a
+    subwiki, whose front page it names: asks (someone offers to run it), chosen or declined (the answer to them)."""
     __tablename__ = "alerts"
     __table_args__ = (Index("ix_alerts_user", "user_id", "seen"),)
 
@@ -391,7 +396,8 @@ class Logo(Base):
 
 
 class Link(Base):
-    """A link in the current text of a page. `wiki` is name@domain, so it works for any server."""
+    """A link in the current text of a page. `wiki` is name@domain, so it works for any server.
+    Pictures count too: their title is like "File:loaf.jpg", which no page can have."""
     __tablename__ = "links"
     __table_args__ = (Index("ix_links_target", "wiki", "title_key"),)
 
@@ -427,6 +433,45 @@ class File(Base):
     credit: Mapped[str] = mapped_column(default="")   # who made it, and under what licence
     uploader: Mapped[str]                             # their address
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class FileVersion(Base):
+    """What a picture was before it was replaced."""
+    __tablename__ = "file_versions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    file_id: Mapped[int] = mapped_column(ForeignKey("files.id"), index=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    size: Mapped[int]
+    credit: Mapped[str] = mapped_column(default="")
+    uploader: Mapped[str]
+    created_at: Mapped[datetime]                      # when it was added
+    file: Mapped[File] = relationship()
+
+
+class Thumb(Base):
+    """A smaller copy of a picture, made when one is first asked for."""
+    __tablename__ = "thumbs"
+
+    file_id: Mapped[int] = mapped_column(ForeignKey("files.id"), primary_key=True)
+    width: Mapped[int] = mapped_column(primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class Adoption(Base):
+    """Someone's offer to run a subwiki that nobody looks after any more. status: waiting or declined."""
+    __tablename__ = "adoptions"
+    __table_args__ = (UniqueConstraint("user_id", "wiki_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), index=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(default="waiting")
+    reason: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship()
+    wiki: Mapped[Wiki] = relationship()
 
 
 class Import(Base):

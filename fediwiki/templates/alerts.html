@@ -9,6 +9,9 @@
   <div>{{ person(a.actor) }}
   {% if a.kind == 'change' %}changed <a class="what" href="/page/{{ a.page_id }}/diff?old={{ a.old }}&amp;new={{ a.new }}">{{ a.page.title }}</a>{% if a.new - a.old > 1 %}, the latest of {{ a.new - a.old }} changes{% endif %}
   {% elif a.kind == 'reply' %}replied in <a class="what" href="{{ a.comment.path }}">{{ (a.comment.topic and a.comment.topic.title) or 'a topic' }}</a> about {{ a.page.title }}
+  {% elif a.kind == 'asks' %}offered to run <a class="what" href="{{ a.page.wiki.path }}">{{ a.page.wiki.title }}</a>, because you hadn't been here for a while
+  {% elif a.kind == 'chosen' %}made you a moderator of <a class="what" href="/wiki/{{ a.page.wiki.handle }}/settings">{{ a.page.wiki.title }}</a>, as you offered
+  {% elif a.kind == 'declined' %}turned down your offer to run <a class="what" href="/wiki/{{ a.page.wiki.handle }}/adopt">{{ a.page.wiki.title }}</a>
   {% else %}commented on <a class="what" href="{{ a.comment.path }}">{{ a.page.title }}</a>{% endif %}
   <a class="in" href="{{ a.page.wiki.path }}">!{{ a.page.wiki.handle }}</a>{% if a.id in new %} <span class="mark new">new</span>{% endif %}</div>
   <div class="meta">{{ when(a.created_at) }}</div></li>{% endfor %}

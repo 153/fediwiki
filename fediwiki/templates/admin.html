@@ -8,6 +8,14 @@
 <div class="scroll"><table class="list"><tbody>{% for i in imports %}<tr><td>!{{ i.name }}</td><td>{{ person(i.user) }}</td><td>{{ i.size|size }}</td><td>{{ when(i.created_at) }}</td>
   <td>{% if i.status == 'working' %}being imported{% else %}<a href="/admin/imports/{{ i.id }}">Look inside</a>
     <form class="inline" method="post" action="/admin/imports/{{ i.id }}">{{ token(csrf) }}<button class="quiet small" name="action" value="refuse">Turn down</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if offers %}<h2 id="adoptions">Offers to run a subwiki</h2>
+<p>Their moderators haven't been here for a long time. If you accept, the person becomes a moderator. Those there were stay moderators too.</p>
+{% for o, seen, edits in offers %}<div class="card"><p>{{ person(o.user) }} would like to run <a href="{{ o.wiki.path }}">{{ o.wiki.title }}</a> <span class="address">!{{ o.wiki.name }}</span></p>
+  <p class="meta">{{ when(o.created_at) }}. {{ edits }} accepted edit{{ '' if edits == 1 else 's' }} there. {% if seen %}A moderator was last here {{ when(seen) }}.{% else %}It has no moderators.{% endif %}
+    {% if o.wiki_id not in abandoned %}<span class="mark warn">a moderator is back</span>{% endif %}</p>
+  <blockquote class="said">{{ o.note }}</blockquote>
+  <form method="post" action="/admin/adoptions/{{ o.id }}" class="decide">{{ token(csrf) }}<button name="action" value="accept">Accept</button>
+    <span class="row"><input name="reason" maxlength="300" placeholder="Why not? (they'll see this)" aria-label="Why it's turned down"><button class="quiet" name="action" value="decline">Turn down</button></span></form></div>{% endfor %}{% endif %}
 <h2>People</h2>
 <form class="row" action="/admin"><input type="search" name="q" value="{{ q }}" aria-label="Find someone"><button class="quiet">Find</button></form>
 <div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td>
@@ -17,7 +25,7 @@
     {% if not u.suspended %}<button class="quiet small" formaction="/admin/reset">Password reset link</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <p class="hint">If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server.</p>
 <h2>Subwikis</h2>
-<div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}</td><td>{{ page_counts.get(w.id, 0) }} pages</td><td>started {{ when(w.created_at) }}</td>
+<div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}{% if w.id in abandoned %} <span class="mark warn" title="None of its moderators has been here for {{ settings.adoption_days }} days">nobody in charge</span>{% endif %}</td><td>{{ page_counts.get(w.id, 0) }} pages</td><td>started {{ when(w.created_at) }}</td>
   <td><form method="post" action="/admin/wiki">{{ token(csrf) }}<input type="hidden" name="name" value="{{ w.name }}"><button class="{{ 'quiet' if w.deleted else 'danger' }} small" name="action" value="{{ 'restore' if w.deleted else 'delete' }}">{{ 'Bring back' if w.deleted else 'Delete' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
 <h2>Blocked servers</h2>
 <p>Nothing is sent to them, taken from them, or shown from them.</p>

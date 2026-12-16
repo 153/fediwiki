@@ -33,7 +33,7 @@ def check_name_free(db: Session, name: str) -> None:
 def _new_user(name: str, **values) -> User:
     private, public = generate_keypair()
     ap_id = urls.user(name)
-    return User(username=name, domain=settings.domain, local=True, ap_id=ap_id, url=ap_id,
+    return User(last_seen_at=utcnow(), username=name, domain=settings.domain, local=True, ap_id=ap_id, url=ap_id,
                 inbox=f"{urls.base()}/ap/u/{name}/inbox", shared_inbox=urls.shared_inbox(),
                 private_key_pem=private, public_key_pem=public, **values)
 
@@ -163,7 +163,8 @@ def delete_account(db: Session, user: User, password: str) -> None:
 
 def forget(db: Session, user: User) -> None:
     """Remove what we know about someone who deleted their account."""
-    from . import alerts, drafts
+    from . import adoption, alerts, drafts
+    adoption.forget(db, user)
     alerts.forget(db, user)
     drafts.forget(db, user)
     if (reset := db.get(PasswordReset, user.id)) is not None:

@@ -113,7 +113,8 @@ def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
                 base_ap_id=base_id, title=title, source="" if problem else text,
                 digest=text_of(data.get("sourceDigest"))[:100], summary=clean_line(text_of(data.get("summary")), 300),
                 license=text_of(data.get("license"))[:300], revert_to=id_of(data.get("revertTo")),
-                replaces=id_of(data.get("replaces")), published_at=published or utcnow(), status="sending")
+                replaces=id_of(data.get("replaces")), minor=data.get("minor") is True and bool(page_id),
+                published_at=published or utcnow(), status="sending")
     edit.author, edit.wiki = signer, wiki
     withdrawn = db.get(SeenActivity, f"undone {offer_id}")
     db.add(edit)

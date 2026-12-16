@@ -5,9 +5,10 @@
 {% block content %}
 {% set tab = 'read' %}{% include "page_tabs.html" %}
 {% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now. This is the copy from {{ page.fetched_at|day }}.</p>{% endif %}
+{% if abandoned and not moderator %}<p class="notice">Nobody is looking after this subwiki at the moment. <a href="/wiki/{{ wiki.handle }}/adopt">Would you like to run it?</a></p>{% endif %}
 {% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
-  <h1>{{ wiki.title if is_home else page.title }}</h1>
+  <h1>{{ wiki.title if is_home else 'Category: ' ~ category if category else page.title }}</h1>
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
@@ -19,6 +20,7 @@
   <div class="text">{{ out.body|safe }}</div>
   {% else %}<div class="text">{{ out.html|safe }}</div>{% endif %}
 </article>
+{% if category %}<section class="category-pages">{% include "category_list.html" %}</section>{% endif %}
 {% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ 'Category' if categories|length == 1 else 'Categories' }}</a>:
   <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
 <footer class="page-foot">
@@ -32,7 +34,7 @@
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
       {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button>
       <select name="days" aria-label="How long">{% for key, text in DURATIONS.items() %}<option value="{{ key }}">{{ text }}</option>{% endfor %}</select> Then only moderators can edit it.{% endif %}</form>
-    {% if not is_home %}<details class="rename"><summary class="button quiet small">Rename page</summary>
+    {% if not is_home and not category %}<details class="rename"><summary class="button quiet small">Rename page</summary>
       <form method="post" action="/page/{{ page.id }}/rename" class="card narrow">{{ token(csrf) }}
         <label>New title <input name="title" value="{{ page.title }}" required maxlength="200"></label>
         <label>Why? <input name="note" maxlength="300" placeholder="Shown in the log and the page's history"></label>

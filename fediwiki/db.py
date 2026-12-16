@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def _add_imports(conn) -> None:
@@ -121,8 +121,40 @@ def _add_forks_and_trust(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
+def _add_tools(conn) -> None:
+    from .wikitext import file_key, render
+    for sql in (
+        "ALTER TABLE users ADD COLUMN last_seen_at DATETIME",
+        # Nobody's been away, as far as we know.
+        "UPDATE users SET last_seen_at = strftime('%Y-%m-%d %H:%M:%f000', 'now') WHERE local",
+        "ALTER TABLE revisions ADD COLUMN minor BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE edits ADD COLUMN minor BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE drafts ADD COLUMN minor BOOLEAN NOT NULL DEFAULT 0",
+        """CREATE TABLE file_versions (
+            id INTEGER NOT NULL PRIMARY KEY, file_id INTEGER NOT NULL REFERENCES files (id), data BLOB NOT NULL,
+            size INTEGER NOT NULL, credit VARCHAR NOT NULL, uploader VARCHAR NOT NULL, created_at DATETIME NOT NULL)""",
+        "CREATE INDEX ix_file_versions_file_id ON file_versions (file_id)",
+        """CREATE TABLE thumbs (
+            file_id INTEGER NOT NULL REFERENCES files (id), width INTEGER NOT NULL, data BLOB NOT NULL,
+            PRIMARY KEY (file_id, width))""",
+        """CREATE TABLE adoptions (
+            id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id),
+            wiki_id INTEGER NOT NULL REFERENCES wikis (id), note TEXT NOT NULL, status VARCHAR NOT NULL,
+            reason VARCHAR NOT NULL, created_at DATETIME NOT NULL, UNIQUE (user_id, wiki_id))""",
+        "CREATE INDEX ix_adoptions_wiki_id ON adoptions (wiki_id)",
+    ):
+        conn.exec_driver_sql(sql)
+    rows = conn.exec_driver_sql("""SELECT p.id, w.name, w.domain, r.source FROM pages p
+        JOIN wikis w ON w.id = p.wiki_id JOIN revisions r ON r.id = p.revision_id
+        WHERE NOT p.deleted AND r.source LIKE '%file:%'""").all()
+    for page_id, name, domain, source in rows:
+        for key, shown in {file_key(f): f for f in render(source, name, domain).files}.items():
+            conn.exec_driver_sql("INSERT INTO links (page_id, wiki, title_key, title) VALUES (?, ?, ?, ?)",
+                                 (page_id, f"{name}@{domain}", f"file:{key}", f"File:{shown}"))
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
-                                   5: _add_forks_and_trust}
+                                   5: _add_forks_and_trust, 6: _add_tools}
 
 
 class Base(DeclarativeBase):

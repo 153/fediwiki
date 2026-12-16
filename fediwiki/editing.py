@@ -19,7 +19,7 @@ from .db import SessionLocal
 from .errors import ServiceError
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, normalize_text, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, normalize_text, title_key
 
 # Edits to subwikis here are settled strictly one at a time.
 LOCK = threading.RLock()
@@ -52,7 +52,8 @@ class Refused(Exception):
 
 
 def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str, source: str, summary: str = "",
-            base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None) -> Edit:
+            base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
+            minor: bool = False) -> Edit:
     """An edit made here. It's settled on return if the subwiki is here; otherwise it's on its way."""
     from .ap import outbound
     if author.suspended or author.deleted:
@@ -76,9 +77,11 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         raise ServiceError(f"The page is too long: at most {wiki.max_source_bytes // 1000} KB.", 413)
     if page is not None and base is None:
         raise ServiceError("The version this edit started from is missing. Open the page and edit it again.")
+    if base is not None and _leaves_category(base.title, title):
+        raise ServiceError(CATEGORY_TITLE)
     ap_id = urls.new_edit()
     edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
-                wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
+                minor=minor and page is not None, wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
                 base_ap_id=base.ap_id if base else None, base_title=base.title if base else None,
                 base_source=base.source if base else None, title=title, source=source, digest=digest(source),
                 summary=clean_line(summary, 300), license=wiki.license, status="sending",
@@ -103,6 +106,14 @@ def fork_edit(author: User, wiki: Wiki, title: str, summary: str) -> Edit:
                 license=wiki.license, status="sending", published_at=utcnow())
     edit.author, edit.wiki = author, wiki
     return edit
+
+
+CATEGORY_TITLE = ("A page about a category keeps its title, and other pages can't become one. To rename a category, change it on "
+                  "the pages that are in it.")
+
+
+def _leaves_category(old: str, new: str) -> bool:
+    return (is_category(old) or is_category(new)) and title_key(old) != title_key(new)
 
 
 def withdraw(db: Session, author: User, edit: Edit) -> None:
@@ -271,8 +282,8 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
             _accept(db, edit, page, current)
             return
         if title_key(title) != page.title_key:
-            if page.title_key == title_key(HOME):
-                raise Refused("not-permitted")                       # the front page keeps its title
+            if page.title_key == title_key(HOME) or _leaves_category(page.title, title):
+                raise Refused("not-permitted")                       # these keep their titles
             if title_taken(db, wiki, title, page):
                 raise Refused("title-taken")
         pages.set_title(db, page, title)
@@ -289,7 +300,7 @@ def _add_revision(db: Session, edit: Edit, page: Page, previous: Revision | None
     revision = Revision(page_id=page.id, number=(previous.number if previous else 0) + 1,
                         previous_ap_id=previous.ap_id if previous else None, author_id=edit.author_id,
                         accepted_by=accepted_by, edit_ap_id=edit.ap_id, merged=merged, title=title, source=source,
-                        digest=digest(source), summary=edit.summary, license=edit.license, confirmed=True,
+                        digest=digest(source), summary=edit.summary, license=edit.license, confirmed=True, minor=edit.minor,
                         published_at=utcnow())
     revision.author, revision.page = edit.author, page
     db.add(revision)
@@ -390,6 +401,8 @@ def rename(db: Session, moderator: User, page: Page, title: str, note: str = "")
             raise ServiceError("That's the title it already has.")
         if page.title_key == title_key(HOME):
             raise ServiceError("The front page can't be renamed.")
+        if _leaves_category(old, title):
+            raise ServiceError(CATEGORY_TITLE)
         if title_taken(db, page.wiki, title, page):
             raise ServiceError(REASONS["title-taken"])
         current = db.get(Revision, page.revision_id)

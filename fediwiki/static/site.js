@@ -178,6 +178,15 @@ function setUpEditor(form) {
       else eachLine((lines) => ["```", ...lines, "```"]);
     },
     rule() { block("---"); },
+    gallery() { block("```gallery\n\u0001picture.jpg\u0001 | What it shows\nanother.jpg | What it shows\n```"); },
+    // At the top of the page, where the text goes around it.
+    infobox() {
+      const title = form.elements.title.value.trim() || "Title";
+      const start = `\`\`\`infobox\ntitle: ${title}\n`, fact = "Name of a fact";
+      insert(`${start}${fact}: What it is\n\`\`\`\n\n`, 0, 0);
+      text.setSelectionRange(start.length, start.length + fact.length);
+      text.scrollTop = 0;
+    },
   };
   tools.hidden = false;
   tools.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // keep the selection
@@ -335,6 +344,36 @@ function setUpEditor(form) {
       if (keeping) { e.preventDefault(); const by = e.submitter; keeping.then(() => form.requestSubmit(by)); }
     });
     window.addEventListener("pageshow", () => { sending = false; });
+  }
+
+  // ---- who else is editing
+
+  const also = document.querySelector(".also-editing");
+  if (also) {
+    const address = `/page/${form.elements.page.value}/editing`;
+    let typed = false;
+    const tell = (key, value) => {
+      const body = new FormData();
+      body.set("csrf", form.elements.csrf.value);
+      if (value) body.set(key, "1");
+      return body;
+    };
+    form.addEventListener("input", () => { typed = true; });
+    setInterval(async () => {
+      if (document.hidden) return;
+      const body = tell("typed", typed);
+      typed = false;
+      try {
+        const answer = await fetch(address, { method: "POST", body });
+        if (!answer.ok || answer.redirected) return;
+        const { others } = await answer.json();
+        also.querySelector("strong").textContent = others;
+        also.querySelector("span").textContent = others.includes(" and ") ? "are" : "is";
+        also.hidden = !others;
+      } catch { /* it's only a courtesy */ }
+    }, 30000);
+    window.addEventListener("pagehide", () => navigator.sendBeacon(address, tell("leave", true)));
+    window.addEventListener("pageshow", (e) => { if (e.persisted) typed = true; });
   }
 
   // ---- the preview

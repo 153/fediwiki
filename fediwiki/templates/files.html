@@ -3,9 +3,9 @@
 {% block title %}Pictures · {{ wiki.title }}{% endblock %}
 {% block content %}
 <h1>Pictures</h1>
-<ul class="pictures">{% for f in files %}<li><a href="{{ wiki.files_url }}{{ f.name }}"><img src="/files/{{ wiki.name }}/{{ f.name }}" alt="" loading="lazy"></a>
-  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{{ f.size|size }}, added {{ when(f.created_at) }} by {{ f.uploader }}</div>
-  {% if moderator %}<form method="post" action="/wiki/{{ wiki.handle }}/files/delete">{{ token(csrf) }}<button class="danger small" name="name" value="{{ f.name }}">Delete</button></form>{% endif %}</li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+<p>Open one to see the pages that show it, or to replace it.</p>
+<ul class="pictures">{% for f in files %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ f.name }}"><img src="/files/{{ wiki.name }}/{{ f.name }}?width=400" alt="" loading="lazy"></a>
+  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{{ f.size|size }}, added {{ when(f.created_at) }} by {{ f.uploader }}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>
 {% if user and settings.upload_max_mb %}
 <h2>Add a picture</h2>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/files" enctype="multipart/form-data">{{ token(csrf) }}

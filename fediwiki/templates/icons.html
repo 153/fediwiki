@@ -15,6 +15,9 @@
   'quote': '<g fill="currentColor" stroke="none"><path d="M2.8 14.6V9.8c0-2.6 1.6-4.2 4.6-4.6v2c-1.3.3-2 1-2 2.2h2.5v5.2z"/><path d="M11.2 14.6V9.8c0-2.6 1.6-4.2 4.6-4.6v2c-1.3.3-2 1-2 2.2h2.5v5.2z"/></g>',
   'table': '<rect x="2.3" y="3.6" width="15.4" height="12.8" rx="1"/><path d="M2.3 7.9h15.4M2.3 12.1h15.4M7.4 3.6v12.8M12.6 3.6v12.8"/>',
   'block': '<rect x="2.3" y="3.3" width="15.4" height="13.4" rx="1.5"/><path d="M8.2 7.3 5.6 10l2.6 2.7M11.8 7.3l2.6 2.7-2.6 2.7"/>',
+  'infobox': '<path d="M2.3 4.2h5.4M2.3 8h5.4M2.3 11.8h5.4M2.3 15.6h15.4"/><rect x="10.6" y="3.4" width="7.1" height="9.2" rx="1"/><path d="M10.6 6.4h7.1"/>',
+  'gallery': '<rect x="2.3" y="3" width="6.6" height="6.2" rx="1"/><rect x="11.1" y="3" width="6.6" height="6.2" rx="1"/><rect x="2.3" y="11.2" width="6.6" height="6.2" rx="1"/><rect x="11.1" y="11.2" width="6.6" height="6.2" rx="1"/>',
+  'maths': '<path d="M15.4 5.4V3.6H4.6l5.6 6.4-5.6 6.4h10.8v-1.8"/>',
   'rule': '<path d="M2.3 10h15.4" stroke-width="2"/><path opacity=".5" d="M4.5 4.6h11M4.5 15.4h11"/>',
   'help': '<circle cx="10" cy="10" r="7.3"/><path d="M7.9 8a2.1 2.1 0 1 1 3.2 1.8c-.8.5-1.1.9-1.1 1.8M10 14v.2"/>'} %}
 {% macro icon(name) %}<svg class="icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ SHAPES[name]|safe }}</svg>{% endmacro %}

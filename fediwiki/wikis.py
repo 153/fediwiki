@@ -8,14 +8,15 @@ import warnings
 from datetime import datetime, timedelta
 
 from PIL import Image, ImageOps
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import urls
 from .config import settings
 from .errors import ServiceError
-from .models import (Comment, Edit, File, Follow, LogEntry, Logo, Page, Revision, Role, ServerRule, User, Version, Wiki,
-                     utcnow)
+from .models import (Comment, Edit, File, FileVersion, Follow, LogEntry, Logo, Page, Revision, Role, ServerRule, Thumb, User, Version,
+                     Wiki, utcnow)
 from .security import generate_keypair, valid_name
 from .wikitext import DOMAIN_RE, HOME, clean_line, digest, normalize_text
 
@@ -529,7 +530,8 @@ def file_name(name: str, ext: str) -> str:
     return f"{stem}.{ext}"
 
 
-def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str) -> File:
+def _take_picture(db: Session, user: User, wiki: Wiki, data: bytes, credit: str) -> tuple[bytes, str, str, str]:
+    """Check one that someone sends: (bytes, media type, extension, credit)."""
     if not wiki.local or wiki.deleted:
         raise ServiceError("Pictures can only be added on the subwiki's own server.", 403)
     if user.suspended or is_banned(db, wiki, user):
@@ -543,10 +545,14 @@ def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit
     credit = clean_line(credit, 300)
     if not credit:
         raise ServiceError("Say who made the picture, and why it can be shared here.")
-    data, media_type, ext = clean_image(data)
+    return *clean_image(data), credit
+
+
+def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str) -> File:
+    data, media_type, ext, credit = _take_picture(db, user, wiki, data, credit)
     name = file_name(name, ext)
     if find_file(db, wiki, name):
-        raise ServiceError(f"There's already a picture called {name}. Pick another name.")
+        raise ServiceError(f"There's already a picture called {name}. Pick another name, or open that one to replace it.")
     file = File(wiki_id=wiki.id, name=name, media_type=media_type, data=data, size=len(data), credit=credit,
                 uploader=f"{user.username}@{user.domain}")
     db.add(file)
@@ -567,8 +573,91 @@ def suggest_files(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[s
 def delete_file(db: Session, moderator: User, wiki: Wiki, file: File) -> None:
     require_moderator(db, moderator, wiki)
     log(db, wiki, moderator, "deleted a picture", file.name)
+    for table in (Thumb, FileVersion):
+        db.execute(delete(table).where(table.file_id == file.id))
     db.delete(file)
     db.commit()
+
+
+def can_replace(db: Session, user: User | None, wiki: Wiki, file: File) -> bool:
+    """Whoever added it, and people with a role here. It may be on a locked page, so not just anyone."""
+    if user is None or not wiki.local or user.suspended or is_banned(db, wiki, user):
+        return False
+    return is_trusted(db, wiki, user) or (file.uploader == f"{user.username}@{user.domain}" and not needs_review(db, wiki, user))
+
+
+def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str) -> None:
+    """Put another picture in its place, on every page that shows it. The old one is kept."""
+    if not can_replace(db, user, wiki, file):
+        raise ServiceError("Only the person who added a picture, or someone with a role in this subwiki, can replace it.", 403)
+    data, media_type, _, credit = _take_picture(db, user, wiki, data, credit)
+    if media_type != file.media_type:
+        kind = next(k for k, (m, _) in IMAGE_TYPES.items() if m == file.media_type)
+        raise ServiceError(f"{file.name} is a {kind} picture, so what replaces it has to be one too.")
+    if data == file.data:
+        raise ServiceError("That's the picture that's there already.")
+    _change_file(db, file, data, credit, f"{user.username}@{user.domain}")
+    log(db, wiki, user, "replaced a picture", file.name)
+    db.commit()
+
+
+def _change_file(db: Session, file: File, data: bytes, credit: str, uploader: str) -> None:
+    db.add(FileVersion(file_id=file.id, data=file.data, size=file.size, credit=file.credit, uploader=file.uploader,
+                       created_at=file.created_at))
+    db.execute(delete(Thumb).where(Thumb.file_id == file.id))
+    file.data, file.size, file.credit, file.uploader, file.created_at = data, len(data), credit, uploader, utcnow()
+    db.flush()
+
+
+def file_versions(db: Session, file: File) -> list[FileVersion]:
+    """What it was before, newest first."""
+    return list(db.scalars(select(FileVersion).where(FileVersion.file_id == file.id).order_by(FileVersion.id.desc())))
+
+
+def put_back_file(db: Session, user: User, wiki: Wiki, version: FileVersion) -> None:
+    file = version.file
+    if not can_replace(db, user, wiki, file):
+        raise ServiceError("Only the person who added a picture, or someone with a role in this subwiki, can do that.", 403)
+    data, credit, uploader = version.data, version.credit, version.uploader
+    db.delete(version)
+    _change_file(db, file, data, credit, uploader)
+    log(db, wiki, user, "put back an older version of a picture", file.name)
+    db.commit()
+
+
+def delete_file_version(db: Session, moderator: User, wiki: Wiki, version: FileVersion) -> None:
+    require_moderator(db, moderator, wiki)
+    log(db, wiki, moderator, "deleted an older version of a picture", version.file.name)
+    db.delete(version)
+    db.commit()
+
+
+WIDTHS = (200, 400, 800, 1600)               # of the smaller copies
+
+
+def sized(db: Session, file: File, width: int) -> bytes:
+    """The picture at the nearest of WIDTHS that's at least this wide, or as it is if that's no smaller."""
+    width = next((w for w in WIDTHS if w >= width), 0)
+    if not width:
+        return file.data
+    if (thumb := db.get(Thumb, (file.id, width))) is not None:
+        return thumb.data
+    img = Image.open(io.BytesIO(file.data))
+    if img.width <= width or getattr(img, "is_animated", False):
+        return file.data
+    fmt, file_id, whole = img.format, file.id, file.data
+    if img.mode == "P":
+        img = img.convert("RGBA")
+    img = img.resize((width, max(1, round(img.height * width / img.width))), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, fmt, **({"quality": 85} if fmt in ("JPEG", "WEBP") else {"optimize": True}))
+    data = min(out.getvalue(), whole, key=len)
+    db.add(Thumb(file_id=file_id, width=width, data=data))
+    try:
+        db.commit()
+    except IntegrityError:                  # someone else asked for it at the same moment, or it was deleted
+        db.rollback()
+    return data
 
 
 def files(db: Session, wiki: Wiki) -> list[File]:

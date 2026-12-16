@@ -71,4 +71,6 @@ def category_path(handle: str, name: str) -> str:
 
 
 def page_path(handle: str, title: str) -> str:
+    if title.startswith("Category:"):            # the page about a category is shown with its list of pages
+        return category_path(handle, title[9:])
     return f"/w/{handle}/{title_path(title)}"

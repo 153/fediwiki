@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import (accounts, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, ratelimit, search,
-                urls, wikis)
+from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, presence,
+                ratelimit, search, urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
@@ -21,9 +21,10 @@ from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
 from ..merge import diff_rows
-from ..models import Comment, Draft, Edit, LogEntry, Logo, Page, Revision, User, Version, Wiki, utcnow
-from ..wikitext import (HOME, Section, TitleError, clean_title, find_section, footnote_names, normalize_text, title_key,
-                        with_definitions)
+from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, Revision, User, Version, Wiki, utcnow
+from ..models import File as Picture
+from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category,
+                        normalize_text, title_key, with_definitions)
 from ..wikitext import render as render_text
 from .account_routes import FORM, go
 from .deps import address, current_user, flash, render, require_user, safe_path
@@ -117,6 +118,7 @@ def directory_page(request: Request, find: str = "", order: str = "recent", user
     find, order = find.strip()[:200], order if order in directory.ORDERS else "recent"
     found = directory.entries(db, find, order)
     return render(request, "directory.html", user, entries=found[:500], count=len(found), find=find, order=order,
+                  abandoned=[w for w in adoption.abandoned(db) if w.listed] if not find else [],
                   ORDERS=directory.ORDERS)
 
 
@@ -234,7 +236,9 @@ def wiki_page(request: Request, handle: str, title: str, redirect: str = "", use
     return show_page(request, db, wiki, title, user, follow_redirect=redirect != "no")
 
 
-def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User | None, follow_redirect: bool = True):
+def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User | None, follow_redirect: bool = True,
+              listing: dict | None = None):
+    """`listing`: for a page about a category, what's in it, which is shown below its text."""
     page, unreachable = pages.find(db, wiki, title), False
     if not wiki.local and (page is None or remote.is_stale(db, page)):
         if page is None:
@@ -271,14 +275,16 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
                                                   Edit.status.in_(("sending", "held")))))
     return render(request, "page.html", user, page=page, out=out, unreachable=unreachable, came_from=came_from,
                   version_count=len(forks.shown(db, page)), categories=pages.categories_of(db, page), writers=pages.contributors(db, page)[:6], mine=mine,
-                  is_home=page.title_key == title_key(HOME), **ctx)
+                  is_home=page.title_key == title_key(HOME), **(listing or {}),
+                  abandoned=page.title_key == title_key(HOME) and adoption.is_abandoned(db, wiki), **ctx)
 
 
 @router.get("/wiki/{handle}/pages")
 def list_pages(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     ctx = wiki_context(db, wiki, user)
-    return render(request, "pages.html", user, pages=pages.all_pages(db, wiki), categories=pages.categories(db, wiki),
+    return render(request, "pages.html", user, pages=[p for p in pages.all_pages(db, wiki) if not is_category(p.title)],
+                  unlinked=pages.unlinked(db, wiki) if wiki.local else [], categories=pages.categories(db, wiki),
                   wanted=pages.wanted(db, wiki) if wiki.local else [],
                   deleted=pages.deleted_pages(db, wiki) if ctx["moderator"] else [], **ctx)
 
@@ -287,15 +293,33 @@ def list_pages(request: Request, handle: str, user: User | None = Depends(curren
 def category(request: Request, handle: str, name: str, user: User | None = Depends(current_user),
              db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
+    try:
+        title = clean_title(f"Category:{name}")
+    except TitleError as e:
+        raise HTTPException(404, str(e)) from None
+    about = pages.find(db, wiki, title)
+    if about is None and not wiki.local and remote.reachable(wiki.domain) \
+            and ratelimit.category_checks.allow((wiki.id, title_key(title))):
+        _may_fetch(request, user)
+        try:
+            about = remote.look_up(db, wiki, title)
+        except remote.FetchError:
+            db.rollback()
     found = pages.in_category(db, wiki, name)
-    return render(request, "category.html", user, category=pages.category_name(db, wiki, name), count=len(found),
-                  letters=pages.by_letter(found), **wiki_context(db, wiki, user))
+    inside = [p for p in found if not is_category(p.title)]
+    listing = {"category": category_of(about.title) if about else pages.category_name(db, wiki, name), "count": len(inside),
+               "letters": pages.by_letter(inside), "within": [category_of(p.title) for p in found if is_category(p.title)]}
+    if about is not None:
+        return show_page(request, db, wiki, title, user, listing=listing)
+    return render(request, "category.html", user, **listing, **wiki_context(db, wiki, user))
 
 
 @router.get("/wiki/{handle}/recent")
-def recent(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+def recent(request: Request, handle: str, minor: str = "", user: User | None = Depends(current_user),
+           db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    return render(request, "recent.html", user, revisions=pages.recent(db, [wiki.id], limit=100),
+    return render(request, "recent.html", user, revisions=pages.recent(db, [wiki.id], limit=100, minor=minor != "no"),
+                  no_minor=minor == "no",
                   comments=comments.recent(db, wiki),
                   **wiki_context(db, wiki, user))
 
@@ -337,12 +361,21 @@ def follow(request: Request, handle: str, stop: str = Form(""), back: str = Form
 
 
 @router.get("/files/{name}/{filename}")
-def picture(name: str, filename: str, db: Session = Depends(get_db)):
+def picture(request: Request, name: str, filename: str, width: int = 0, version: int = 0, db: Session = Depends(get_db)):
+    """With `width`, a copy that's smaller but at least this wide. `version`: what it was before it was replaced."""
     wiki = wikis.find(db, name)
     file = wikis.find_file(db, wiki, filename) if wiki and wiki.local and not wiki.deleted else None
-    if file is None:
+    old = db.get(FileVersion, version) if version else None
+    if file is None or (version and (old is None or old.file_id != file.id)):
         raise HTTPException(404, "There's no such picture.")
-    return Response(file.data, media_type=file.media_type, headers={"Cache-Control": "public, max-age=86400"})
+    # It may be replaced at any time, so browsers ask now and then whether it's still the same.
+    tag = f'"{file.id}-{version}-{file.created_at:%Y%m%d%H%M%S%f}-{max(width, 0)}"'
+    headers = {"Cache-Control": "public, max-age=600", "ETag": tag}
+    if request.headers.get("if-none-match", "").removeprefix("W/") == tag:
+        return Response(status_code=304, headers=headers)
+    media_type = file.media_type
+    data = old.data if old else wikis.sized(db, file, width) if width > 0 else file.data
+    return Response(data, media_type=media_type, headers=headers)
 
 
 @router.get("/wiki/{handle}/files")
@@ -363,6 +396,49 @@ def add_file(request: Request, handle: str, name: str = Form(""), credit: str = 
     return go(f"/wiki/{wiki.handle}/files")
 
 
+def _picture(db: Session, wiki: Wiki, name: str) -> Picture:
+    file = wikis.find_file(db, wiki, name) if wiki.local else None
+    if file is None:
+        raise HTTPException(404, "There's no such picture.")
+    return file
+
+
+@router.get("/wiki/{handle}/file/{name}")
+def one_file(request: Request, handle: str, name: str, user: User | None = Depends(current_user),
+             db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    file = _picture(db, wiki, name)
+    return render(request, "file.html", user, file=file, versions=wikis.file_versions(db, file),
+                  shown_on=pages.showing(db, wiki, file.name), can_replace=wikis.can_replace(db, user, wiki, file),
+                  **wiki_context(db, wiki, user))
+
+
+@router.post("/wiki/{handle}/file/{name}", dependencies=FORM)
+def replace_file(request: Request, handle: str, name: str, credit: str = Form(""), picture: UploadFile = File(...),
+                 user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    file = _picture(db, wiki, name)
+    wikis.replace_file(db, user, wiki, file, picture.file.read(settings.upload_max_mb * 1_000_000 + 1), credit)
+    flash(request, "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more.")
+    return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
+
+
+@router.post("/wiki/{handle}/file/{name}/versions/{version_id}", dependencies=FORM)
+def change_file_version(request: Request, handle: str, name: str, version_id: int, action: str = Form(""),
+                        user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    file, version = _picture(db, wiki, name), db.get(FileVersion, version_id)
+    if version is None or version.file_id != file.id or action not in ("back", "delete"):
+        raise HTTPException(404, "There's no such version of the picture.")
+    if action == "back":
+        wikis.put_back_file(db, user, wiki, version)
+        flash(request, "That version is back. The one it took the place of is kept below.")
+    else:
+        wikis.delete_file_version(db, user, wiki, version)
+        flash(request, "That version is deleted.")
+    return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
+
+
 @router.post("/wiki/{handle}/files/delete", dependencies=FORM)
 def delete_file(request: Request, handle: str, name: str = Form(""), user: User = Depends(require_user),
                 db: Session = Depends(get_db)):
@@ -373,6 +449,31 @@ def delete_file(request: Request, handle: str, name: str = Form(""), user: User 
     wikis.delete_file(db, user, wiki, file)
     flash(request, f"{name} is deleted.")
     return go(f"/wiki/{wiki.handle}/files")
+
+
+# ---- adopting a subwiki whose moderators have left -------------------------------------------------------------------
+
+
+@router.get("/wiki/{handle}/adopt")
+def adopt_form(request: Request, handle: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    if not wiki.local:
+        raise ServiceError(f"This subwiki is on {wiki.domain}, so only someone with an account there can run it.")
+    return render(request, "adopt.html", user, abandoned=adoption.is_abandoned(db, wiki), last_seen=adoption.last_seen(db, wiki),
+                  offer=adoption.offer_of(db, user, wiki), **wiki_context(db, wiki, user))
+
+
+@router.post("/wiki/{handle}/adopt", dependencies=FORM)
+def adopt(request: Request, handle: str, note: str = Form(""), withdraw: str = Form(""),
+          user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    if withdraw:
+        adoption.withdraw(db, user, wiki)
+        flash(request, "Your offer is withdrawn.")
+    else:
+        adoption.offer(db, user, wiki, note)
+        flash(request, "Sent. An admin of this server will look at it, and you'll get an alert with the answer.")
+    return go(f"/wiki/{wiki.handle}/adopt")
 
 
 # ---- running a subwiki -------------------------------------------------------------------------------------------------
@@ -569,13 +670,16 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
 
 
 def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, *, title: str, source: str,
-            summary: str = "", base: Revision | None = None, replaces: Edit | None = None, error: str = "",
+            summary: str = "", minor: bool = False, base: Revision | None = None, replaces: Edit | None = None, error: str = "",
             status: int = 200, fixing: bool = False, section: Section | None = None, draft: Draft | None = None,
             bringing: Page | None = None):
     """With a `section`, `source` is only that section's text. `draft`: the one being written, if it's saved."""
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
+    if page is not None:
+        presence.touch(page.id, user.id)
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
+                  minor=minor, also_editing=_also_editing(db, page, user),
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
                   section=section, notes=footnote_names(section.rest) if section else [],
                   keep_title=page is not None and page.title_key == title_key(HOME), draft=draft, bringing=bringing,
@@ -583,20 +687,31 @@ def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
                   **wiki_context(db, wiki, user, page))
 
 
+def _also_editing(db: Session, page: Page | None, user: User) -> str:
+    """Who else on this server is, in words. Empty if nobody."""
+    ids = presence.others(page.id, user.id) if page is not None else []
+    names = list(db.scalars(select(User.username).where(User.id.in_(ids), User.deleted.is_(False)).order_by(User.username)))
+    if len(names) > 3:
+        names = [*names[:2], f"{len(names) - 2} others"]
+    return "" if not names else names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
             summary: str, base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
-            section: Section | None = None, draft: Draft | None = None):
+            section: Section | None = None, draft: Draft | None = None, minor: bool = False):
     whole, note = source, summary
     if section:
         whole = section.replaced(source)
         note = f"In “{section.title}”" + (f": {summary.strip()}" if summary.strip() else "")
     try:
-        edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces)
+        edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces, minor)
     except ServiceError as e:
         db.rollback()
-        return _editor(request, db, user, wiki, page, title=title, source=source, summary=summary, base=base,
+        return _editor(request, db, user, wiki, page, title=title, source=source, summary=summary, minor=minor, base=base,
                        replaces=replaces, error=e.message, status=e.status, section=section, draft=draft)
     drafts.drop(db, draft)
+    if page is not None:
+        presence.leave(page.id, user.id)
     if edit.status == "accepted":
         flash(request, "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
               if edit.revision.merged else "Saved.")
@@ -657,7 +772,7 @@ def edit_form(request: Request, page_id: int, section: str = "", user: User = De
 @router.post("/page/{page_id}/edit", dependencies=FORM)
 def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = Form(""), source: str = Form(""),
               summary: str = Form(""), replaces: str = Form(""), section: str = Form(""), draft: str = Form(""),
-              user: User = Depends(require_user), db: Session = Depends(get_db)):
+              minor: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
     start = db.get(Revision, base)
     if start is not None and start.page_id != page.id:
@@ -666,8 +781,20 @@ def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = 
     if section and part is None:                # never take a section's text for the whole page
         raise ServiceError("The section this edit was for can't be found. Go back, copy your text, and edit the page again.")
     return _submit(request, db, user, page.wiki, page, title or page.title, source, summary, base=start,
-                   replaces=_replaced(db, user, replaces), section=part,
+                   replaces=_replaced(db, user, replaces), section=part, minor=bool(minor),
                    draft=drafts.behind(db, user, draft, page.wiki, page))
+
+
+@router.post("/page/{page_id}/editing", dependencies=FORM)
+def still_editing(page_id: int, typed: str = Form(""), leave: str = Form(""), user: User = Depends(require_user),
+                  db: Session = Depends(get_db)):
+    """From the editor's script, now and then: whether they've typed, and who else is editing."""
+    page = _live_page(db, page_id)
+    if leave:
+        presence.leave(page.id, user.id)
+    elif typed:
+        presence.touch(page.id, user.id)
+    return JSONResponse({"others": _also_editing(db, page, user)})
 
 
 # ---- drafts ---------------------------------------------------------------------------------------------------------------
@@ -675,7 +802,7 @@ def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = 
 
 @router.post("/drafts", dependencies=FORM)
 def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), draft: str = Form(""), base: int = Form(0),
-               title: str = Form(""), source: str = Form(""), summary: str = Form(""), section: str = Form(""),
+               title: str = Form(""), source: str = Form(""), summary: str = Form(""), section: str = Form(""), minor: str = Form(""),
                user: User = Depends(require_user), db: Session = Depends(get_db)):
     """From the editor's button, or every now and then from its script, which wants to know the draft's number."""
     wiki = wikis.find(db, handle)
@@ -684,7 +811,7 @@ def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), d
     if wiki is None or (page and (about is None or about.wiki_id != wiki.id)) or (start and start.page_id != about.id):
         raise ServiceError("This can't be kept as a draft.")
     kept = drafts.save(db, user, wiki, about, title, source, summary, start, section,
-                       drafts.behind(db, user, draft, wiki, about))
+                       drafts.behind(db, user, draft, wiki, about), bool(minor))
     if "application/json" in request.headers.get("accept", ""):
         return JSONResponse({"draft": kept.id})
     flash(request, "Your draft is saved. Only you can see it, and you'll find it under Your edits.")
@@ -702,7 +829,7 @@ def open_draft(request: Request, draft_id: int, user: User = Depends(require_use
         _may_see(base, wikis.can_moderate(db, user, draft.wiki))
         section = find_section(_source(db, base), draft.section)
     return _editor(request, db, user, draft.wiki, page, title=draft.title or (page.title if page else ""),
-                   source=draft.source, summary=draft.summary, base=base, section=section, draft=draft)
+                   source=draft.source, summary=draft.summary, minor=draft.minor, base=base, section=section, draft=draft)
 
 
 @router.post("/drafts/{draft_id}/delete", dependencies=FORM)
@@ -935,7 +1062,7 @@ def fix_edit(request: Request, edit_id: int, user: User = Depends(require_user),
         source, base = merged.marked(), edit.revision
         if title == edit.base_title:
             title = edit.revision.title
-    return _editor(request, db, user, edit.wiki, edit.page, title=title, source=source, summary=edit.summary, base=base,
+    return _editor(request, db, user, edit.wiki, edit.page, title=title, source=source, summary=edit.summary, minor=edit.minor, base=base,
                    replaces=edit, fixing=merged is not None)
 
 

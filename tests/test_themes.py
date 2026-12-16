@@ -48,6 +48,7 @@ def test_contrast(theme, mode):
     c = colours(theme, mode)
     pairs = [(text, on) for text in ("ink", "faint", "link") for on in ("page", "sheet", "wash")]
     pairs += [(text, on) for text in ("missing", "danger") for on in ("page", "sheet")]
+    pairs += [(f"hl-{part}", "wash") for part in ("key", "string", "number", "name")]
     pairs += [("link-ink", "link"), ("ink", "warn"), ("gone-ink", "gone"), ("came-ink", "came")]
     low = {f"{a} on {b}": round(contrast(c[a], c[b]), 2) for a, b in pairs if contrast(c[a], c[b]) < 4.5}
     assert not low

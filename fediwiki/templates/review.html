@@ -7,7 +7,7 @@
 {% elif not edits and not comments and not forks %}<p>Nothing is waiting.</p>{% endif %}
 <ul class="changes">
 {% for e in edits %}
-  <li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% if not e.page_ap_id %} <span class="mark new">new page</span>{% endif %}</div>
+  <li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% if not e.page_ap_id %} <span class="mark new">new page</span>{% endif %}{% if e.minor %} <span class="mark">minor</span>{% endif %}</div>
     <div class="meta">{{ person(e.author) }}, {{ when(e.published_at) }}. {{ known[e.id] }} accepted before.
       {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}{% if e.flag %} <span class="mark warn">spam filter</span> {{ e.flag }}{% endif %}</div></li>
 {% endfor %}

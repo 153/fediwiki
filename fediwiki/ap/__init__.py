@@ -43,6 +43,7 @@ CONTEXT = [
         "accent": "fw:accent",
         "menu": "fw:menu",
         "hidden": "fw:hidden",
+        "minor": "fw:minor",
         "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},
         "forkedRevision": {"@id": "fw:forkedRevision", "@type": "@id"},
         "forks": {"@id": "fw:forks", "@type": "@id"},

@@ -437,7 +437,7 @@ def store_revision(db: Session, wiki: Wiki, data: dict, page: Page | None = None
     edit_id = id_of(data.get("edit")) or ""
     revision = Revision(page_id=page.id, ap_id=data["id"], number=number, previous_ap_id=id_of(data.get("previousRevision")),
                         author_id=author.id, accepted_by=id_of(data.get("acceptedBy")) or wiki.ap_id,
-                        edit_ap_id=edit_id, merged=data.get("merged") is True, title=title, source=source,
+                        edit_ap_id=edit_id, minor=data.get("minor") is True, merged=data.get("merged") is True, title=title, source=source,
                         digest=claimed, summary=clean_line(text_of(data.get("summary")), 300),
                         license=text_of(data.get("license"), wiki.license), restored_from=restored,
                         published_at=min(published, utcnow()), hidden=hidden,

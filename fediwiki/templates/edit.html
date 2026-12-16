@@ -15,6 +15,7 @@
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
 {% for d in other_drafts[:3] %}<p class="notice">You have a draft{% if page %} of {{ 'a section of ' if d.section else '' }}this page{% else %} of a new page{% if d.title %}, “{{ d.title }}”{% endif %}{% endif %}, from {{ when(d.updated_at) }}. <a href="/drafts/{{ d.id }}">Open it</a></p>{% endfor %}
 {% if draft and base and base.number < page.revision_number %}<p class="notice">This page has changed since you started this draft. Your changes are combined with the others' when you save.</p>{% endif %}
+{% if page %}<p class="notice also-editing" role="status"{% if not also_editing %} hidden{% endif %}><strong>{{ also_editing }}</strong> <span>{{ 'are' if ' and ' in also_editing else 'is' }}</span> editing this page right now. You can go on: changes in different places are combined.</p>{% endif %}
 {% if bringing %}<p class="notice">Changes from <a href="{{ bringing.path }}">{{ bringing.title }}</a> in !{{ bringing.wiki.handle }} are combined into the text below. Look through it, then save. Pictures aren't brought along.</p>{% endif %}
 {% if fixing and bringing %}<p class="notice warn">Where both changed the same lines, both versions are below, between
   <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. The second one is from {{ bringing.title }}. Keep what the page should say, delete the marks, and save.</p>
@@ -52,6 +53,7 @@
           <button type="button" data-wrap="[[" data-end="]]" data-key="k" title="Link to a wiki page (Ctrl+K)" aria-label="Link to a wiki page (Ctrl+K)">{{ icon("link") }}</button>
           <button type="button" data-do="web" title="Link to a web address" aria-label="Link to a web address">{{ icon("globe") }}</button>
           <button type="button" data-wrap="[[File:" data-end="]]" title="Picture from this subwiki" aria-label="Picture from this subwiki">{{ icon("picture") }}</button>
+          <button type="button" data-do="gallery" title="Gallery: several pictures" aria-label="Gallery: several pictures">{{ icon("gallery") }}</button>
           <button type="button" data-do="footnote" title="Footnote, for saying where a fact is from" aria-label="Footnote, for saying where a fact is from">{{ icon("book") }}</button>
           <button type="button" data-do="category" title="Put this page in a category" aria-label="Put this page in a category">{{ icon("tag") }}</button>
         </span>
@@ -61,7 +63,7 @@
       </div>
       <div class="strip">
         <span class="group">
-          <details class="menu headings"><summary>Heading</summary><div>
+          <details class="menu headings"><summary title="Heading" aria-label="Heading"><span class="wide">Heading</span><span class="slim">H</span></summary><div>
             <button type="button" data-heading="2"><span class="h2">Heading</span></button>
             <button type="button" data-heading="3"><span class="h3">Smaller heading</span></button>
             <button type="button" data-heading="4"><span class="h4">Smallest heading</span></button></div></details>
@@ -72,8 +74,10 @@
           <button type="button" data-line="&gt; " title="Quotation" aria-label="Quotation">{{ icon("quote") }}</button>
         </span>
         <span class="group" role="group" aria-label="Blocks">
+          <button type="button" data-do="infobox" title="Infobox: a box of facts beside the text" aria-label="Infobox: a box of facts beside the text">{{ icon("infobox") }}</button>
           <button type="button" data-do="table" title="Table" aria-label="Table">{{ icon("table") }}</button>
           <button type="button" data-do="block" title="Code block: several lines shown exactly as typed" aria-label="Code block: several lines shown exactly as typed">{{ icon("block") }}</button>
+          <button type="button" data-wrap="$" title="Formula, in LaTeX" aria-label="Formula, in LaTeX">{{ icon("maths") }}</button>
           <button type="button" data-do="rule" title="Line across the page" aria-label="Line across the page">{{ icon("rule") }}</button>
         </span>
         <span class="group">
@@ -91,6 +95,7 @@
     </section>
   </div>
   <label>What did you change? <input name="summary" value="{{ summary }}" maxlength="300" placeholder="For the page's history"></label>
+  {% if page %}<label class="choice"><input type="checkbox" name="minor" value="1"{% if minor %} checked{% endif %}> This is a minor edit, like fixing a spelling mistake</label>{% endif %}
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
   <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>

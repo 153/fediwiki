@@ -44,6 +44,8 @@ def test_redirect():
 @pytest.mark.parametrize("source", [
     "<script>alert(1)</script>", "[x](javascript:alert(1))", "<img src=x onerror=alert(1)>",
     '[[Bread|"><script>alert(1)</script>]]', "[[File:x\"onerror=alert(1)|y]]", "![x](javascript:alert(1))",
+    r"$\text{<script>alert(1)</script>}$", r"$\href{javascript:alert(1)}{x}$", "```infobox\nimage: x\" onerror=alert(1).jpg\n<b>: <script>\n```",
+    "```gallery\nx\"onerror=alert(1).jpg | <script>x</script>\n```", "```python\n<script>alert(1)</script>\n```",
 ])
 def test_nothing_dangerous_gets_through(source):
     import re
@@ -64,7 +66,7 @@ def test_headings_get_anchors():
     assert 'id="two_2"' in out.html
 
 
-@pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:X", "x" * 201])
+@pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:", "Category:File:x", "File:x", "x" * 201])
 def test_bad_titles(bad):
     with pytest.raises(TitleError):
         clean_title(bad)
@@ -257,3 +259,49 @@ def test_category_lines(source, found, left):
 def test_no_category_lines_in_comments():
     out = render("Category: History", "baking", "a.net", category_lines=False)
     assert not out.categories and "Category: History" in out.html
+
+
+def test_infobox():
+    out = render("```infobox\ntitle: Bread\nimage: My loaf.jpg | A [[Loaf]]\nMade of: [[Flour]]\nHistory:\nA line\n```\n\nText.\n\nCategory: Food",
+                 "w", "a.net", files="/f/")
+    assert '<table class="infobox">' in out.html and 'src="/f/My_loaf.jpg?width=600"' in out.html and 'alt="A Loaf"' in out.html
+    assert [t.title for t in out.links] == ["Loaf", "Flour"] and out.categories == ["Food"] and out.files == ["My_loaf.jpg"]
+    assert out.html.count("<tr>") == 5
+    assert "<table" not in html("```\ninfobox\ntitle: x\n```")
+
+
+def test_gallery_and_sizes():
+    out = render("```gallery\na.jpg | One\nFile:b c.png\n```\n\n[[File:d.jpg|300px|left|A caption]] [[File:e.jpg|An | odd one]]",
+                 "w", "a.net", files="/f/")
+    assert out.files == ["a.jpg", "b_c.png", "d.jpg", "e.jpg"] and out.html.count("<li>") == 2
+    assert 'class="figure left"' in out.html and 'width="300"' in out.html and '"/f/d.jpg?width=600"' in out.html
+    assert ">A caption<" in out.html and "300px" not in out.html
+
+
+def test_coloured_code():
+    out = html("```python\ndef f(): return '<b>'\n```")
+    assert '<span class="hl-key">def</span>' in out and "&lt;b&gt;" in out
+    assert "<span" not in html("```no-such-language\ndef f()\n```") and "<span" not in html("```\ndef f()\n```")
+
+
+def test_maths():
+    out = html("So $x^2$, and\n\n$$\n\\frac{1}{2}\n$$\n\n- $$y$$")
+    assert out.count("<math ") == 3 and out.count('display="block"') == 2 and "<mfrac>" in out
+    for plain in ("It costs $5 and $10.", "From US$5 to US$10", "$HOME/$PATH", "\\$x$", "`$x$`", "$ x $", "$$\n\n$$"):
+        assert "<math" not in html(plain), plain
+    for broken in ("$\\frac{$", "$" + "{" * 2000 + "$", "$\\left($"):
+        assert 'class="maths-wrong"' in html(broken)
+    assert "999" not in html("$\\hspace{999em}x$").split("<annotation")[0]
+
+
+def test_category_titles():
+    from fediwiki.wikitext import title_key
+    assert clean_title("category: Bread") == "Category:Bread"
+    assert title_key("Category: Bread") == title_key("category:bread") == "category:bread"
+
+
+def test_changing_pictures_leaves_code_alone():
+    from fediwiki.blocks import change_pictures
+    text = "[[File:a.jpg|x]]\n```\n[[File:a.jpg]]\n```\n```gallery\na.jpg | a.jpg\n```\n```infobox\nimage: a.jpg\nName: a.jpg\n```"
+    assert change_pictures(text, lambda name: "b.jpg") == \
+        "[[File:b.jpg|x]]\n```\n[[File:a.jpg]]\n```\n```gallery\nb.jpg | a.jpg\n```\n```infobox\nimage: b.jpg\nName: a.jpg\n```"

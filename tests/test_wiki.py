@@ -782,21 +782,37 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 5
+    assert SCHEMA_VERSION == 6
     with old.begin() as conn:
-        for table in ("server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
+        for table in ("adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
                                           "link_limit", "moved_to")),
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki")),
-                               ("roles", ("until",)), ("revisions", ("hidden",)), ("edits", ("flag",))):
+                               ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
+                               ("users", ("last_seen_at",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
+        conn.exec_driver_sql("INSERT INTO wikis (id, name, domain, local, ap_id, title, description, license, edit_policy, protocol, "
+                             "max_source_bytes, deleted, created_at) VALUES (1, 'w', 'a.net', 1, 'x', 'W', '', '', 'open', 1, 1, 0, '2026-01-01')")
+        conn.exec_driver_sql("INSERT INTO users (id, username, domain, local, ap_id, is_admin, is_bot, suspended, deleted, bio, "
+                             "session_version, created_at) VALUES (1, 'ann', 'a.net', 1, 'u', 0, 0, 0, 0, '', 1, '2026-01-01')")
+        conn.exec_driver_sql("INSERT INTO pages (id, wiki_id, title, title_key, protected, deleted, revision_id, revision_number, "
+                             "created_at, updated_at) VALUES (1, 1, 'P', 'p', 0, 0, 1, 1, '2026-01-01', '2026-01-01')")
+        conn.exec_driver_sql("INSERT INTO revisions (id, page_id, ap_id, number, author_id, accepted_by, edit_ap_id, merged, title, source, "
+                             "digest, summary, license, published_at, confirm_tries) VALUES (1, 1, 'r', 1, 1, 'x', 'e', 0, 'P', '[[File:My loaf.jpg]]', "
+                             "'d', '', '', '2026-01-01', 0)")
         for step in range(3, SCHEMA_VERSION + 1):
             MIGRATIONS[step](conn)
     assert shape(old) == shape(new)
+    with old.connect() as conn:
+        assert conn.exec_driver_sql("SELECT wiki, title_key FROM links").all() == [("w@a.net", "file:my_loaf.jpg")]
+    from sqlalchemy.orm import Session
+    from fediwiki.models import User, utcnow
+    with Session(old) as s:
+        assert abs((s.get(User, 1).last_seen_at - utcnow()).total_seconds()) < 60
 
 
 # ---- stage 3 ------------------------------------------------------------------------------------
@@ -1077,3 +1093,203 @@ def test_drafts(people):
     assert page_of(w, "Bread").revision.source == "ONE\n\ntwo\n\nTHREE\n"
     ann.get(f"/drafts/{n}", 404)
     assert "nothing to save" in ann.post("/drafts", handle=w).text
+
+
+# ---- stage 4 ------------------------------------------------------------------------------------
+
+
+def make_admin(person):
+    set_db("UPDATE users SET is_admin=1 WHERE username=?", person.name)
+
+
+def test_category_pages(people):
+    ann = people("ann")
+    w = ann.wiki("cats")
+    at = f"/wiki/{w}/category"
+    ann.write(w, "Rye", "x\n\nCategory: Bread")
+    assert "Write about this category" in ann.get(f"{at}/Bread") and "Rye" in ann.get(f"{at}/Bread")
+    r = ann.write(w, "category: Bread", "All about **bread**.\n\nCategory: Food")
+    assert r.headers["location"] == f"{at}/Bread"
+    html = ann.get(f"{at}/bread")
+    assert "All about <strong>bread" in html and "Rye" in html and f'href="{at}/Food"' in html
+    food = ann.get(f"{at}/Food")
+    assert "Category in this one" in food and f'href="{at}/Bread"' in food and "No pages" not in food
+    assert ann.c.get(f"/w/{w}/Category:Bread").headers["location"] == f"{at}/Bread"
+    # It's a page like others, with a history, but it keeps its title, and nothing can become one.
+    page = page_of(w, "Category:Bread")
+    assert "Category:Bread" in ann.get(f"/page/{page.id}/history")
+    assert "keeps its title" in ann.edit(page.id, "x", title="Bread").text
+    assert "keeps its title" in ann.edit(page_of(w, "Rye").id, "x", title="Category:Rye").text
+    ann.post(f"/page/{page.id}/rename", title="Bread")
+    assert page_of(w, "Category:Bread").title == "Category:Bread"
+    # A circle does no harm.
+    ann.write(w, "Category:Food", "x\n\nCategory: Bread")
+    ann.get(f"{at}/Food")
+    assert '"Category:' not in ann.c.get("/api/titles", params={"wiki": w, "q": "Bread"}).text
+    assert "Category:Bread" not in ann.get(f"/wiki/{w}/pages")
+    ann.get(f"{at}/a/b")
+    ann.get(f"{at}/a%5Bb", 404)
+
+
+def test_unlinked_pages(people):
+    ann = people("ann")
+    w = ann.wiki("lonely")
+    ann.write(w, "Alone", "[[Alone]] [[Friend]]")
+    ann.write(w, "Friend", "x")
+    ann.write(w, "Old way", "#REDIRECT [[Friend]]")
+    ann.write(w, "Category:Things", "x")
+
+    def unlinked():
+        from fediwiki import pages, wikis
+        with db() as s:
+            return [p.title for p in pages.unlinked(s, wikis.find(s, w))]
+    assert unlinked() == ["Alone"] and "Nothing links to these" in ann.get(f"/wiki/{w}/pages")
+    friend = page_of(w, "Friend")
+    ann.edit(friend.id, "x", title="Pal")                       # the old title still counts
+    assert unlinked() == ["Alone"]
+    ann.post(f"/wiki/{w}/look", menu="- [[Alone]]")
+    assert unlinked() == []
+
+
+def coloured(colour, size=(1000, 500), kind="JPEG"):
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", size, colour).save(out, kind)
+    return out.getvalue()
+
+
+def test_replacing_pictures(people):
+    from PIL import Image
+    ann, bob, eve = people("ann"), people("bob"), people("eve")
+    w = ann.wiki("pics")
+
+    def send(who, path, data, credit="Me", name="loaf.jpg"):
+        return who.post(path, files={"picture": (name, data, "image/jpeg")}, credit=credit)
+
+    def colour(query=""):
+        img = Image.open(io.BytesIO(ann.c.get(f"/files/{w}/loaf.jpg{query}").content)).convert("RGB")
+        return img.size, "red" if img.getpixel((5, 5))[0] > 200 else "blue"
+    assert send(bob, f"/wiki/{w}/files", coloured("red")).status_code == 303
+    bob.write(w, "Bread", "[[File:Loaf.jpg|300px|right|It]]")
+    assert colour() == ((1000, 500), "red") and colour("?width=300") == ((400, 200), "red") and colour("?width=900")[0] == (1000, 500)
+    at = f"/wiki/{w}/file/loaf.jpg"
+    assert "Bread" in bob.get(at) and "Replace it" in bob.get(at) and "Replace it" not in eve.get(at)
+    r = ann.c.get(f"/files/{w}/loaf.jpg")
+    assert ann.c.get(f"/files/{w}/loaf.jpg", headers={"If-None-Match": r.headers["etag"]}).status_code == 304
+
+    assert send(eve, at, coloured("blue")).status_code == 403
+    assert "so what replaces it has to be one too" in send(bob, at, coloured("blue", kind="PNG")).text
+    assert send(bob, at, coloured("blue"), "Bob again").status_code == 303
+    assert colour() == ((1000, 500), "blue") and colour("?width=300") == ((400, 200), "blue")
+    assert ann.c.get(f"/files/{w}/loaf.jpg", headers={"If-None-Match": r.headers["etag"]}).status_code == 200
+    version = re.search(r"\?version=(\d+)", ann.get(at))[1]
+    assert colour(f"?version={version}")[1] == "red" and ann.c.get(f"/files/{w}/loaf.jpg?version=99999").status_code == 404
+    data = ann.c.get(f"/wiki/{w}/download").content
+
+    change = f"{at}/versions/{version}"
+    assert eve.post(change, action="back").status_code == 403 and bob.post(change, action="delete").status_code == 403
+    assert ann.post(change, action="back").status_code == 303 and colour()[1] == "red"
+    version = re.search(r"\?version=(\d+)", ann.get(at))[1]
+    assert ann.post(f"{at}/versions/{version}", action="delete").status_code == 303
+    assert "<h2>What it was before" not in ann.get(at) and "replaced a picture" in ann.get(f"/wiki/{w}/log")
+
+    # The older versions go along in a download.
+    make_admin(ann)
+    ann.post("/restore", page="/new-wiki", name=f"{w}2", files={"download": ("w.zip", data, "application/zip")})
+    html = ann.get(f"/wiki/{w}2/file/loaf.jpg")
+    assert "What it was before" in html and "Bob again" in html
+    assert ann.post(f"/wiki/{w}/files/delete", name="loaf.jpg").status_code == 303
+    ann.get(at, 404)
+
+
+def test_minor_edits(people):
+    ann = people("ann")
+    w = ann.wiki("minor")
+    ann.write(w, "Bread", "Fluor.", summary="Began", minor="1")
+    page = page_of(w, "Bread")
+    assert not page.revision.minor
+    ann.edit(page.id, "Flour.", summary="Spelling", minor="1")
+    page = page_of(w, "Bread")
+    assert page.revision.minor and ">minor<" in ann.get(f"/page/{page.id}/history")
+    assert "Spelling" in ann.get(f"/wiki/{w}/recent") and "Spelling" not in ann.get(f"/wiki/{w}/recent?minor=no")
+    assert ann.c.get(f"/rev/{page.revision_id}", headers=AP).json()["minor"] is True
+    body = {"csrf": csrf_of(ann.get("/about")), "handle": w, "page": page.id, "base": page.revision_id, "title": "Bread",
+            "source": "x", "minor": "1"}
+    draft = ann.c.post("/drafts", data=body).headers["location"]
+    assert re.search(r'name="minor" value="1" checked', ann.get(draft))
+    make_admin(ann)
+    data = ann.c.get(f"/wiki/{w}/download").content
+    ann.post("/restore", page="/new-wiki", name=f"{w}2", files={"download": ("w.zip", data, "application/zip")})
+    assert page_of(f"{w}2", "Bread").revision.minor
+
+
+def test_someone_is_editing(people):
+    from fediwiki import presence
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("both")
+    ann.write(w, "Bread", "one")
+    page = page_of(w, "Bread")
+
+    def warned(html):
+        return re.search(r"also-editing\" role=\"status\"( hidden)?><strong>(.*?)</strong>", html).groups()
+    assert warned(ann.get(f"/page/{page.id}/edit")) == (" hidden", "")
+    assert warned(bob.get(f"/page/{page.id}/edit")) == (None, ann.name)
+    at = f"/page/{page.id}/editing"
+    assert ann.post(at).json() == {"others": bob.name}
+    bob.post(at, leave="1")
+    assert ann.post(at).json() == {"others": ""}
+    bob.post(at)                                                    # only looking
+    assert ann.post(at).json() == {"others": ""}
+    bob.post(at, typed="1")
+    assert ann.post(at).json() == {"others": bob.name}
+    bob.edit(page.id, "two")
+    assert ann.post(at).json() == {"others": ""}
+    bob.post(at, typed="1")
+    old, presence.STAYS = presence.STAYS, -1
+    try:
+        assert ann.post(at).json() == {"others": ""}
+    finally:
+        presence.STAYS = old
+
+
+def test_adopting(people):
+    ann, bob, eve, admin = people("ann"), people("bob"), people("eve"), people("adm")
+    make_admin(admin)
+    w = ann.wiki("orphan")
+    at = f"/wiki/{w}/adopt"
+    assert "still comes here" in bob.get(at) and bob.post(at, note="Please").status_code == 400
+    assert "Would you like to run it" not in bob.get(f"/w/{w}")
+    long_ago = "2020-01-01 00:00:00.000000"
+    set_db("UPDATE users SET last_seen_at=? WHERE username=?", long_ago, ann.name)
+    assert "Would you like to run it" in bob.get(f"/w/{w}") and w in bob.get("/directory")
+    assert bob.post(at, note=" ").status_code == 400
+    assert bob.post(at, note="I bake <b>daily</b>").status_code == 303 and eve.post(at, note="Me too").status_code == 303
+    assert bob.post(at, note="Again").status_code == 400
+    html = admin.get("/admin")
+    assert "2 to adopt" in html and "I bake &lt;b&gt;daily" in html and "nobody in charge" in html
+
+    def offer(who):
+        with db() as s:
+            from fediwiki.models import Adoption, User
+            return s.scalar(select(Adoption.id).join(User, Adoption.user_id == User.id).where(User.username == who.name))
+    assert bob.post(f"/admin/adoptions/{offer(bob)}", action="accept").status_code == 403
+    admin.post(f"/admin/adoptions/{offer(eve)}", action="decline", reason="Too new")
+    assert "turned down your offer" in eve.get("/alerts") and "Too new" in eve.get(at)
+    assert "after a month" in eve.post(at, note="Please").text
+
+    # A moderator who comes back keeps it.
+    assert "offered to run" in ann.get("/alerts")
+    r = admin.post(f"/admin/adoptions/{offer(bob)}", action="accept")
+    assert r.status_code == 400 and "is back" in r.text and "a moderator is back" in admin.get("/admin")
+    set_db("UPDATE users SET last_seen_at=? WHERE username=?", long_ago, ann.name)
+    assert admin.post(f"/admin/adoptions/{offer(bob)}", action="accept").status_code == 303
+    assert "made you a moderator" in bob.get("/alerts") and "gave an abandoned subwiki" in bob.get(f"/wiki/{w}/log")
+    bob.get(f"/wiki/{w}/settings")
+    assert "Would you like to run it" not in eve.get(f"/w/{w}") and ann.name in bob.get(f"/wiki/{w}/settings")
+    # One whose only moderator deleted their account has nobody at once.
+    w2 = eve.wiki("orphan2")
+    eve.post("/settings/delete", page="/settings", password="correct horse")
+    from fediwiki import adoption, wikis
+    with db() as s:
+        wiki = wikis.find(s, w2)
+        assert adoption.is_abandoned(s, wiki) == (adoption.last_seen(s, wiki) is None)

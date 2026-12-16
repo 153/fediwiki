@@ -1,6 +1,6 @@
 # Fediwiki design
 
-Status: 2026-12-17. Stages 1, 2 and 3 are built (section 12). Section 14 lists where they differ from
+Status: 2026-12-17. Stages 1 to 4 are built (section 12). Section 14 lists where they differ from
 this document.
 
 Fediwiki is a wiki server that federates over ActivityPub, as [Fedibbs](https://fedibbs.net) is a
@@ -86,7 +86,11 @@ The first `/` after the subwiki separates it from the title, so titles can conta
   down, the last copy is shown with its date.
 - Typing `[[` suggests known pages. A pasted page address becomes a wiki link.
 - Pages are written in Markdown with wiki links, categories (a line such as `Category: History`) and redirects. There are no
-  MediaWiki-style templates; a simple built-in infobox comes in stage 4.
+  MediaWiki-style templates. Infoboxes and galleries are blocks with a name and one fact or picture on each line, so anyone can
+  read and change them, and software that doesn't know them shows the text.
+- A category can have a text of its own, on a page called `Category:History`. A category line in that text puts the category
+  inside another.
+- Formulas are written in LaTeX and sent to the browser as MathML. Code is coloured on the server. Neither needs a script.
 - Web addresses are `/w/baking/Bread` for local pages and `/w/baking@b.org/Bread` for copies.
 - Copies name the home page as canonical, so they don't compete with it in search engines. Forks are
   listed as pages of their own.
@@ -223,6 +227,9 @@ until a moderator approves or rejects them. This is in stage 1.
 - Each section has an address made from its heading: “Mastodon (2016)” is `#mastodon_2016`. A # beside the heading copies it.
 - The editor shows a live preview beside, above or below the text. People can turn it off and ask for a preview
   instead. Pages are still written as text, with a toolbar for everything the format can do.
+- When none of a subwiki's moderators has been on the server for 90 days, members can offer to run it, and a server admin
+  decides. The old moderators keep their role, and hear about each offer.
+- Pictures can be replaced by whoever added them and by people with a role. What they were before is kept.
 - Moderators can revert edits, and block or always hold a whole server.
 - Each subwiki has one content licence, CC BY-SA 4.0 by default, shown before editing and sent with
   every page.
@@ -305,7 +312,7 @@ Test following, and replies to talk pages, with real Mastodon and Lemmy servers.
 6. The message that says a subwiki has moved, added to PROTOCOL.md and understood by servers that receive it. Moving
    itself comes in stage 5, when more servers will know the message
 
-### Stage 4: tools for growing wikis
+### Stage 4: tools for growing wikis (built)
 
 1. Infoboxes
 2. Adopting abandoned subwikis
@@ -334,8 +341,8 @@ software, such as Mastodon, never will be.
 on the other, edits a page, has that edit held and approved, hits and resolves a conflict, and is
 reverted by a moderator, and when a subwiki downloaded from one server restores on the other with its history and credits.
 
-**Before stage 4,** we want one real community using Fediwiki weekly, and a second server run by someone
-else.
+**Before stage 5,** we want one real community using Fediwiki weekly, and a second server run by someone
+else. Moving between servers can't be tried out properly without them.
 
 ## 13. Open questions
 
@@ -362,6 +369,9 @@ else.
 | Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
 | Pictures | Added only on the subwiki's own server, once someone is past review |
+| Warning that someone else is editing (12) | Only about people on the same server. Edits from elsewhere are combined as usual |
+| Offering to run an abandoned subwiki (8) | Takes an account on the subwiki's own server |
+| A replaced picture | Other servers show it from its home, so they show the new one within about ten minutes. Forks keep the one they copied |
 | Digests for Mastodon-style followers (7) | They get a plain boost of each new page, and no edits |
 
 The database also keeps every text in full, not as differences. That's simple and safe, and pages are small,

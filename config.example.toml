@@ -9,6 +9,7 @@
 
 # subwiki_creation = "members"   # or "admins"
 # subwikis_per_day = 3           # per member
+# adoption_days = 90             # days without any of its moderators before people can offer to run a subwiki; 0: never
 # newcomer_edits = 3             # edits accepted in a subwiki before someone's no longer reviewed there
 # edits_per_10_minutes = 30      # per person, per subwiki
 # max_page_kb = 500

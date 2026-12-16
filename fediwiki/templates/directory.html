@@ -11,5 +11,8 @@
   {% if e.pages %}<span class="meta">{{ e.pages }} pages{% if e.updated_at %}, last changed {{ when(e.updated_at) }}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
 {% if count > entries|length %}<p>And {{ count - entries|length }} more. Search to find them.</p>{% endif %}
 {% else %}<p>{{ 'None match that.' if find else 'None yet. A subwiki is listed once it has two pages.' }}</p>{% endif %}
+{% if abandoned %}<h2>Looking for someone to run them</h2>
+<p>Nobody has looked after these for a long time.{% if not user %} You need an account here to offer.{% endif %}</p>
+<ul class="wikis">{% for w in abandoned %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }} <a href="/wiki/{{ w.handle }}/adopt">Offer to run it</a></li>{% endfor %}</ul>{% endif %}
 <p class="hint spaced">To open a subwiki that isn't listed, put its address, like <code>!baking@example.org</code>, in the search box at the top. Its server's other subwikis are then listed here too.</p>
 {% endblock %}

@@ -2,10 +2,8 @@
 {% block title %}Category: {{ category }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 <h1>Category: {{ category }}</h1>
-{% if not wiki.local %}<p class="notice">This shows the pages this server has copies of. {% if not follow %}Follow the subwiki to get all of them.{% endif %}</p>{% endif %}
-{% if letters %}<p>{{ 'One page is' if count == 1 else count ~ ' pages are' }} in this category.</p>
-<div class="letters">{% for letter, pages in letters %}<section><h2>{{ letter }}</h2>
-<ul>{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul></section>{% endfor %}</div>
-{% else %}<p>No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {{ category }}</code></p>{% endif %}
+{% include "category_list.html" %}
+<p><a class="button quiet small" href="/wiki/{{ wiki.handle }}/new?title=Category:{{ category|urlencode }}">Write about this category</a></p>
+<p class="hint spaced">A category can have a text of its own. To put it inside another category, add a line like <code>Category: Food</code> to that text.</p>
 <p><a href="/wiki/{{ wiki.handle }}/pages#categories">All categories</a></p>
 {% endblock %}

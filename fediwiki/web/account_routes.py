@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, alerts, captcha, imports, pages, ratelimit, wikis
+from .. import accounts, adoption, alerts, captcha, imports, pages, ratelimit, wikis
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
@@ -233,7 +233,9 @@ def admin_page(request: Request, q: str = "", admin: User = Depends(require_admi
     counts = dict(db.execute(select(Delivery.status, func.count()).group_by(Delivery.status)).all())
     problems = db.scalars(select(Delivery).where(Delivery.last_error.is_not(None), Delivery.status != "done")
                           .order_by(Delivery.id.desc()).limit(20))
-    return render(request, "admin.html", admin, q=q, imports=imports.waiting(db), people=accounts.search(db, q), local_wikis=here,
+    return render(request, "admin.html", admin, q=q, imports=imports.waiting(db),
+                  offers=[(o, adoption.last_seen(db, o.wiki), wikis.accepted_edits(db, o.wiki, o.user)) for o in adoption.waiting(db)],
+                  abandoned={w.id for w in adoption.abandoned(db)}, people=accounts.search(db, q), local_wikis=here,
                   page_counts=wikis.page_counts(db), counts=counts, problems=list(problems),
                   blocked=list(db.scalars(select(BlockedServer).order_by(BlockedServer.domain))))
 
@@ -263,6 +265,17 @@ def decide_import(request: Request, import_id: int, action: str = Form(""), reas
         raise ServiceError("That can't be done.")
     row = imports.refuse(db, admin, import_id, reason)
     flash(request, f"The import of !{row.name} is turned down, and its file is deleted.")
+    return go("/admin")
+
+
+@router.post("/admin/adoptions/{offer_id}", dependencies=FORM)
+def decide_adoption(request: Request, offer_id: int, action: str = Form(""), reason: str = Form(""),
+                    admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if action not in ("accept", "decline"):
+        raise ServiceError("That can't be done.")
+    row = adoption.decide(db, admin, offer_id, action == "accept", reason)
+    flash(request, f"{row.user.username} is a moderator of !{row.wiki.name} now." if action == "accept"
+          else f"Turned down. {row.user.username} gets an alert.")
     return go("/admin")
 
 

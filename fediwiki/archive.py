@@ -4,7 +4,7 @@ A download is a zip file:
   fediwiki.json       what the subwiki is, and lists of its pages and pictures
   pages/0001.json     each page with every revision, oldest first
   text/0001 Bread.md  the latest text of each page, for people without Fediwiki
-  files/…             the pictures
+  files/…             the pictures, and in files/old/ what they were before they were replaced
   logo.png            the logo, if it has one
 """
 
@@ -23,7 +23,7 @@ from .ap import iso, parse_time, text_of
 from .ap.remote import stub_user
 from .config import settings
 from .errors import ServiceError
-from .models import Alias, Comment, File, Logo, Page, Revision, User, Wiki, utcnow
+from .models import Alias, Comment, File, FileVersion, Logo, Page, Revision, User, Wiki, utcnow
 from .wikitext import HOME, TitleError, clean_line, clean_title, digest, parse_wiki_address, title_key
 
 FORMAT = "fediwiki-subwiki"
@@ -53,7 +53,7 @@ def _person(user: User) -> dict:
 def _revision(r: Revision) -> dict:
     return {"id": r.ap_id, "revisionNumber": r.number, "name": r.title, "source": None if r.hidden else r.source,
             "sourceDigest": r.digest, "hidden": r.hidden, "summary": "" if r.hidden else r.summary, "attributedTo": _person(r.author), "acceptedBy": r.accepted_by,
-            "edit": r.edit_ap_id, "merged": r.merged, "license": r.license, "restoredFrom": r.restored_from,
+            "edit": r.edit_ap_id, "merged": r.merged, "minor": r.minor, "license": r.license, "restoredFrom": r.restored_from,
             "published": iso(r.published_at)}
 
 
@@ -84,8 +84,13 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
         file_list = []
         for file in wikis.files(db, wiki):
             z.writestr(f"files/{file.name}", file.data, zipfile.ZIP_STORED)
+            old = []
+            for v in reversed(wikis.file_versions(db, file)):
+                path = f"files/old/{len(old) + 1} {file.name}"
+                z.writestr(path, v.data, zipfile.ZIP_STORED)
+                old.append({"path": path, "credit": v.credit, "uploader": v.uploader, "published": iso(v.created_at)})
             file_list.append({"name": file.name, "mediaType": file.media_type, "credit": file.credit,
-                              "uploader": file.uploader, "published": iso(file.created_at)})
+                              "uploader": file.uploader, "published": iso(file.created_at), "versions": old})
         if logo := db.get(Logo, wiki.id):
             z.writestr("logo.png", logo.data, zipfile.ZIP_STORED)
         put("fediwiki.json", {
@@ -144,8 +149,12 @@ class Download:
         for entry in self.files:
             if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
                 raise _bad("its list of pictures is damaged")
+            if not isinstance(entry.get("versions", []), list) or any(
+                    not isinstance(v, dict) or not isinstance(v.get("path"), str) for v in entry.get("versions", [])):
+                raise _bad(f"the list of older versions of {entry['name']} is damaged")
             try:
-                wikis.clean_image(self._read(f"files/{entry['name']}"))
+                for path in [f"files/{entry['name']}", *(v["path"] for v in entry.get("versions", []))]:
+                    wikis.clean_image(self._read(path))
             except ServiceError:
                 raise _bad(f"the picture {entry['name']} is damaged") from None
 
@@ -259,7 +268,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
             revision = Revision(page_id=page.id, number=r["revisionNumber"], previous_ap_id=previous,
                                 author_id=_author(db, r["attributedTo"]).id,
                                 accepted_by=clean_line(text_of(r.get("acceptedBy")), 500) or wiki.ap_id,
-                                edit_ap_id=clean_line(text_of(r.get("edit")), 500), merged=r.get("merged") is True,
+                                edit_ap_id=clean_line(text_of(r.get("edit")), 500), merged=r.get("merged") is True, minor=r.get("minor") is True,
                                 title=r["name"], source=r["source"], digest=r["sourceDigest"],
                                 summary=clean_line(text_of(r.get("summary")), 300),
                                 license=clean_line(text_of(r.get("license")), 300) or wiki.license,
@@ -288,10 +297,17 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
         image, media_type, ext = wikis.clean_image(d._read(f"files/{entry['name']}"))
         filename = wikis.file_name(entry["name"], ext)
         if wikis.find_file(db, wiki, filename) is None:
-            db.add(File(wiki_id=wiki.id, name=filename, media_type=media_type, data=image, size=len(image),
-                        credit=clean_line(text_of(entry.get("credit")), 300),
-                        uploader=clean_line(text_of(entry.get("uploader")), 200),
-                        created_at=parse_time(entry.get("published")) or utcnow()))
+            def about(row: dict) -> dict:
+                return {"credit": clean_line(text_of(row.get("credit")), 300),
+                        "uploader": clean_line(text_of(row.get("uploader")), 200),
+                        "created_at": min(parse_time(row.get("published")) or utcnow(), utcnow())}
+            file = File(wiki_id=wiki.id, name=filename, media_type=media_type, data=image, size=len(image), **about(entry))
+            db.add(file)
+            db.flush()
+            for v in entry.get("versions", []):
+                image, kind, _ = wikis.clean_image(d._read(v["path"]))
+                if kind == media_type:
+                    db.add(FileVersion(file_id=file.id, data=image, size=len(image), **about(v)))
             db.flush()
     wiki.deleted = False
     wikis.log(db, wiki, user, "restored this subwiki from a download", wiki.restored_from)

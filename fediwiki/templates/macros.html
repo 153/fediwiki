@@ -10,7 +10,8 @@
 {%- if r.restored_from and r.page.fork_of %} <span class="mark" title="This version is from before the fork. It's copied from the original.">from the original</span>
 {%- elif r.restored_from %} <span class="mark" title="This version came from a subwiki download. The name is as given there.">restored</span>
 {%- elif r.confirmed is false %} <span class="mark warn" title="The author's own server didn't confirm that they wrote this.">author not confirmed</span>{% endif %}
-{%- if r.merged %} <span class="mark" title="Combined with changes someone else made at the same time">merged</span>{% endif %}{% endmacro %}
+{%- if r.merged %} <span class="mark" title="Combined with changes someone else made at the same time">merged</span>{% endif %}
+{%- if r.minor %} <span class="mark" title="Its author says this is only a small change">minor</span>{% endif %}{% endmacro %}
 
 {% macro changes(revisions, show_wiki=true) %}
 <ul class="changes">
