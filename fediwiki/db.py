@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _add_imports(conn) -> None:
@@ -29,7 +29,46 @@ def _add_imports(conn) -> None:
         created_at DATETIME NOT NULL)""")
 
 
-MIGRATIONS: dict[int, Callable] = {2: _add_imports}
+def _add_talk_and_looks(conn) -> None:
+    for sql in (
+        "ALTER TABLE wikis ADD COLUMN comment_policy VARCHAR",
+        "ALTER TABLE wikis ADD COLUMN logo_url VARCHAR",
+        "ALTER TABLE wikis ADD COLUMN accent VARCHAR NOT NULL DEFAULT ''",
+        "ALTER TABLE wikis ADD COLUMN menu TEXT NOT NULL DEFAULT ''",
+        "UPDATE wikis SET comment_policy='wikis' WHERE local",
+        "UPDATE wikis SET fetched_at='2000-01-01 00:00:00.000000' WHERE NOT local",     # ask whether they have talk pages
+        "ALTER TABLE pages ADD COLUMN comments_url VARCHAR",
+        "ALTER TABLE pages ADD COLUMN talk_fetched_at DATETIME",
+        """CREATE TABLE comments (
+            id INTEGER NOT NULL PRIMARY KEY, ap_id VARCHAR NOT NULL UNIQUE, activity_id VARCHAR,
+            page_id INTEGER NOT NULL REFERENCES pages (id), topic_id INTEGER REFERENCES comments (id),
+            author_id INTEGER REFERENCES users (id), title VARCHAR NOT NULL, source TEXT NOT NULL,
+            license VARCHAR NOT NULL, outside BOOLEAN NOT NULL, status VARCHAR NOT NULL, reason VARCHAR,
+            note VARCHAR NOT NULL, confirmed BOOLEAN, confirm_tries INTEGER NOT NULL, confirm_at DATETIME,
+            sent_at DATETIME, sends INTEGER NOT NULL, published_at DATETIME NOT NULL, updated_at DATETIME NOT NULL)""",
+        "CREATE INDEX ix_comments_page ON comments (page_id, status)",
+        "CREATE INDEX ix_comments_activity_id ON comments (activity_id)",
+        "CREATE INDEX ix_comments_topic_id ON comments (topic_id)",
+        "CREATE INDEX ix_comments_author_id ON comments (author_id)",
+        """CREATE TABLE watches (
+            user_id INTEGER NOT NULL REFERENCES users (id), page_id INTEGER NOT NULL REFERENCES pages (id),
+            created_at DATETIME NOT NULL, PRIMARY KEY (user_id, page_id))""",
+        "CREATE INDEX ix_watches_page_id ON watches (page_id)",
+        """CREATE TABLE alerts (
+            id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id), kind VARCHAR NOT NULL,
+            page_id INTEGER NOT NULL REFERENCES pages (id), actor_id INTEGER NOT NULL REFERENCES users (id),
+            comment_id INTEGER REFERENCES comments (id), old INTEGER, new INTEGER, seen BOOLEAN NOT NULL,
+            created_at DATETIME NOT NULL)""",
+        "CREATE INDEX ix_alerts_user ON alerts (user_id, seen)",
+        """CREATE TABLE password_resets (
+            user_id INTEGER NOT NULL PRIMARY KEY REFERENCES users (id), token VARCHAR NOT NULL UNIQUE,
+            created_at DATETIME NOT NULL)""",
+        "CREATE TABLE logos (wiki_id INTEGER NOT NULL PRIMARY KEY REFERENCES wikis (id), data BLOB NOT NULL)",
+    ):
+        conn.exec_driver_sql(sql)
+
+
+MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks}
 
 
 class Base(DeclarativeBase):

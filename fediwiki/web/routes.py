@@ -12,20 +12,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import accounts, archive, editing, imports, pages, ratelimit, search, urls, wikis
+from .. import accounts, alerts, archive, comments, editing, imports, pages, ratelimit, search, urls, wikis
 from ..ap import remote, wants_activitypub
-from ..ap.routes import ap, edit_response, page_response, revision_response, tombstone
+from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
 from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
 from ..merge import diff_rows
-from ..models import Edit, LogEntry, Page, Revision, User, Wiki, utcnow
+from ..models import Comment, Edit, LogEntry, Logo, Page, Revision, User, Wiki, utcnow
 from ..wikitext import (HOME, Section, TitleError, clean_title, find_section, footnote_names, normalize_text, title_key,
                         with_definitions)
 from ..wikitext import render as render_text
 from .account_routes import FORM, go
 from .deps import address, current_user, flash, render, require_user, safe_path
+from .feeds import atom
 
 router = APIRouter()
 
@@ -61,9 +62,14 @@ def find_wiki(request: Request, db: Session, handle: str, user: User | None) -> 
     return wiki
 
 
-def wiki_context(db: Session, wiki: Wiki, user: User | None) -> dict:
-    return {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "follow": wikis.follow_of(db, wiki, user),
-            "indexable": wiki.local and wikis.established(db, wiki)}
+def wiki_context(db: Session, wiki: Wiki, user: User | None, page: Page | None = None) -> dict:
+    """What the frame around a subwiki's pages needs, and with a `page`, its tabs."""
+    ctx = {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "follow": wikis.follow_of(db, wiki, user),
+           "indexable": wiki.local and wikis.established(db, wiki),
+           "menu_html": pages.rendered(db, wiki, wiki.menu).html if wiki.menu else ""}
+    if page is not None:
+        ctx.update(watching=alerts.watching(db, user, page), talk_count=comments.count(db, page))
+    return ctx
 
 
 def _page(db: Session, page_id: int) -> Page:
@@ -117,7 +123,7 @@ def server_log(request: Request, user: User | None = Depends(current_user), db: 
 @router.get("/robots.txt")
 def robots():
     return PlainTextResponse("User-agent: *\nDisallow: /page/\nDisallow: /rev/\nDisallow: /edits\nDisallow: /search\n"
-                             "Disallow: /wiki/\nDisallow: /login\nDisallow: /register\n")
+                             "Disallow: /wiki/\nDisallow: /login\nDisallow: /register\nDisallow: /reset/\n")
 
 
 @router.get("/search")
@@ -234,6 +240,7 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
     if page is None:
         return render(request, "missing.html", user, status=502 if unreachable else 404, title=title,
                       unreachable=unreachable, close=pages.suggest(db, wiki, title[:20]), **ctx)
+    ctx = wiki_context(db, wiki, user, page)
     may_edit = ctx["moderator"] or not page.protected
     out = pages.rendered(db, wiki, page.revision.source, section_links=True,
                          edit=f"/page/{page.id}/edit" if may_edit else "")
@@ -272,7 +279,23 @@ def category(request: Request, handle: str, name: str, user: User | None = Depen
 def recent(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     return render(request, "recent.html", user, revisions=pages.recent(db, [wiki.id], limit=100),
+                  comments=comments.recent(db, wiki),
                   **wiki_context(db, wiki, user))
+
+
+@router.get("/wiki/{handle}/feed")
+def wiki_feed(request: Request, handle: str, db: Session = Depends(get_db)):
+    """A copy's feed has what this server has been told. It never asks another server."""
+    wiki = wikis.find(db, handle)
+    if wiki is None or wiki.deleted or remote.is_blocked(db, wiki.domain):
+        raise HTTPException(404, "There's no such subwiki here.")
+    return atom(request, f"Changes in {wiki.title}", wiki.path, pages.recent(db, [wiki.id], limit=50))
+
+
+@router.get("/page/{page_id}/feed")
+def page_feed(request: Request, page_id: int, db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    return atom(request, f"Changes to {page.title}, in {page.wiki.title}", page.path, pages.history(db, page)[:50])
 
 
 @router.get("/wiki/{handle}/log")
@@ -347,11 +370,31 @@ def wiki_settings(request: Request, handle: str, user: User = Depends(require_us
 
 @router.post("/wiki/{handle}/settings", dependencies=FORM)
 def save_wiki_settings(request: Request, handle: str, title: str = Form(""), description: str = Form(""),
-                       policy: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
+                       policy: str = Form(""), talk: str = Form("wikis"), user: User = Depends(require_user),
+                       db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    wikis.update(db, user, wiki, title, description, policy)
+    wikis.update(db, user, wiki, title, description, policy, talk)
     flash(request, "Saved.")
     return go(f"/wiki/{wiki.handle}/settings")
+
+
+@router.post("/wiki/{handle}/look", dependencies=FORM)
+def save_look(request: Request, handle: str, accent: str = Form(""), menu: str = Form(""), no_logo: str = Form(""),
+              logo: UploadFile | None = File(None), user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    data = b"" if logo is None else logo.file.read(settings.upload_max_mb * 1_000_000 + 1)
+    wikis.set_look(db, user, wiki, accent, menu, data, bool(no_logo))
+    flash(request, "Saved.")
+    return go(f"/wiki/{wiki.handle}/settings#look")
+
+
+@router.get("/logo/{name}.png")
+def logo(name: str, db: Session = Depends(get_db)):
+    wiki = wikis.find(db, name)
+    picture = db.get(Logo, wiki.id) if wiki and wiki.local and not wiki.deleted else None
+    if picture is None:
+        raise HTTPException(404, "There's no such picture.")
+    return Response(picture.data, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.post("/wiki/{handle}/role", dependencies=FORM)
@@ -395,7 +438,7 @@ def page_by_id(request: Request, page_id: int, db: Session = Depends(get_db)):
 @router.get("/page/{page_id}/history")
 def history(request: Request, page_id: int, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
-    ctx = wiki_context(db, page.wiki, user)
+    ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
         raise HTTPException(410, "This page has been deleted.")
     incomplete = False
@@ -415,7 +458,7 @@ def what_links_here(request: Request, page_id: int, user: User | None = Depends(
                     db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
     return render(request, "links.html", user, page=page, pages=pages.links_here(db, page),
-                  **wiki_context(db, page.wiki, user))
+                  **wiki_context(db, page.wiki, user, page))
 
 
 def _source(db: Session, revision: Revision) -> str:
@@ -436,7 +479,7 @@ def revision_page(request: Request, revision_id: int, user: User | None = Depend
     if revision is None:
         raise HTTPException(404, "There's no such version.")
     page = _page(db, revision.page_id)
-    ctx = wiki_context(db, page.wiki, user)
+    ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
         raise HTTPException(410, "This page has been deleted.")
     source = _source(db, revision)
@@ -449,7 +492,7 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
          db: Session = Depends(get_db)):
     """What changed between two versions, by number. Without `old`, from the one before."""
     page = _page(db, page_id)
-    ctx = wiki_context(db, page.wiki, user)
+    ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
         raise HTTPException(410, "This page has been deleted.")
     old = new - 1 if old is None else old
@@ -483,7 +526,8 @@ def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
                   section=section, notes=footnote_names(section.rest) if section else [],
-                  keep_title=page is not None and page.title_key == title_key(HOME), **wiki_context(db, wiki, user))
+                  keep_title=page is not None and page.title_key == title_key(HOME),
+                  **wiki_context(db, wiki, user, page))
 
 
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
@@ -685,6 +729,7 @@ def review(request: Request, user: User = Depends(require_user), db: Session = D
     mine = wikis.moderated_by(db, user)
     edits = wikis.held_edits(db, mine)
     return render(request, "review.html", user, edits=edits, moderates=bool(mine),
+                  comments=[(c, pages.rendered(db, c.page.wiki, c.source).html) for c in comments.held(db, mine)],
                   known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits})
 
 
@@ -706,6 +751,105 @@ def reject(request: Request, edit_id: int, note: str = Form(""), user: User = De
     edit = _edit(db, edit_id, user)
     editing.reject(db, user, edit, note)
     flash(request, f"Turned down. {edit.author.handle} has been told.")
+    return go("/review")
+
+
+# ---- talk pages --------------------------------------------------------------------------------------------------------------------------
+
+
+def _talk(request: Request, db: Session, page: Page, user: User | None, status: int = 200, error: str = "",
+          draft: str = "", title: str = "", topic: int = 0):
+    wiki, unreachable = page.wiki, False
+    if wiki.comment_policy and not error and remote.talk_is_stale(db, page):
+        page_id = page.id
+        try:
+            if not remote.reachable(wiki.domain):
+                raise remote.FetchError("it was down a moment ago")
+            remote.refresh_talk(db, page)
+        except remote.FetchError:
+            db.rollback()
+            unreachable = True
+        page = _live_page(db, page_id)
+    found = comments.topics(db, page, user)
+    html = {c.id: pages.rendered(db, wiki, c.source).html for t in found for c in (t.start, *t.replies) if c.status != "removed"}
+    return render(request, "talk.html", user, status=status, page=page, topics=found, html=html, error=error, draft=draft,
+                  title=title, answering=topic, unreachable=unreachable,
+                  review=user is not None and wiki.local and comments.needs_review(db, wiki, user),
+                  **wiki_context(db, wiki, user, page))
+
+
+@router.get("/page/{page_id}/talk")
+def talk(request: Request, page_id: int, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    return _talk(request, db, _live_page(db, page_id), user)
+
+
+@router.post("/page/{page_id}/talk", dependencies=FORM)
+def add_comment(request: Request, page_id: int, source: str = Form(""), title: str = Form(""), topic: int = Form(0),
+                user: User = Depends(require_user), db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    about = db.get(Comment, topic) if topic else None
+    try:
+        if topic and about is None:
+            raise ServiceError("The topic you're replying to has been removed.")
+        comment = comments.post(db, user, page, source, title, about)
+    except ServiceError as e:
+        db.rollback()
+        return _talk(request, db, _live_page(db, page_id), user, e.status, e.message, source, title, topic)
+    if comment.status == "held":
+        flash(request, "Sent. A moderator looks at people's first few comments here before others can see them.")
+    return go(comment.path)
+
+
+def _comment(db: Session, comment_id: int) -> Comment:
+    comment = db.get(Comment, comment_id)
+    if comment is None or comment.author is None:
+        raise HTTPException(404, "There's no such comment.")
+    return comment
+
+
+@router.get("/comment/{token}")
+def comment_by_token(request: Request, token: str, db: Session = Depends(get_db)):
+    comment = db.scalar(select(Comment).where(Comment.ap_id == f"{urls.base()}/comment/{token}"))
+    if wants_activitypub(request.headers.get("accept")):
+        return comment_response(db, comment)
+    if comment is None or comment.status != "shown":
+        raise HTTPException(404, "There's no such comment.")
+    return go(comment.path)
+
+
+@router.get("/comments/{comment_id}/status")
+def comment_status(comment_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    comment = _comment(db, comment_id)
+    if comment.author_id != user.id:
+        raise HTTPException(404, "There's no such comment.")
+    return JSONResponse({"status": comment.status})
+
+
+@router.post("/comments/{comment_id}/remove", dependencies=FORM)
+def remove_comment(request: Request, comment_id: int, note: str = Form(""), user: User = Depends(require_user),
+                   db: Session = Depends(get_db)):
+    comment = _comment(db, comment_id)
+    comments.remove(db, user, comment, note)
+    flash(request, "The comment is removed.")
+    return go(f"/page/{comment.page_id}/talk")
+
+
+@router.post("/comments/{comment_id}/approve", dependencies=FORM)
+def approve_comment(request: Request, comment_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    comment = _comment(db, comment_id)
+    comments.approve(db, user, comment)
+    if comment.status == "shown":
+        flash(request, "Approved. Everyone can see the comment now.")
+    else:
+        flash(request, f"It couldn't be shown. {comments.REASONS.get(comment.reason or '', '')}", "error")
+    return go("/review")
+
+
+@router.post("/comments/{comment_id}/reject", dependencies=FORM)
+def reject_comment(request: Request, comment_id: int, note: str = Form(""), user: User = Depends(require_user),
+                   db: Session = Depends(get_db)):
+    comments.reject(db, user, _comment(db, comment_id), note)
+    flash(request, "Turned down.")
     return go("/review")
 
 

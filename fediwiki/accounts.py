@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import secrets
+from datetime import timedelta
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from . import urls
 from .config import settings
 from .errors import ServiceError
-from .models import Follow, KeyValue, Role, User, Wiki
+from .models import Follow, KeyValue, PasswordReset, Role, User, Wiki, utcnow
 from .security import generate_keypair, hash_password, valid_name, verify_password
-from .wikitext import clean_line
+from .wikitext import clean_line, digest
 
 WIKIBOT = "wikibot"       # pages are credited to this account, for software that needs a person's name on them
 RESERVED = {"actor", "admin", "administrator", "inbox", "root", "support", "system", WIKIBOT}
@@ -100,6 +103,38 @@ def set_password(db: Session, user: User, new: str) -> None:
     db.commit()
 
 
+RESET_DAYS = 2
+
+
+def make_reset_link(db: Session, admin: User, who: User) -> str:
+    """An address where this person can choose a new password, once. It replaces any made before."""
+    from . import wikis
+    if not admin.is_admin:
+        raise ServiceError("Only admins can do that.", 403)
+    if who.suspended:
+        raise ServiceError("This account is suspended. Lift the suspension first.")
+    token = secrets.token_urlsafe(32)
+    db.merge(PasswordReset(user_id=who.id, token=digest(token), created_at=utcnow()))
+    wikis.log(db, None, admin, "made a password reset link", who.handle)
+    db.commit()
+    return f"{settings.base_url}/reset/{token}"
+
+
+def who_resets(db: Session, token: str) -> User:
+    row = db.scalar(select(PasswordReset).where(PasswordReset.token == digest(token)))
+    if row is None or row.created_at < utcnow() - timedelta(days=RESET_DAYS) or row.user.deleted or row.user.suspended:
+        raise ServiceError("This link has been used already, or is too old. Ask an admin for a new one.", 404)
+    return row.user
+
+
+def reset_password(db: Session, token: str, new: str) -> User:
+    user = who_resets(db, token)
+    _check_password(new)
+    db.delete(db.get(PasswordReset, user.id))
+    set_password(db, user, new)
+    return user
+
+
 def update_profile(db: Session, user: User, display_name: str, bio: str) -> None:
     user.display_name = clean_line(display_name, 80) or None
     user.bio = clean_line(bio, 500)
@@ -128,6 +163,10 @@ def delete_account(db: Session, user: User, password: str) -> None:
 
 def forget(db: Session, user: User) -> None:
     """Remove what we know about someone who deleted their account."""
+    from . import alerts
+    alerts.forget(db, user)
+    if (reset := db.get(PasswordReset, user.id)) is not None:
+        db.delete(reset)
     user.deleted, user.display_name, user.bio = True, None, ""
     for row in db.scalars(select(Follow).where(Follow.user_id == user.id)):
         db.delete(row)

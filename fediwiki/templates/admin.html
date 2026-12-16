@@ -13,8 +13,9 @@
 <div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td>
   <td>{% if u.id != user.id %}<form class="inline" method="post" action="/admin/user">{{ token(csrf) }}<input type="hidden" name="username" value="{{ u.username }}">
     <button class="quiet small" name="action" value="{{ 'unsuspend' if u.suspended else 'suspend' }}">{{ 'Lift suspension' if u.suspended else 'Suspend' }}</button>
-    <button class="quiet small" name="action" value="{{ 'unadmin' if u.is_admin else 'admin' }}">{{ 'Remove as admin' if u.is_admin else 'Make admin' }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
-<p class="hint">For a lost password, run <code>python -m fediwiki reset-password NAME</code> on the server.</p>
+    <button class="quiet small" name="action" value="{{ 'unadmin' if u.is_admin else 'admin' }}">{{ 'Remove as admin' if u.is_admin else 'Make admin' }}</button>
+    {% if not u.suspended %}<button class="quiet small" formaction="/admin/reset">Password reset link</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server.</p>
 <h2>Subwikis</h2>
 <div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}</td><td>{{ page_counts.get(w.id, 0) }} pages</td><td>started {{ when(w.created_at) }}</td>
   <td><form method="post" action="/admin/wiki">{{ token(csrf) }}<input type="hidden" name="name" value="{{ w.name }}"><button class="{{ 'quiet' if w.deleted else 'danger' }} small" name="action" value="{{ 'restore' if w.deleted else 'delete' }}">{{ 'Bring back' if w.deleted else 'Delete' }}</button></form></td></tr>{% endfor %}</tbody></table></div>

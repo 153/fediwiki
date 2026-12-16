@@ -15,9 +15,10 @@ from sqlalchemy import delete, select
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
-from ..models import Delivery, Edit, Revision, SeenActivity, User, Wiki, utcnow
-from . import CONTENT_TYPE, outbound
-from .remote import FetchError, client, confirm_author, find_actor, heard_from, is_blocked
+from ..models import (Alert, Comment, Delivery, Edit, Follow, Page, PasswordReset, Revision, SeenActivity, User, Watch, Wiki,
+                      utcnow)
+from . import CONTENT_TYPE, outbound, remote
+from .remote import FetchError, client, confirm_author, confirm_comment, find_actor, heard_from, is_blocked
 from .signatures import sign_request
 
 log = logging.getLogger("fediwiki.worker")
@@ -26,6 +27,7 @@ GIVE_UP_AFTER = timedelta(days=7)
 MAX_RETRY_WAIT = 12 * 3600
 CONFIRM_TRIES = 7
 KEEP_REFUSED = timedelta(days=60)
+WATCHED_REFRESH = timedelta(minutes=30)
 
 
 def _send(delivery_id: int) -> None:
@@ -69,12 +71,16 @@ def _send(delivery_id: int) -> None:
 
 
 def _undeliverable(db, d: Delivery) -> None:
-    """An edit that couldn't be delivered: its author should know."""
+    """An edit or comment that couldn't be delivered: its author should know."""
     activity = json.loads(d.payload)
     if activity.get("type") == "Offer":
         edit = db.scalar(select(Edit).where(Edit.offer_id == activity["id"], Edit.status == "sending"))
         if edit is not None:
             edit.status, edit.note = "unanswered", f"The subwiki's server didn't take the edit ({d.last_error})."
+    elif activity.get("type") == "Create":
+        comment = db.scalar(select(Comment).where(Comment.activity_id == activity["id"], Comment.status == "sending"))
+        if comment is not None:
+            comment.status, comment.note = "unanswered", f"The subwiki's server didn't take the comment ({d.last_error})."
 
 
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="fediwiki-deliver")
@@ -113,26 +119,56 @@ def resend_unanswered() -> None:
                                                              Delivery.payload.contains(edit.offer_id)).limit(1))
                 if queued is None:                    # if it's still being delivered, leave it
                     outbound.send_offer(db, edit)
+        for comment in db.scalars(select(Comment).where(Comment.status == "sending", Comment.sent_at.is_not(None))):
+            waited = (utcnow() - comment.sent_at).total_seconds()
+            if utcnow() - comment.published_at > GIVE_UP_AFTER:
+                comment.status, comment.note = "unanswered", "The subwiki's server hasn't answered for a week."
+            elif waited > min(settings.resend_after * 2 ** (comment.sends - 1), 24 * 3600):
+                if db.scalar(select(Delivery.id).where(Delivery.status == "pending",
+                                                       Delivery.inbox == comment.page.wiki.inbox,
+                                                       Delivery.payload.contains(comment.ap_id)).limit(1)) is None:
+                    outbound.send_comment(db, comment)
         db.commit()
 
 
 def confirm_authors(limit: int = 20) -> None:
     with SessionLocal() as db:
-        now = utcnow()
-        ids = db.scalars(select(Revision.id).where(
-            Revision.confirmed.is_(None), (Revision.confirm_at.is_(None)) | (Revision.confirm_at <= now))
-            .order_by(Revision.id.desc()).limit(limit)).all()
+        for kind, ask in ((Revision, confirm_author), (Comment, confirm_comment)):
+            where = [kind.confirmed.is_(None), (kind.confirm_at.is_(None)) | (kind.confirm_at <= utcnow())]
+            if kind is Comment:
+                where.append(Comment.status == "shown")
+            for i in db.scalars(select(kind.id).where(*where).order_by(kind.id.desc()).limit(limit)).all():
+                row = db.get(kind, i)
+                try:
+                    row.confirmed = ask(db, row)
+                except FetchError:
+                    # Their server may be down, or may not have heard yet that it was accepted.
+                    row.confirm_tries += 1
+                    row.confirm_at = utcnow() + timedelta(seconds=5 * 6 ** row.confirm_tries)
+                    if row.confirm_tries >= CONFIRM_TRIES:
+                        row.confirmed = False
+                db.commit()
+
+
+def refresh_watched(limit: int = 20) -> None:
+    """Pages people here watch in subwikis nobody here follows: their servers won't tell us about changes."""
+    with SessionLocal() as db:
+        followed = select(Follow.wiki_id).join(User, Follow.user_id == User.id).where(User.local, Follow.accepted)
+        ids = db.scalars(select(Page.id).join(Wiki, Page.wiki_id == Wiki.id).where(
+            Page.id.in_(select(Watch.page_id)), Wiki.local.is_(False), Wiki.deleted.is_(False), Page.deleted.is_(False),
+            Wiki.id.not_in(followed), (Page.fetched_at.is_(None)) | (Page.fetched_at < utcnow() - WATCHED_REFRESH))
+            .order_by(Page.fetched_at).limit(limit)).all()
         for i in ids:
-            revision = db.get(Revision, i)
+            page = db.get(Page, i)
             try:
-                revision.confirmed = confirm_author(db, revision)
-            except FetchError:
-                # Their server may be down, or may not have heard yet that the edit was accepted.
-                revision.confirm_tries += 1
-                revision.confirm_at = utcnow() + timedelta(seconds=5 * 6 ** revision.confirm_tries)
-                if revision.confirm_tries >= CONFIRM_TRIES:
-                    revision.confirmed = False
-            db.commit()
+                remote.refresh(db, page)
+                if page.wiki.comment_policy and not page.deleted:
+                    remote.refresh_talk(db, page)
+            except FetchError as e:
+                db.rollback()
+                log.info("couldn't look for changes to a watched page: %s", e)
+                db.get(Page, i).fetched_at = utcnow()              # leave it until next time
+                db.commit()
 
 
 def tidy() -> None:
@@ -144,6 +180,10 @@ def tidy() -> None:
         here = select(Wiki.id).where(Wiki.local)
         db.execute(delete(Edit).where(Edit.author_id.in_(away), Edit.wiki_id.in_(here), Edit.updated_at < now - KEEP_REFUSED,
                                       Edit.status.in_(("refused", "withdrawn"))))
+        db.execute(delete(Comment).where(Comment.author_id.in_(away), Comment.updated_at < now - KEEP_REFUSED,
+                                         Comment.status == "refused"))
+        db.execute(delete(Alert).where(Alert.seen, Alert.created_at < now - KEEP_REFUSED))
+        db.execute(delete(PasswordReset).where(PasswordReset.created_at < now - timedelta(days=2)))
         db.commit()
 
 
@@ -181,12 +221,15 @@ class Worker:
             self._wake.wait(1.0)
 
     def _jobs(self) -> None:
-        tidied = 0.0
+        tidied, looked = 0.0, time.monotonic()
         while not self._stop.wait(2.0):
             jobs = [resend_unanswered, confirm_authors]
             if time.monotonic() - tidied > 6 * 3600 or not tidied:
                 jobs.append(tidy)
                 tidied = time.monotonic()
+            if time.monotonic() - looked > 300:
+                jobs.append(refresh_watched)
+                looked = time.monotonic()
             for job in jobs:
                 try:
                     job()

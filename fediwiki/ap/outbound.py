@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import urls
 from ..accounts import wikibot
-from ..models import Delivery, Edit, Follow, Page, User, Wiki, utcnow
+from ..models import Comment, Delivery, Edit, Follow, Page, User, Wiki, utcnow
 from . import PUBLIC, iso, serialize
 
 
@@ -49,6 +49,25 @@ def send_withdrawal(db: Session, edit: Edit) -> None:
     undo = _activity("Undo", edit.author.ap_id, [edit.wiki.ap_id],
                      {"id": edit.offer_id, "type": "Offer", "actor": edit.author.ap_id, "object": edit.ap_id})
     enqueue(db, undo, edit.author, [edit.wiki.inbox])
+
+
+def _create_comment(db: Session, comment: Comment) -> dict:
+    wiki = comment.page.wiki
+    return {"id": comment.activity_id or f"{comment.ap_id}#create", "type": "Create", "actor": comment.author.ap_id,
+            "to": [wiki.ap_id, PUBLIC], "cc": [wiki.followers_url], "audience": wiki.ap_id,
+            "published": iso(comment.published_at), "object": serialize.note_object(db, comment)}
+
+
+def send_comment(db: Session, comment: Comment) -> None:
+    """As with an offer, sending it again can't make a second one."""
+    comment.sent_at, comment.sends = utcnow(), (comment.sends or 0) + 1
+    enqueue(db, _create_comment(db, comment), comment.author, [comment.page.wiki.inbox])
+
+
+def send_comment_removal(db: Session, comment: Comment) -> None:
+    wiki = comment.page.wiki
+    enqueue(db, _activity("Delete", comment.author.ap_id, [wiki.ap_id, PUBLIC], comment.ap_id, audience=wiki.ap_id),
+            comment.author, [wiki.inbox])
 
 
 def _follow(user: User, wiki: Wiki, activity_id: str) -> dict:
@@ -96,15 +115,29 @@ def repeat_answer(db: Session, edit: Edit) -> None:
         enqueue(db, json.loads(edit.answer), edit.wiki, [edit.author.inbox])
 
 
+def answer_comment(db: Session, comment: Comment) -> None:
+    """Show, hold or refuse a comment from another server. Also used to say it again."""
+    from ..comments import REASONS
+    kind = {"shown": "Accept", "held": "TentativeAccept", "refused": "Reject"}.get(comment.status)
+    if kind is None or not comment.activity_id:
+        return
+    more = {"summary": comment.note or REASONS.get(comment.reason or "", "")} if kind != "Accept" else {}
+    if kind == "Reject":
+        more["reason"] = comment.reason
+    wiki = comment.page.wiki
+    enqueue(db, _activity(kind, wiki.ap_id, [comment.author.ap_id], comment.activity_id, **more), wiki,
+            [comment.author.inbox])
+
+
 def accept_follow(db: Session, wiki: Wiki, user: User, follow: dict) -> None:
     enqueue(db, _activity("Accept", wiki.ap_id, [user.ap_id], follow), wiki, [user.inbox])
 
 
-def _announce(db: Session, wiki: Wiki, obj) -> None:
+def _announce(db: Session, wiki: Wiki, obj, also: Iterable[str | None] = ()) -> None:
     inboxes = db.execute(select(User.shared_inbox, User.inbox).join(Follow, Follow.user_id == User.id)
                          .where(Follow.wiki_id == wiki.id, Follow.accepted, User.local.is_(False)))
     enqueue(db, _activity("Announce", wiki.ap_id, [PUBLIC], obj, cc=[wiki.followers_url], published=iso(utcnow())),
-            wiki, [shared or own for shared, own in inboxes])
+            wiki, [*(shared or own for shared, own in inboxes), *also])
 
 
 def page_activity(db: Session, page: Page, kind: str) -> dict:
@@ -125,6 +158,20 @@ def announce_page(db: Session, page: Page, created: bool = False) -> None:
 def announce_page_deletion(db: Session, page: Page) -> None:
     wiki = page.wiki
     _announce(db, wiki, _activity("Delete", wikibot(db).ap_id, [wiki.ap_id, PUBLIC], page.ap_id, audience=wiki.ap_id))
+
+
+def announce_comment(db: Session, comment: Comment) -> None:
+    if has_remote_followers(db, comment.page.wiki):
+        _announce(db, comment.page.wiki, _create_comment(db, comment))
+
+
+def announce_comment_removal(db: Session, comment: Comment) -> None:
+    """Also told to its author's server, which may not follow the subwiki."""
+    wiki = comment.page.wiki
+    removal = _activity("Delete", wiki.ap_id, [wiki.ap_id, PUBLIC], comment.ap_id, audience=wiki.ap_id)
+    author = comment.author
+    also = [author.shared_inbox or author.inbox] if author and not author.local and not comment.outside else []
+    _announce(db, wiki, removal, also)
 
 
 def announce_wiki(db: Session, wiki: Wiki) -> None:

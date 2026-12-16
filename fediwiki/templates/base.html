@@ -1,5 +1,5 @@
 {% from "macros.html" import token %}{% from "icons.html" import icon %}<!DOCTYPE html>
-<html lang="en" data-theme="{{ theme }}" data-mode="{{ mode }}">
+<html lang="en" data-theme="{{ theme }}" data-mode="{{ mode }}"{% block look %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,12 +20,14 @@
     </form>
     <nav aria-label="Your account">
       {% if user %}
+        {% if news %}<a class="waiting" href="/alerts">{{ news }} new</a>{% endif %}
         {% if waiting %}<a class="waiting" href="/review">{{ waiting }} to review</a>{% endif %}
         {% if to_import %}<a class="waiting" href="/admin#imports">{{ to_import }} to import</a>{% endif %}
         <details class="menu">
           <summary>{{ user.username }}</summary>
           <div>
             <a href="/u/{{ user.username }}">Your page</a>
+            <a href="/alerts">Alerts</a>
             <a href="/edits">Your edits</a>
             <a href="/review">Review</a>
             <a href="/new-wiki">Start a subwiki</a>
@@ -42,7 +44,7 @@
         <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>
         <button class="to-light" name="mode" value="light" title="Light mode" aria-label="Switch to light mode">{{ icon("sun") }}</button></form>
     </nav>
-    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
+    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import or news %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
   </div>
 </header>
 <div class="frame{% block frame %}{% endblock %}">

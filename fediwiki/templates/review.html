@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import when, person %}
+{% from "macros.html" import token, when, person %}
 {% block title %}Review · {{ settings.name }}{% endblock %}
 {% block content %}
-<h1>Edits to review</h1>
-{% if not moderates %}<p>You don't moderate any subwikis. Edits to review would show here if you did.</p>
-{% elif not edits %}<p>Nothing is waiting.</p>{% endif %}
+<h1>To review</h1>
+{% if not moderates %}<p>You don't moderate any subwikis. Edits and comments to review would show here if you did.</p>
+{% elif not edits and not comments %}<p>Nothing is waiting.</p>{% endif %}
 <ul class="changes">
 {% for e in edits %}
   <li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% if not e.page_ap_id %} <span class="mark new">new page</span>{% endif %}</div>
@@ -12,4 +12,12 @@
       {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}</div></li>
 {% endfor %}
 </ul>
+{% if comments %}<h2>Comments</h2>
+{% for c, html in comments %}<div class="card">
+  <p class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}, about <a href="/page/{{ c.page_id }}/talk">{{ c.page.title }}</a> <a class="in" href="{{ c.page.wiki.path }}">!{{ c.page.wiki.name }}</a>{% if c.outside %} <span class="mark">from the Fediverse</span>{% endif %}</p>
+  {% if c.title or c.topic %}<p><strong>{{ c.title or 'Re: ' ~ (c.topic.title or 'a comment') }}</strong></p>{% endif %}
+  <div class="text">{{ html|safe }}</div>
+  <div class="decide"><form method="post" action="/comments/{{ c.id }}/approve">{{ token(csrf) }}<button>Approve</button></form>
+  <form method="post" action="/comments/{{ c.id }}/reject" class="row">{{ token(csrf) }}<input name="note" maxlength="500" placeholder="Why not? (they'll see this)" aria-label="Why the comment is turned down"><button class="quiet">Turn down</button></form></div>
+</div>{% endfor %}{% endif %}
 {% endblock %}

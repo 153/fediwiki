@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Password reset link · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>A reset link for {{ who.username }}</h1>
+<p>Send this to them in a way only they can read. Whoever opens it can choose a new password for the account, so first make sure it's really them asking.</p>
+<label>Link <input readonly value="{{ link }}" class="source"></label>
+<p>It works once, for {{ days }} days, and it isn't shown again. Making another one cancels it.</p>
+<p><a href="/admin">Back to Admin</a></p>
+{% endblock %}

@@ -12,7 +12,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from .. import __version__, editing, imports, pages, urls, wikis
+from .. import __version__, alerts, comments, editing, imports, pages, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..models import User, utcnow
@@ -122,20 +122,21 @@ def accepted_by(revision) -> str:
 templates.env.filters.update(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name)
 templates.env.globals.update(static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
                              page_path=urls.page_path, title_path=urls.title_path, accepted_by=accepted_by,
-                             REASONS=editing.REASONS, POLICIES=wikis.POLICIES)
+                             REASONS=editing.REASONS, POLICIES=wikis.POLICIES,
+                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, ACCENTS=wikis.ACCENTS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
-    waiting = to_import = 0
+    waiting = to_import = news = 0
     if user is not None:
         with SessionLocal() as db:
-            waiting = wikis.held_count(db, user)
+            waiting, news = wikis.held_count(db, user), alerts.unseen(db, user)
             to_import = imports.waiting_count(db) if user.is_admin else 0
     theme, mode = request.cookies.get("theme"), request.cookies.get("mode")
     if theme in MODES and mode is None:         # from when these were one setting
         mode = theme
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), waiting=waiting,
-               to_import=to_import,
+               to_import=to_import, news=news,
                theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=THEMES,
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

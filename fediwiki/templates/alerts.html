@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, when, person %}
+{% block title %}Alerts · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+{% if not alerts %}<p>Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top.</p>{% endif %}
+<ul class="changes">
+{% for a in alerts %}<li>
+  <div>{{ person(a.actor) }}
+  {% if a.kind == 'change' %}changed <a class="what" href="/page/{{ a.page_id }}/diff?old={{ a.old }}&amp;new={{ a.new }}">{{ a.page.title }}</a>{% if a.new - a.old > 1 %}, the latest of {{ a.new - a.old }} changes{% endif %}
+  {% elif a.kind == 'reply' %}replied in <a class="what" href="{{ a.comment.path }}">{{ (a.comment.topic and a.comment.topic.title) or 'a topic' }}</a> about {{ a.page.title }}
+  {% else %}commented on <a class="what" href="{{ a.comment.path }}">{{ a.page.title }}</a>{% endif %}
+  <a class="in" href="{{ a.page.wiki.path }}">!{{ a.page.wiki.handle }}</a>{% if a.id in new %} <span class="mark new">new</span>{% endif %}</div>
+  <div class="meta">{{ when(a.created_at) }}</div></li>{% endfor %}
+</ul>
+{% if watched %}<h2>Pages you watch</h2>
+<div class="scroll"><table class="list"><tbody>{% for p in watched %}<tr><td><a href="{{ p.path }}">{{ p.title }}</a> <a class="in" href="{{ p.wiki.path }}">!{{ p.wiki.handle }}</a></td>
+  <td><form method="post" action="/page/{{ p.id }}/watch">{{ token(csrf) }}<input type="hidden" name="back" value="/alerts"><button class="quiet small" name="stop" value="1">Stop watching</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

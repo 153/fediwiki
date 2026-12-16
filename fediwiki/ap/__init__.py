@@ -38,6 +38,10 @@ CONTEXT = [
         "merged": "fw:merged",
         "sourceDigest": "fw:sourceDigest",
         "reason": "fw:reason",
+        "wikiComment": "fw:wikiComment",
+        "commentPolicy": "fw:commentPolicy",
+        "accent": "fw:accent",
+        "menu": "fw:menu",
     },
 ]
 

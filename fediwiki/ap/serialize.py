@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from .. import pages, urls
 from ..accounts import wikibot
-from ..models import Edit, Page, Revision, User, Wiki
+from ..models import Comment, Edit, Page, Revision, User, Wiki
 from . import CONTEXT, PUBLIC, iso
 
 MARKDOWN = "text/markdown"
@@ -45,7 +45,7 @@ def instance_actor(public_key: str) -> dict:
 
 
 def wiki_actor(wiki: Wiki) -> dict:
-    return {
+    actor = {
         "id": wiki.ap_id,
         "type": "Group",
         "preferredUsername": wiki.name,
@@ -65,7 +65,12 @@ def wiki_actor(wiki: Wiki) -> dict:
         "maxSourceBytes": wiki.max_source_bytes,
         "pages": wiki.pages_url,
         "files": wiki.files_url,
+        "commentPolicy": wiki.comment_policy,
+        "accent": wiki.accent or None,
+        "menu": source_of(wiki.menu) if wiki.menu else None,
+        "icon": {"type": "Image", "mediaType": "image/png", "url": wiki.logo_url} if wiki.logo_url else None,
     }
+    return {k: v for k, v in actor.items() if v is not None}
 
 
 def source_of(text: str | None) -> dict:
@@ -116,7 +121,8 @@ def page_object(db: Session, page: Page) -> dict:
         "revisionNumber": page.revision_number,
         "revisions": f"{page.ap_id}/revisions",
         "protected": page.protected,
-        "commentsEnabled": False,
+        "replies": f"{page.ap_id}/comments",
+        "commentsEnabled": wiki.comment_policy == "anyone",
         "published": iso(page.created_at),
         "updated": iso(page.updated_at),
     }
@@ -138,6 +144,29 @@ def edit_object(edit: Edit) -> dict:
         "revertTo": edit.revert_to,
         "replaces": edit.replaces,
         "published": iso(edit.published_at),
+    }
+    return {k: v for k, v in obj.items() if v is not None}
+
+
+def note_object(db: Session, comment: Comment) -> dict:
+    page, wiki = comment.page, comment.page.wiki
+    obj = {
+        "id": comment.ap_id,
+        "type": "Note",
+        "attributedTo": comment.author.ap_id,
+        "audience": wiki.ap_id,
+        "page": page.ap_id,
+        "inReplyTo": comment.topic.ap_id if comment.topic else page.ap_id,
+        "to": [wiki.ap_id, PUBLIC],
+        "cc": [wiki.followers_url],
+        "name": comment.title or None,
+        "content": pages.rendered(db, wiki, comment.source, absolute=True).html,
+        "mediaType": "text/html",
+        "source": source_of(comment.source),
+        "license": comment.license or None,
+        # False: someone's post on other software, which the subwiki took as a comment.
+        "wikiComment": not comment.outside,
+        "published": iso(comment.published_at),
     }
     return {k: v for k, v in obj.items() if v is not None}
 

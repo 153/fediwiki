@@ -8,7 +8,19 @@
   <label>What it's about <textarea name="description" rows="3" maxlength="500">{{ wiki.description }}</textarea></label>
   <fieldset><legend>Who can edit</legend>
     {% for key, text in POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ key }}"{% if key == wiki.edit_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
+  <fieldset><legend>Who can comment on talk pages</legend>
+    {% for key, text in TALK_POLICIES.items() %}<label class="choice"><input type="radio" name="talk" value="{{ key }}"{% if key == wiki.comment_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
   <p class="hint">Licence: {{ wiki.license|license_name }}. It can't be changed, because people agreed to it when they wrote.</p>
+  <button>Save</button></form>
+<h2 id="look">How it looks</h2>
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/look" enctype="multipart/form-data">{{ token(csrf) }}
+  {% if settings.upload_max_mb %}<label>Logo <input type="file" name="logo" accept="image/jpeg,image/png,image/gif,image/webp"></label>
+  <p class="hint">Shown small beside the title. A square picture works best.</p>{% endif %}
+  {% if wiki.logo_url %}<p class="logo-now"><img src="{{ wiki.logo_url }}" alt="The logo now"> <label class="choice"><input type="checkbox" name="no_logo" value="1"> Take the logo away</label></p>{% endif %}
+  <fieldset class="accents"><legend>Colour of links and buttons</legend>
+    {% for key, name in ACCENTS.items() %}<label class="choice"><input type="radio" name="accent" value="{{ key }}"{% if key == wiki.accent %} checked{% endif %}>{% if key %} <span class="swatch" data-accent="{{ key }}"></span>{% endif %} {{ name }}</label>{% endfor %}</fieldset>
+  <label>Menu <textarea name="menu" rows="7" maxlength="5000" class="source" placeholder="### Start here&#10;- [[About this wiki]]&#10;- [[Recipes]]">{{ wiki.menu }}</textarea></label>
+  <p class="hint">Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]].</p>
   <button>Save</button></form>
 <h2>People</h2>
 <div class="scroll"><table class="list"><tbody>{% for r in roles %}<tr><td>{{ person(r.user) }}</td><td>{{ {'moderator': 'Moderator', 'editor': 'Approved editor', 'banned': 'Banned'}[r.role] }}{% if r.note %}<br><span class="meta">{{ r.note }}</span>{% endif %}</td><td>{{ when(r.created_at) }}</td>

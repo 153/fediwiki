@@ -1,6 +1,6 @@
 # Fediwiki edit protocol
 
-Status: draft, version 1, 2026-12-16. The server in this repository implements it. See
+Status: draft, version 1, 2026-12-17. The server in this repository implements it. See
 [DESIGN.md](DESIGN.md) for the reasons behind it. It's meant to become a Fediverse Enhancement Proposal (FEP) once two servers have
 run it.
 
@@ -77,7 +77,11 @@ later examples leave out:
       "revisionNumber": "fw:revisionNumber",
       "merged": "fw:merged",
       "sourceDigest": "fw:sourceDigest",
-      "reason": "fw:reason"
+      "reason": "fw:reason",
+      "wikiComment": "fw:wikiComment",
+      "commentPolicy": "fw:commentPolicy",
+      "accent": "fw:accent",
+      "menu": "fw:menu"
     }
   ]
 }
@@ -110,7 +114,11 @@ A `Group` actor, as in FEP-1b12, with:
   "license": "https://creativecommons.org/licenses/by-sa/4.0/",
   "maxSourceBytes": 500000,
   "pages": "https://a.net/ap/w/baking/pages",
-  "files": "https://a.net/files/baking/"
+  "files": "https://a.net/files/baking/",
+  "commentPolicy": "wikis",
+  "accent": "teal",
+  "menu": {"content": "### Start here\n- [[Bread]]\n", "mediaType": "text/markdown"},
+  "icon": {"type": "Image", "mediaType": "image/png", "url": "https://a.net/logo/baking.png?v=5f0c"}
 }
 ```
 
@@ -123,6 +131,11 @@ A `Group` actor, as in FEP-1b12, with:
   `url`, `revisionNumber` and `updated`. With `?title=` added, it answers with the full page that has that
   title or used to have it, or with 404.
 - `files` is where its pictures are. `[[File:loaf.jpg]]` in a page is `files` followed by `loaf.jpg`.
+- `commentPolicy` says who may comment on talk pages (section 14). A subwiki without it has none.
+- `accent`, `menu` and `icon` are how the subwiki looks: the colour of its links, a menu in wiki text, and
+  its logo. All are optional. `accent` is `red`, `orange`, `gold`, `green`, `teal`, `blue`, `violet`, `pink`
+  or `grey`. It's a name and not a colour code, so that each server can pick a shade its readers can read.
+  Receivers MUST ignore names they don't know.
 - A server's other addresses are its own business. Only these properties say where things are.
 
 ### Page
@@ -164,6 +177,7 @@ A `Group` actor, as in FEP-1b12, with:
   "revisionNumber": 12,
   "revisions": "https://a.net/page/42/revisions",
   "protected": false,
+  "replies": "https://a.net/page/42/comments",
   "commentsEnabled": false,
   "published": "2026-11-02T09:00:00Z",
   "updated": "2026-12-10T18:30:00Z"
@@ -176,6 +190,8 @@ A `Group` actor, as in FEP-1b12, with:
   by an account. `audience` is what says which subwiki a page belongs to, and receivers MUST go by that.
 - `currentRevision` is the current `Revision`, without its `source`, which is the page's. It MAY be just its
   `id`.
+- `replies` is an `OrderedCollection` of the comments on its talk page (section 14). `commentsEnabled` is
+  `true` only where replies from other software are shown there.
 - `protected` is `true` if only moderators may edit the page. Like `editPolicy`, it's a hint.
 - `source` is the page's real text. Servers SHOULD render it themselves, and MUST sanitise `content` if
   they show that instead.
@@ -479,6 +495,7 @@ subwiki is the actor of the `Announce`, and the page's `attributedTo` is the act
       "revisionNumber": 14,
       "revisions": "https://a.net/page/42/revisions",
       "protected": false,
+      "replies": "https://a.net/page/42/comments",
       "commentsEnabled": false,
       "published": "2026-11-02T09:00:00Z",
       "updated": "2026-12-16T10:00:02Z"
@@ -554,7 +571,7 @@ don't know.
 
 - Moderating from another server. In version 1, moderators act on the subwiki's home server.
 - Adding pictures from another server.
-- Talk pages and forks.
+- Forks.
 - Moving a subwiki to another server.
 
 ## 12. Still to test or settle
@@ -590,3 +607,73 @@ don't know.
 16. An `Update` or reply from a Mastodon-style account changes nothing.
 17. Announcements that arrive out of order leave the newest revision showing.
 18. A wrong digest is refused.
+19. A comment from another server is shown there and on every server that follows the subwiki, and so is a
+    reply to it.
+20. A newcomer's comment is held, then approved or turned down.
+21. A comment sent twice is shown once. One whose author is wrong, or which is signed by someone else, isn't
+    shown.
+22. A comment removed by its author, or by a moderator, goes everywhere.
+23. A public reply from other software is shown only where the subwiki allows it. A private one never is.
+
+## 14. Talk pages
+
+Each page has a talk page, with topics and replies to them. A comment takes the same path as an edit: its
+author's server sends it to the subwiki, whose answer decides.
+
+```json
+{
+  "id": "https://b.org/activities/create/c81d",
+  "type": "Create",
+  "actor": "https://b.org/u/bob",
+  "to": ["https://a.net/w/baking", "https://www.w3.org/ns/activitystreams#Public"],
+  "cc": ["https://a.net/ap/w/baking/followers"],
+  "audience": "https://a.net/w/baking",
+  "object": {
+    "id": "https://b.org/comment/c81d",
+    "type": "Note",
+    "wikiComment": true,
+    "attributedTo": "https://b.org/u/bob",
+    "audience": "https://a.net/w/baking",
+    "page": "https://a.net/page/42",
+    "inReplyTo": "https://a.net/page/42",
+    "to": ["https://a.net/w/baking", "https://www.w3.org/ns/activitystreams#Public"],
+    "cc": ["https://a.net/ap/w/baking/followers"],
+    "name": "How long to bake?",
+    "content": "<p>35 minutes seems long.</p>\n",
+    "mediaType": "text/html",
+    "source": {"content": "35 minutes seems long.\n", "mediaType": "text/markdown"},
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "published": "2026-12-17T10:00:00Z"
+  }
+}
+```
+
+- A topic has a `name`, and its `inReplyTo` is the page. A reply has no `name`, and its `inReplyTo` is the
+  topic. There are no replies to replies.
+- `wikiComment` is `true` on comments made with wiki software.
+- The home server answers with `Accept`, `TentativeAccept` or `Reject`, as for an edit (section 6). Their
+  `object` is the `id` of the `Create`. Reasons for refusing are the ones in section 6 that fit, and
+  `topic-gone`: the topic has been removed.
+- `commentPolicy` is `wikis` if only comments like this one are taken, or `anyone` if replies from other
+  software are too.
+- Repeating, resending, giving up and `expired` work as in section 8, and so do the checks on who sent it, in
+  section 9.
+
+**Telling followers.** Each comment that's shown is sent as an `Announce` of its `Create`. The page's
+`replies` has every comment now shown, in full and oldest first. Servers with copies SHOULD read it when
+someone opens the talk page and nothing has kept it up to date, and then drop what's no longer in it.
+
+**Removing one.** Its author's server sends the subwiki a `Delete` of the comment's `id`. A moderator can
+also remove it. Either way the subwiki sends an `Announce` of a `Delete`, also to the author's server, and
+servers with copies MUST stop showing it. Replies to a removed topic stay. Comments can't be changed, only
+removed.
+
+**Replies from other software.** Where the policy is `anyone`, a `Create` of a `Note` without `wikiComment`
+is taken if its `inReplyTo` is a page or comment of the subwiki. It MUST be addressed to the public, so that
+nothing said in private is published, and its `id` MUST be on its author's server. It's shown as plain text.
+One that replies to a reply is put in the same topic. In the `replies` and in announcements, it has
+`"wikiComment": false`. It gets no answer, because the other software wouldn't expect one. If its author's
+account is deleted, the subwiki removes it.
+
+**Who wrote it.** Servers with copies check a comment as they do a revision: they fetch it from its author's
+server and confirm the author, what it replies to, and, for comments made with wiki software, the text.

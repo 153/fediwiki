@@ -15,7 +15,7 @@ from .. import __version__, pages, urls
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
-from ..models import Edit, Follow, Page, Revision, User, Wiki
+from ..models import Comment, Edit, Follow, Page, Revision, User, Wiki
 
 from . import CONTENT_TYPE, id_of, iso, outbound, serialize
 from .inbox import Ignored, handle
@@ -186,6 +186,32 @@ def revision_response(db, revision: Revision | None) -> Response:
     if revision.page.deleted or revision.page.wiki.deleted:
         return tombstone(revision.ap_id)
     return ap(serialize.revision_object(revision))
+
+
+@router.get("/page/{page_id}/comments")
+def page_comments(page_id: int, page: int | None = None):
+    """What's on a page's talk page, oldest first."""
+    with SessionLocal() as db:
+        found = db.get(Page, page_id)
+        if found is None or not found.wiki.local:
+            raise HTTPException(404, "There's no such page")
+        if found.deleted or found.wiki.deleted:
+            return tombstone(f"{found.ap_id}/comments")
+        where = (Comment.page_id == found.id, Comment.status == "shown")
+        rows = db.scalars(select(Comment).where(*where).order_by(Comment.published_at, Comment.id).limit(PAGE_SIZE)
+                          .offset(PAGE_SIZE * (max(page or 1, 1) - 1)))
+        items = [serialize.note_object(db, c) for c in rows] if page else []
+        total = db.scalar(select(func.count()).select_from(Comment).where(*where)) or 0
+        return APResponse(serialize.collection(f"{found.ap_id}/comments", items, total, page, PAGE_SIZE))
+
+
+def comment_response(db, comment: Comment | None) -> Response:
+    """A comment with its address here. Public once the subwiki shows it."""
+    if comment is None or comment.status not in ("shown", "removed"):
+        raise HTTPException(404, "There's no such comment")
+    if comment.status == "removed" or comment.page.deleted:
+        return tombstone(comment.ap_id)
+    return ap(serialize.note_object(db, comment))
 
 
 def edit_response(db, token: str) -> Response:

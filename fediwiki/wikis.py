@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 from . import urls
 from .config import settings
 from .errors import ServiceError
-from .models import Edit, File, Follow, LogEntry, Page, Revision, Role, User, Wiki, utcnow
+from .models import Comment, Edit, File, Follow, LogEntry, Logo, Page, Revision, Role, User, Wiki, utcnow
 from .security import generate_keypair, valid_name
-from .wikitext import HOME, clean_line
+from .wikitext import HOME, clean_line, digest, normalize_text
 
 LICENSES = {
     "https://creativecommons.org/licenses/by-sa/4.0/": "CC BY-SA 4.0",
@@ -30,6 +30,10 @@ POLICIES = {
     "approvedEditors": "Approved editors: everyone else's edits wait for a moderator",
 }
 PROTOCOL = 1
+ACCENTS = {"": "Each reader's own", "red": "Red", "orange": "Orange", "gold": "Gold", "green": "Green", "teal": "Teal",
+           "blue": "Blue", "violet": "Violet", "pink": "Pink", "grey": "Grey"}      # the colours are in style.css
+MAX_MENU = 5000
+LOGO_SIZE = 256
 
 
 def license_name(url: str) -> str:
@@ -95,7 +99,7 @@ def new_wiki(db: Session, user: User, name: str, title: str, description: str, l
                 title=clean_line(title, 100) or name, description=clean_line(description, 500),
                 license=license, edit_policy=policy, protocol=PROTOCOL, max_source_bytes=settings.max_source_bytes,
                 inbox=f"{ap}/inbox", shared_inbox=urls.shared_inbox(), followers_url=f"{ap}/followers",
-                pages_url=f"{ap}/pages", files_url=f"{urls.base()}/files/{name}/",
+                pages_url=f"{ap}/pages", files_url=f"{urls.base()}/files/{name}/", comment_policy="wikis",
                 private_key_pem=private, public_key_pem=public, creator_id=user.id)
     db.add(wiki)
     db.flush()
@@ -124,18 +128,60 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
     return wiki
 
 
-def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str) -> None:
+def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str) -> None:
     from .ap import outbound
+    from .comments import POLICIES as TALK
     require_moderator(db, user, wiki)
     if policy not in POLICIES:
         raise ServiceError("Pick who can edit.")
+    if talk not in TALK:
+        raise ServiceError("Pick who can comment.")
+    if talk != wiki.comment_policy:
+        log(db, wiki, user, "changed who can comment", TALK[talk].split(":")[0])
     if policy != wiki.edit_policy:
         log(db, wiki, user, "changed who can edit", POLICIES[policy].split(":")[0])
     wiki.title = clean_line(title, 100) or wiki.name
-    wiki.description, wiki.edit_policy = clean_line(description, 500), policy
+    wiki.description, wiki.edit_policy, wiki.comment_policy = clean_line(description, 500), policy, talk
     outbound.announce_wiki(db, wiki)
     db.commit()
     outbound.wake()
+
+
+def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: bytes = b"", no_logo: bool = False) -> None:
+    from .ap import outbound
+    require_moderator(db, user, wiki)
+    if accent not in ACCENTS:
+        raise ServiceError("Pick one of the colours.")
+    menu = normalize_text(menu)
+    if len(menu.encode()) > MAX_MENU:
+        raise ServiceError(f"The menu is too long: at most {MAX_MENU} characters.", 413)
+    if logo:
+        if not settings.upload_max_mb:
+            raise ServiceError("This server doesn't take pictures.", 403)
+        if len(logo) > settings.upload_max_mb * 1_000_000:
+            raise ServiceError(f"A picture can be at most {settings.upload_max_mb} MB.", 413)
+        store_logo(db, wiki, logo)
+    elif no_logo:
+        wiki.logo_url = None
+        if (old := db.get(Logo, wiki.id)) is not None:
+            db.delete(old)
+    wiki.accent, wiki.menu = accent, menu
+    log(db, wiki, user, "changed how the subwiki looks")
+    outbound.announce_wiki(db, wiki)
+    db.commit()
+    outbound.wake()
+
+
+def store_logo(db: Session, wiki: Wiki, data: bytes) -> None:
+    """Keep it as a small PNG, without the details hidden in the file."""
+    data, _, _ = clean_image(data)
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    img.thumbnail((LOGO_SIZE, LOGO_SIZE))
+    out = io.BytesIO()
+    img.save(out, "PNG", optimize=True)
+    db.merge(Logo(wiki_id=wiki.id, data=out.getvalue()))
+    wiki.logo_url = f"{urls.base()}/logo/{wiki.name}.png?v={digest(out.getvalue().hex())[8:18]}"
+    db.flush()
 
 
 def set_deleted(db: Session, admin: User, wiki: Wiki, deleted: bool) -> None:
@@ -235,10 +281,13 @@ def held_edits(db: Session, wiki_list: list[Wiki]) -> list[Edit]:
 
 
 def held_count(db: Session, user: User) -> int:
-    """Edits waiting in the subwikis this person moderates."""
+    """Edits and comments waiting in the subwikis this person moderates."""
     ids = [w.id for w in moderated_by(db, user)]
-    return db.scalar(select(func.count()).select_from(Edit)
-                     .where(Edit.wiki_id.in_(ids), Edit.status == "held")) or 0 if ids else 0
+    if not ids:
+        return 0
+    edits = db.scalar(select(func.count()).select_from(Edit).where(Edit.wiki_id.in_(ids), Edit.status == "held")) or 0
+    return edits + (db.scalar(select(func.count()).select_from(Comment).join(Page, Comment.page_id == Page.id)
+                              .where(Page.wiki_id.in_(ids), Comment.status == "held")) or 0)
 
 
 # ---- following ---------------------------------------------------------------------------------

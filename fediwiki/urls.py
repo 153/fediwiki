@@ -41,6 +41,10 @@ def new_edit() -> str:                 # (id)
     return f"{base()}/edit/{secrets.token_urlsafe(12)}"
 
 
+def new_comment() -> str:              # (id)
+    return f"{base()}/comment/{secrets.token_urlsafe(12)}"
+
+
 def new_activity(kind: str) -> str:    # (id)
     return f"{base()}/activities/{kind}/{secrets.token_urlsafe(12)}"
 

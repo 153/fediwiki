@@ -1,6 +1,12 @@
-<nav class="tabs" aria-label="This page">
+{% from "icons.html" import icon %}<div class="tabs">
+<nav aria-label="This page">
   <a href="{{ page.path }}"{% if tab == 'read' %} aria-current="page"{% endif %}>Read</a>
-  {% if not page.deleted %}<a href="/page/{{ page.id }}/edit"{% if tab == 'edit' %} aria-current="page"{% endif %}>{{ 'Locked' if page.protected and not moderator else 'Edit' }}</a>{% endif %}
+  {% if not page.deleted %}{% if wiki.comment_policy %}<a href="/page/{{ page.id }}/talk"{% if tab == 'talk' %} aria-current="page"{% endif %}>Talk{% if talk_count %} <span class="count">{{ talk_count }}</span>{% endif %}</a>{% endif %}
+  <a href="/page/{{ page.id }}/edit"{% if tab == 'edit' %} aria-current="page"{% endif %}>{{ 'Locked' if page.protected and not moderator else 'Edit' }}</a>{% endif %}
   <a href="/page/{{ page.id }}/history"{% if tab == 'history' %} aria-current="page"{% endif %}>History</a>
-  {% if not page.deleted %}<a href="/page/{{ page.id }}/links"{% if tab == 'links' %} aria-current="page"{% endif %}>Links here</a>{% endif %}
+  {% if not page.deleted %}<a href="/page/{{ page.id }}/links"{% if tab == 'links' %} aria-current="page"{% endif %}>Links<span class="wide-only"> here</span></a>{% endif %}
 </nav>
+{% if user and not page.deleted %}<form method="post" action="/page/{{ page.id }}/watch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ page.path if tab == 'edit' else here }}">
+  {% if watching %}<button class="watch on" name="stop" value="1" title="You're watching this page. Click to stop" aria-label="Stop watching this page">{{ icon("star") }}</button>
+  {% else %}<button class="watch" title="Watch this page: get an alert when it changes or someone comments" aria-label="Watch this page">{{ icon("star") }}</button>{% endif %}</form>{% endif %}
+</div>

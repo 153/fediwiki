@@ -1,6 +1,7 @@
 # Fediwiki design
 
-Status: 2026-12-16. Stage 1 is built (section 12). Section 14 lists where it differs from this document.
+Status: 2026-12-17. Stages 1 and 2 are built (section 12). Section 14 lists where they differ from
+this document.
 
 Fediwiki is a wiki server that federates over ActivityPub, as [Fedibbs](https://fedibbs.net) is a
 forum server that does. A server hosts many **subwikis**. Anyone on the network can read them and,
@@ -54,7 +55,9 @@ We avoid "namespace": in MediaWiki that means a division inside one wiki (`Talk:
 - Subwikis are flat. Any grouping is for display only.
 - A server may choose a main subwiki to show on its front page.
 - There is a daily limit on new subwikis per member. Admins can require approval; it's off by default.
-- Each subwiki has a front page, logo, accent colour and sidebar menu.
+- Each subwiki has a front page, logo, accent colour and sidebar menu. They show on every server it's read from.
+  The colour is one of nine, each with a light and a dark shade that can be read in every theme. Readers who chose
+  high contrast keep it.
 - If a subwiki's moderators have been away for 60 days, an active editor can ask an admin to take over.
 - Empty subwikis are left out of the directory.
 
@@ -83,7 +86,7 @@ The first `/` after the subwiki separates it from the title, so titles can conta
   down, the last copy is shown with its date.
 - Typing `[[` suggests known pages. A pasted page address becomes a wiki link.
 - Pages are written in Markdown with wiki links, categories and redirects. There are no
-  MediaWiki-style templates; a simple built-in infobox comes in stage 3.
+  MediaWiki-style templates; a simple built-in infobox comes in stage 4.
 - Web addresses are `/w/baking/Bread` for local pages and `/w/baking@b.org/Bread` for copies.
 - Copies name the home page as canonical, so they don't compete with it in search engines. Forks are
   listed as pages of their own.
@@ -133,7 +136,7 @@ Rules:
   `[[!baking/Bread]]` is expanded to its full address when forked.
 - The original's moderators control the "Other versions" list on their own server. Other servers show
   the forks they know about, under their own moderation.
-- Forking a whole subwiki comes later (stage 4). Page forks must be stored so that it's possible.
+- Forking a whole subwiki comes later (stage 5). Page forks must be stored so that it's possible.
 
 ## 7. ActivityPub (Proposed)
 
@@ -185,6 +188,16 @@ Rules:
   `commentsEnabled: false` while outside replies are off. Fedibbs reads both. Lemmy and Mastodon
   are untested.
 
+### Talk pages
+
+- Each page has one, with topics and replies to them. Comments use the same wiki text as pages.
+- A comment travels like an edit: the subwiki's server shows it, holds it or refuses it. Newcomers' first few
+  comments wait for a moderator where their edits would. Comments and edits both count towards being known.
+- Talk stays open on a locked page, since that's where to ask for a change to it.
+- Comments can be removed by their author or a moderator, but not changed. Removing one erases its text and
+  keeps its place, for the sake of the replies.
+- Replies from other software are only taken if they were addressed to the public.
+
 ## 8. Moderation, licence and deletion
 
 **Decided:** new subwikis review newcomers by default. A newcomer's first few edits to a subwiki are held
@@ -195,7 +208,7 @@ until a moderator approves or rejects them. This is in stage 1.
 - Moderators, edit rights, bans and licence belong to each subwiki. Server admins stand above them.
 - Each subwiki chooses who can edit: **open**, **review newcomers** (the first few edits are held) or
   **approved editors only**. Review applies to local and remote people alike.
-- From stage 2, trusted editors can approve held edits too, so queues don't depend on moderators alone.
+- From stage 3, trusted editors can approve held edits too, so queues don't depend on moderators alone.
 - Moderators and server admins can lock (protect) pages, so that only they can edit them. A new subwiki's
   front page starts locked.
 - Each section of a page has its own edit link, which opens only that section and those inside it. It's sent as an
@@ -217,7 +230,7 @@ Anything federated can be copied. A deletion asks other servers to remove their 
 - **Stage 1:** moderators can download a whole subwiki (pages, history, images and credits) and restore it
   on another server. A server admin has to approve each import, because a file can claim anything, including who
   wrote what. Nothing in it is opened until an admin looks inside.
-- **Stage 4:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
+- **Stage 5:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
   followers and links switch over. This needs the old server's cooperation. If it's gone or hostile, the
   community restores from a download or other servers' copies, and followers choose the new address
   themselves.
@@ -252,42 +265,81 @@ its code can't be copied into a project under a permissive licence.
 **Wiki farms** (Fandom, Wikidot, Miraheze) show that instant creation, shared accounts and a distinct
 look for each wiki work, and that communities suffer when the host controls their address and content.
 
-## 12. Build order (Proposed)
+## 12. Roadmap (Proposed)
 
-1. **A small wiki that federates from the start.** Create and follow subwikis; read and edit pages from
-   another server, with history and conflicts; link across servers; basic moderation,
-   including a review queue for newcomers' edits; download and restore.
-2. **Talk pages and forks.** Talk pages shared between Fediwiki servers; page forks; approval of held edits by
-   trusted editors.
-3. **Community tools.** Infoboxes, themes, the directory, adopting abandoned subwikis.
-4. **Freedom to move.** Automatic moves, whole-subwiki forks, MediaWiki import.
+### Stage 1: a small wiki that federates from the start (built)
+
+- Create and follow subwikis; read and edit pages from another server, with history and conflicts
+- Links across servers
+- Basic moderation, with a review queue for newcomers' edits and page locking
+- Download a subwiki and restore it, with an admin's approval
+- Also built: editing single sections, live preview, themes, and a layout for phones
+
+### Stage 2: talk, and a look of their own (built)
+
+1. Talk pages, shared between Fediwiki servers. Replies from other software stay off by default
+2. Watching single pages, with alerts on the site for changes and replies
+3. Password reset links made by an admin, so that no email is needed
+4. Atom feeds of a subwiki's changes and of a page's history
+5. A logo, accent colour and sidebar menu for each subwiki
+
+### Stage 3: forks and trust
+
+1. Page forks, comparing them with the original, and the "Other versions" list
+2. Trusted editors approve held edits
+3. Better moderation: hide a single revision, bans and locks that expire, hold every edit from one server,
+   and simple spam filters
+
+### Stage 4: tools for growing wikis
+
+1. Infoboxes
+2. The directory of subwikis, and adopting abandoned ones
+3. Organizing: subcategories, text on category pages, and a list of pages nothing links to
+4. Pictures: replace one and keep its old versions, resize, and galleries
+5. Editing: saved drafts, "minor edit" marks, and a warning when someone else is editing the page
+6. Coloured code and maths
+
+### Stage 5: freedom to move
+
+1. Automatic moves between servers
+2. Forks of whole subwikis
+3. MediaWiki import
+4. An API for bots
+
+### Not decided
+
+Email, a visual editor, translating the interface and pages, files other than pictures, and plugins.
+
+### Left out on purpose
+
+MediaWiki-style templates. Live co-editing and private subwikis aren't in the first version. Editing from other
+software, such as Mastodon, never will be.
 
 **Stage 1 is done when** two real servers pass an automated test in which a user on one follows a subwiki
 on the other, edits a page, has that edit held and approved, hits and resolves a conflict, and is
 reverted by a moderator, and when a subwiki downloaded from one server restores on the other with its history and credits.
 
-**Before stage 3,** we want one real community using Fediwiki weekly, and a second server run by someone
+**Before stage 4,** we want one real community using Fediwiki weekly, and a second server run by someone
 else.
 
 ## 13. Open questions
 
-1. Who is the first community? Its needs should shape stage 1.
+1. Who is the first community? Its needs should shape the next stages.
 2. On the original's own server, are forks listed until a moderator hides them, or only once approved?
-3. Does the automatic move need to come before stage 4?
+3. Does the automatic move need to come before stage 5?
 4. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
    Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
    pages and edits all arrive. Lemmy and Mastodon are untested.
 5. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
 
-Not in the first version: live co-editing, MediaWiki-style templates, private subwikis.
+## 14. What the code does differently
 
-## 14. What stage 1 does differently
-
-| This document | Stage 1 |
+| This document | The code |
 |---|---|
 | Links remember the target's ID (section 4) | Links are stored as written. Renamed pages keep their old titles as aliases, so links still work unless a new page takes the old title |
 | Admins can require approval of new subwikis (3) | The setting is "any member" or "admins only" |
-| A logo, accent colour and sidebar menu for each subwiki (3) | Not yet. The front page is an ordinary page called Home, which can't be renamed or deleted |
+| Each subwiki has a front page (3) | It's an ordinary page called Home, which can't be renamed or deleted |
+| Alerts about watched pages | At once for subwikis here, and for others that someone here follows. Otherwise the server looks about every half hour |
 | A missing page's links are marked | Only for subwikis on the reader's own server. For others, the server can't tell |
 | People on other servers get roles (8) | They can be approved editors or be banned. A moderator needs an account on the subwiki's server |
 | "Approved editors only" (8) | Other people's edits are held for review, not refused |

@@ -5,6 +5,7 @@ A download is a zip file:
   pages/0001.json     each page with every revision, oldest first
   text/0001 Bread.md  the latest text of each page, for people without Fediwiki
   files/…             the pictures
+  logo.png            the logo, if it has one
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from .ap import iso, parse_time, text_of
 from .ap.remote import stub_user
 from .config import settings
 from .errors import ServiceError
-from .models import Alias, File, Page, Revision, User, Wiki, utcnow
+from .models import Alias, Comment, File, Logo, Page, Revision, User, Wiki, utcnow
 from .wikitext import HOME, TitleError, clean_line, clean_title, digest, title_key
 
 FORMAT = "fediwiki-subwiki"
@@ -32,7 +33,7 @@ MAX_JSON = 100_000_000              # bytes in one unpacked page with its histor
 README = """This is a copy of the wiki {address}, "{title}", made on {date}.
 
 The folder "text" has the latest text of each page. "pages" has every version of each page with
-who wrote it, and "files" has the pictures. To put the wiki on a Fediwiki server, choose
+who wrote it and its talk page, and "files" has the pictures. To put the wiki on a Fediwiki server, choose
 "Import a subwiki" where you'd start a new subwiki there.
 
 Licence of the text: {license}
@@ -55,6 +56,12 @@ def _revision(r: Revision) -> dict:
             "published": iso(r.published_at)}
 
 
+def _comment(c: Comment) -> dict:
+    return {"id": c.ap_id, "inReplyTo": c.topic.ap_id if c.topic else None, "name": c.title, "source": c.source,
+            "attributedTo": _person(c.author), "license": c.license, "wikiComment": not c.outside,
+            "published": iso(c.published_at)}
+
+
 def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         def put(name: str, obj) -> None:
@@ -63,7 +70,10 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
         for n, page in enumerate(pages.all_pages(db, wiki), 1):
             path = f"pages/{n:04}.json"
             revisions = db.scalars(select(Revision).where(Revision.page_id == page.id).order_by(Revision.number))
-            put(path, {"title": page.title, "revisions": [_revision(r) for r in revisions]})
+            talk = db.scalars(select(Comment).where(Comment.page_id == page.id, Comment.status == "shown")
+                              .order_by(Comment.published_at, Comment.id))
+            put(path, {"title": page.title, "revisions": [_revision(r) for r in revisions],
+                       "comments": [_comment(c) for c in talk]})
             aliases = list(db.scalars(select(Alias.title).where(Alias.page_id == page.id)))
             page_list.append({"title": page.title, "id": page.ap_id, "path": path, "protected": page.protected,
                               "formerTitles": aliases})
@@ -74,10 +84,13 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
             z.writestr(f"files/{file.name}", file.data, zipfile.ZIP_STORED)
             file_list.append({"name": file.name, "mediaType": file.media_type, "credit": file.credit,
                               "uploader": file.uploader, "published": iso(file.created_at)})
+        if logo := db.get(Logo, wiki.id):
+            z.writestr("logo.png", logo.data, zipfile.ZIP_STORED)
         put("fediwiki.json", {
             "format": FORMAT, "version": VERSION, "downloaded": iso(utcnow()),
             "wiki": {"id": wiki.ap_id, "address": wiki.address, "name": wiki.title, "summary": wiki.description,
-                     "license": wiki.license, "editPolicy": wiki.edit_policy},
+                     "license": wiki.license, "editPolicy": wiki.edit_policy,
+                     "commentPolicy": wiki.comment_policy, "accent": wiki.accent, "menu": wiki.menu},
             "pages": page_list, "files": file_list})
         z.writestr("README.txt", README.format(address=wiki.address, title=wiki.title, date=f"{utcnow():%Y-%m-%d}",
                                                license=wiki.license))
@@ -120,6 +133,12 @@ class Download:
             if key in titles:
                 raise _bad(f"two pages are called {revisions[-1]['name']}")
             titles.add(key)
+        self.logo = self._read("logo.png") if "logo.png" in self.zip.namelist() else b""
+        if self.logo:
+            try:
+                wikis.clean_image(self.logo)
+            except ServiceError:
+                raise _bad("its logo is damaged") from None
         for entry in self.files:
             if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
                 raise _bad("its list of pictures is damaged")
@@ -156,7 +175,9 @@ class Download:
         for entry in self.pages:
             if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
                 raise _bad("its list of pages is damaged")
-            revisions = self._json(entry["path"]).get("revisions")
+            whole = self._json(entry["path"])
+            revisions = whole.get("revisions")
+            entry["comments"] = self._comments(whole.get("comments"), entry["path"])
             if not isinstance(revisions, list) or not revisions:
                 raise _bad(f"{entry['path']} has no revisions")
             for n, r in enumerate(revisions, 1):
@@ -170,6 +191,17 @@ class Download:
                 except TitleError:
                     raise _bad(f"version {n} in {entry['path']} has a title that can't be used") from None
             yield entry, revisions
+
+
+    def _comments(self, rows, path: str) -> list[dict]:
+        """Downloads from before there were talk pages have none."""
+        for c in rows if isinstance(rows, list) else []:
+            who = c.get("attributedTo") if isinstance(c, dict) else None
+            if not isinstance(who, dict) or not isinstance(who.get("id"), str) or not isinstance(c.get("id"), str) \
+                    or not isinstance(c.get("source"), str) or len(c["source"]) > 100_000 \
+                    or parse_time(c.get("published")) is None:
+                raise _bad(f"a comment in {path} is damaged")
+        return rows if isinstance(rows, list) else []
 
 
 def _author(db: Session, who: dict) -> User:
@@ -193,6 +225,12 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
     policy = d.wiki.get("editPolicy")
     wiki = wikis.new_wiki(db, user, name, text_of(d.wiki.get("name")), text_of(d.wiki.get("summary")), d.license,
                           policy if policy in wikis.POLICIES else "reviewNewcomers")
+    accent, menu = text_of(d.wiki.get("accent")), text_of(d.wiki.get("menu"))
+    wiki.accent = accent if accent in wikis.ACCENTS else ""
+    wiki.menu = menu if len(menu.encode("utf-8", "replace")) <= wikis.MAX_MENU else ""
+    # Taking replies from other software is for the new moderator to turn on.
+    if d.logo:
+        wikis.store_logo(db, wiki, d.logo)
     wiki.restored_from = clean_line(text_of(d.wiki.get("address")), 200)
     wiki.deleted = True                     # out of sight until it's complete
     aliases: list[tuple[Page, str]] = []
@@ -222,6 +260,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
         page.revision, page.revision_number, page.updated_at = revision, revision.number, revision.published_at
         db.flush()
         pages.index(db, page, revision.source)
+        _restore_comments(db, page, entry["comments"])
         aliases += [(page, t) for t in entry.get("formerTitles") or [] if isinstance(t, str)]
         if n % 50 == 0:
             db.commit()                     # let other people's changes through now and then
@@ -250,3 +289,25 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
         first.page.protected = True
         db.commit()
     return wiki
+
+
+def _restore_comments(db: Session, page: Page, rows: list[dict]) -> None:
+    """New comments with the old words. As for revisions, who wrote them is the download's word."""
+    made: dict[str, Comment] = {}
+    for c in rows:
+        parent = c.get("inReplyTo")
+        topic = made.get(parent) if isinstance(parent, str) else None
+        if isinstance(parent, str) and topic is None:                # its topic was removed
+            topic = made[parent] = Comment(ap_id=urls.new_comment(), page_id=page.id, status="removed")
+            db.add(topic)
+            db.flush()
+        topic = (topic.topic or topic) if topic else None
+        comment = Comment(ap_id=urls.new_comment(), page_id=page.id, author_id=_author(db, c["attributedTo"]).id,
+                          title="" if topic else clean_line(text_of(c.get("name")), 200), source=c["source"],
+                          license=clean_line(text_of(c.get("license")), 300), outside=c.get("wikiComment") is False,
+                          status="shown", confirmed=False,
+                          published_at=min(parse_time(c["published"]) or utcnow(), utcnow()))
+        comment.page, comment.topic = page, topic
+        db.add(comment)
+        db.flush()
+        made[c["id"]] = comment

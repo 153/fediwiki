@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, captcha, imports, pages, ratelimit, wikis
+from .. import accounts, alerts, captcha, imports, pages, ratelimit, wikis
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
@@ -15,7 +15,7 @@ from ..ap.serialize import user_actor
 from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
-from ..models import BlockedServer, Delivery, User, Wiki, utcnow
+from ..models import BlockedServer, Delivery, Page, User, Wiki, utcnow
 from ..wikitext import DOMAIN_RE, clean_line
 from .deps import MODES, THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
 
@@ -102,6 +102,29 @@ def login(request: Request, username: str = Form(""), password: str = Form(""), 
     return go(safe_path(next))
 
 
+@router.get("/reset/{token}")
+def reset_page(request: Request, token: str, db: Session = Depends(get_db)):
+    return _reset_page(request, accounts.who_resets(db, token))
+
+
+def _reset_page(request: Request, who: User, status: int = 200, error: str = ""):
+    response = render(request, "reset.html", None, status=status, who=who, error=error)
+    response.headers.update({"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    return response
+
+
+@router.post("/reset/{token}", dependencies=FORM)
+def reset_password(request: Request, token: str, new: str = Form(""), db: Session = Depends(get_db)):
+    who = accounts.who_resets(db, token)
+    try:
+        accounts.reset_password(db, token, new)
+    except ServiceError as e:
+        return _reset_page(request, who, e.status, e.message)
+    request.session.clear()
+    flash(request, "Your password is changed. Log in with the new one.")
+    return go("/login")
+
+
 @router.post("/logout", dependencies=FORM)
 def logout(request: Request):
     request.session.clear()
@@ -150,6 +173,29 @@ def delete_account(request: Request, password: str = Form(""), user: User = Depe
     request.session.clear()
     flash(request, "Your account is deleted.")
     return go("/")
+
+
+# ---- alerts ---------------------------------------------------------------------------------------
+
+
+@router.get("/alerts")
+def alerts_page(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """New ones are marked as new this time, and not the next."""
+    rows = alerts.latest(db, user)
+    new = {a.id for a in rows if not a.seen}
+    if new:
+        alerts.mark_seen(db, user)
+    return render(request, "alerts.html", user, alerts=rows, new=new, watched=alerts.watched(db, user))
+
+
+@router.post("/page/{page_id}/watch", dependencies=FORM)
+def watch(page_id: int, stop: str = Form(""), back: str = Form(""), user: User = Depends(require_user),
+          db: Session = Depends(get_db)):
+    page = db.get(Page, page_id)
+    if page is None or page.revision is None or page.wiki.deleted:
+        raise HTTPException(404, "There's no such page.")
+    alerts.set_watching(db, user, page, not stop)
+    return go(safe_path(back or page.path))
 
 
 # ---- people ----------------------------------------------------------------------------------------
@@ -242,6 +288,18 @@ def admin_user(request: Request, username: str = Form(""), action: str = Form(""
     db.commit()
     flash(request, f"@{who.username} is {done}.")
     return go("/admin")
+
+
+@router.post("/admin/reset", dependencies=FORM)
+def admin_reset(request: Request, username: str = Form(""), admin: User = Depends(require_admin),
+                db: Session = Depends(get_db)):
+    who = accounts.find_local(db, username)
+    if who is None or who.is_bot or who.deleted:
+        raise ServiceError("There's no such account here.", 404)
+    response = render(request, "reset_link.html", admin, who=who, link=accounts.make_reset_link(db, admin, who),
+                      days=accounts.RESET_DAYS)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @router.post("/admin/server", dependencies=FORM)

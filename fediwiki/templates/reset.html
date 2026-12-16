@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block title %}New password · {{ settings.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>Choose a new password</h1>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+<form class="card narrow" method="post">{{ token(csrf) }}
+  <p>For the account <strong>{{ who.username }}</strong>. You'll be logged out everywhere else.</p>
+  <input type="hidden" name="username" value="{{ who.username }}" autocomplete="username">
+  <label>New password <input type="password" name="new" required minlength="8" autocomplete="new-password" autofocus></label>
+  <button>Change it</button></form>
+{% endblock %}

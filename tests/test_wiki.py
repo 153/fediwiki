@@ -496,3 +496,234 @@ def test_protocol_document_matches():
     blocks = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", text, re.S)]
     assert next(b["@context"] for b in blocks if isinstance(b.get("@context"), list) and len(b["@context"]) == 3
                 and isinstance(b["@context"][2], dict)) == CONTEXT
+
+
+# ---- talk, alerts, resets, feeds and looks ------------------------------------------------------------
+
+
+def comments_on(page_id):
+    from fediwiki.models import Comment
+    with db() as s:
+        return list(s.scalars(select(Comment).where(Comment.page_id == page_id).order_by(Comment.id)))
+
+
+def test_talk(people, make_client):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("talky", "reviewNewcomers")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+    talk = f"/page/{page.id}/talk"
+    assert "Nobody has said anything" in ann.get(talk)
+    r = ann.post(talk, title="Salt?", source="How <script>much</script> **salt**? See [[Bread]].")
+    assert r.status_code == 303 and r.headers["location"].startswith(talk + "#c")
+    topic = comments_on(page.id)[0]
+    html = ann.get(talk)
+    assert "Salt?" in html and "<strong>salt</strong>" in html and "<script>much" not in html
+    assert f'/w/{w}/Bread" class="wikilink"' in html or 'class="wikilink"' in html
+    assert '<span class="count">1</span>' in ann.get(f"/w/{w}/Bread")
+    assert "Salt?" in ann.get(f"/wiki/{w}/recent")
+    assert ann.post(talk, title="", source="x").status_code == 400
+    assert ann.post(talk, title="Empty", source="  ").status_code == 400
+    r = ann.post(talk, title="Long", source="y" * 20_001)
+    assert r.status_code == 413 and "yyyy" in r.text                          # what they wrote isn't lost
+
+    # A newcomer's comment waits.
+    assert "wait for a moderator" in bob.get(talk)
+    assert bob.post(talk, source="A pinch.", topic=topic.id).status_code == 303
+    reply = comments_on(page.id)[-1]
+    assert reply.status == "held"
+    assert "A pinch." in bob.get(talk) and "A pinch." not in ann.get(talk)
+    assert "A pinch." in ann.get("/review") and "1 to review" in ann.get("/")
+    assert bob.post(f"/comments/{reply.id}/approve").status_code == 403
+    assert ann.post(f"/comments/{reply.id}/approve").status_code == 303
+    assert ann.post(f"/comments/{reply.id}/approve").status_code == 400
+    visitor = make_client()
+    assert "A pinch." in visitor.get(talk).text and "Log in</a> to comment" in visitor.get(talk).text
+    assert "replied in" in ann.get("/alerts")
+
+    bob.post(talk, source="Nonsense.", title="Hm")
+    silly = comments_on(page.id)[-1]
+    ann.post(f"/comments/{silly.id}/reject", note="Not helpful")
+    assert "Not helpful" in bob.get(talk) and "Nonsense." not in ann.get(talk)
+
+    # Talking about a locked page is fine. Others' comments can't be removed, except by moderators.
+    ann.post(f"/page/{page.id}/lock", on="1")
+    assert bob.post(f"/comments/{topic.id}/remove").status_code == 403
+    path = topic.ap_id.removeprefix("http://testserver")
+    note = visitor.get(path, headers=AP).json()
+    assert note["wikiComment"] is True and note["inReplyTo"] == page.ap_id and note["name"] == "Salt?"
+    assert visitor.get(path).status_code == 303
+    listing = visitor.get(f"/page/{page.id}/comments", params={"page": 1}, headers=AP).json()
+    assert [n["source"]["content"] for n in listing["orderedItems"]][1:] == ["A pinch.\n"]
+    assert listing["orderedItems"][1]["inReplyTo"] == topic.ap_id
+    assert ann.post(f"/comments/{topic.id}/remove").status_code == 303
+    html = visitor.get(talk).text
+    assert "This comment was removed." in html and "A pinch." in html and "Salt?" not in html
+    assert visitor.get(path, headers=AP).status_code == 410
+    assert bob.post(talk, source="More.", topic=topic.id).status_code == 400
+    assert bob.post(f"/comments/{reply.id}/remove").status_code == 303
+    assert "A pinch." not in visitor.get(talk).text
+    ann.post(f"/wiki/{w}/role", who=bob.name, role="banned")
+    assert bob.post(talk, source="Back again.", title="Me").status_code == 403
+
+
+def test_watching(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("watched")
+    ann.write(w, "Bread", "one")
+    page = page_of(w, "Bread")
+    assert 'aria-label="Watch this page"' in bob.get(f"/w/{w}/Bread")
+    assert "1 new" not in bob.get("/")
+    r = bob.post(f"/page/{page.id}/watch", back=f"/w/{w}/Bread")
+    assert r.status_code == 303 and 'aria-label="Stop watching' in bob.get(f"/w/{w}/Bread")
+    ann.edit(page.id, "two")
+    ann.edit(page.id, "three")
+    bob.edit(page.id, "four")                                                  # their own doesn't count
+    assert ">1 new</a>" in bob.get("/")                                          # both changes are one alert
+    ann.post(f"/page/{page.id}/talk", title="Why?", source="Why four?")
+    assert ">2 new</a>" in bob.get("/")
+    html = bob.get("/alerts")
+    assert f"/page/{page.id}/diff?old=1&amp;new=3" in html and "the latest of 2 changes" in html
+    assert "commented on" in html and html.count('class="mark new"') == 2
+    assert "new</a>" not in bob.get("/") and 'class="mark new"' not in bob.get("/alerts")
+    bob.post(f"/page/{page.id}/watch", stop="1", back="https://evil.example/")
+    ann.edit(page.id, "five")
+    assert "new</a>" not in bob.get("/") and "Stop watching" not in bob.get("/alerts")
+
+
+def test_password_reset(people, make_client):
+    ann, bob = people("ann"), people("bob")
+    from fediwiki.models import PasswordReset, User
+    assert ann.post("/admin/reset", username=bob.name).status_code == 403
+    with db() as s:
+        s.scalar(select(User).where(User.username == ann.name)).is_admin = True
+        s.commit()
+    r = ann.post("/admin/reset", page="/admin", username=bob.name)
+    first = re.search(r'value="http://testserver(/reset/[^"]+)"', r.text)[1]
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    link = re.search(r'value="http://testserver(/reset/[^"]+)"',
+                     ann.post("/admin/reset", page="/admin", username=bob.name).text)[1]
+    c = make_client()
+    assert c.get(first).status_code == 404                                       # the newer link replaced it
+    page = c.get(link)
+    assert bob.name in page.text and page.headers["cache-control"] == "no-store"
+    with db() as s:
+        assert link.split("/")[-1] not in "".join(s.scalars(select(PasswordReset.token)))
+    assert c.post(link, data={"csrf": csrf_of(page.text), "new": "short"}).status_code == 400
+    assert c.post(link, data={"csrf": csrf_of(c.get(link).text), "new": "a better horse"}).headers["location"] == "/login"
+    assert c.get(link).status_code == 404
+    assert bob.c.get("/settings").status_code in (302, 303)                        # logged out elsewhere
+
+    def login(password):
+        return c.post("/login", data={"csrf": csrf_of(c.get("/login").text), "username": bob.name, "password": password})
+    assert login("correct horse").status_code != 303 and login("a better horse").status_code == 303
+    assert "made a password reset link" in ann.get("/log")
+    link = re.search(r'value="http://testserver(/reset/[^"]+)"',
+                     ann.post("/admin/reset", page="/admin", username=bob.name).text)[1]
+    with db() as s:
+        from datetime import timedelta
+        for row in s.scalars(select(PasswordReset)):
+            row.created_at -= timedelta(days=3)
+        s.commit()
+    assert c.get(link).status_code == 404
+
+
+def test_feeds(people):
+    from xml.etree import ElementTree
+    ann = people("ann")
+    w = ann.wiki("fed")
+    ann.write(w, "Bread & butter", "one thing")
+    page = page_of(w, "Bread & butter")
+    ann.edit(page.id, "one thing more", summary="Better & <shorter>")
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    for path, count in ((f"/wiki/{w}/feed", 3), (f"/page/{page.id}/feed", 2)):
+        r = ann.c.get(path)
+        assert r.status_code == 200 and r.headers["content-type"].startswith("application/atom+xml")
+        entries = ElementTree.fromstring(r.content).findall("a:entry", ns)
+        assert len(entries) == count
+        assert entries[0].find("a:title", ns).text == "Bread & butter"
+        assert entries[0].find("a:summary", ns).text == "Better & <shorter>"
+        address = entries[0].find("a:link", ns).get("href").removeprefix("http://testserver")
+        assert "<ins>" in ann.get(address)
+        assert ann.c.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304
+    assert f'href="/wiki/{w}/feed"' in ann.get(f"/w/{w}")
+    assert ann.c.get("/wiki/nothing-here/feed").status_code == 404
+
+
+def test_looks(people):
+    from PIL import Image
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("looks")
+    ann.write(w, "Start", "x")
+    settings, look = f"/wiki/{w}/settings", f"/wiki/{w}/look"
+    assert "data-accent" not in re.search("<html[^>]*>", ann.get(f"/w/{w}"))[0]
+    r = ann.post(look, page=settings, files={"logo": ("l.png", picture(), "image/png")}, accent="teal",
+                 menu="### Here\n- [[Start]]\n- <script>x</script>")
+    assert r.status_code == 303, r.text
+    html = ann.get(f"/w/{w}")
+    assert 'data-accent="teal"' in re.search("<html[^>]*>", html)[0]
+    menu = re.search(r'<div class="side-menu">(.*?)</div>', html, re.S)[1]
+    assert f"/w/{w}/Start" in menu and "<script" not in menu
+    path = re.search(r'src="(?:http://testserver)?(/logo/[^"]+)"', html)[1]
+    r = ann.c.get(path)
+    assert r.headers["content-type"] == "image/png" and max(Image.open(io.BytesIO(r.content)).size) <= 256
+    actor = ann.c.get(f"/w/{w}", headers=AP).json()
+    assert actor["accent"] == "teal" and actor["icon"]["url"].endswith(path) and actor["menu"]["content"].startswith("### Here")
+    assert actor["commentPolicy"] == "wikis"
+    assert ann.post(look, page=settings, accent="plaid").status_code == 400
+    assert ann.post(look, page=settings, menu="é" * 2600).status_code == 413
+    assert ann.post(look, page=settings, files={"logo": ("l.png", b"not a picture", "image/png")}).status_code == 400
+    assert bob.post(look, accent="red").status_code == 403
+
+    # It all comes along in a download, with the talk pages.
+    page = page_of(w, "Start")
+    ann.post(f"/page/{page.id}/talk", title="Hello", source="First.")
+    ann.post(f"/page/{page.id}/talk", source="Second.", topic=comments_on(page.id)[0].id)
+    from fediwiki import archive, wikis
+    from fediwiki.models import User
+    with db() as s:
+        wiki = wikis.find(s, w)
+        data = ann.c.get(f"/wiki/{w}/download").content
+        who = s.scalar(select(User).where(User.username == ann.name))
+        new = archive.restore(s, who, io.BytesIO(data), f"{w}2")
+        assert new.accent == "teal" and new.menu == wiki.menu and new.logo_url != wiki.logo_url and new.logo_url
+    copy = page_of(f"{w}2", "Start")
+    first, second = comments_on(copy.id)
+    assert first.title == "Hello" and second.topic_id == first.id and second.source == "Second.\n"
+    assert first.ap_id != comments_on(page.id)[0].ap_id
+    html = ann.get(f"/page/{copy.id}/talk")
+    assert "Second." in html and "author not confirmed" in html
+    ann.post(look, page=settings, no_logo="1")
+    assert "/logo/" not in ann.get(f"/w/{w}") and ann.c.get(path).status_code == 404
+
+
+def test_upgrading(tmp_path):
+    """A database from version 2 ends up like a new one."""
+    from sqlalchemy import create_engine, inspect
+    from fediwiki import models, search  # noqa: F401
+    from fediwiki.db import MIGRATIONS, SCHEMA_VERSION, Base
+
+    def made(name):
+        engine = create_engine(f"sqlite:///{tmp_path / name}")
+        Base.metadata.create_all(engine)
+        with engine.begin() as conn:
+            search.create(conn)
+        return engine
+
+    def shape(engine):
+        i = inspect(engine)
+        return {t: ({c["name"]: (str(c["type"]), c["nullable"]) for c in i.get_columns(t)},
+                    sorted((x["name"] or "", tuple(x["column_names"]), bool(x["unique"])) for x in i.get_indexes(t)),
+                    sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
+                for t in i.get_table_names() if not t.startswith("page_index")}
+    new, old = made("new.db"), made("old.db")
+    assert SCHEMA_VERSION == 3
+    with old.begin() as conn:
+        for table in ("alerts", "watches", "comments", "password_resets", "logos"):
+            conn.exec_driver_sql(f"DROP TABLE {table}")
+        for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu")),
+                               ("pages", ("comments_url", "talk_fetched_at"))):
+            for column in columns:
+                conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
+        MIGRATIONS[3](conn)
+    assert shape(old) == shape(new)

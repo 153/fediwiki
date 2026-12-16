@@ -73,6 +73,10 @@ class Wiki(Base):
     followers_url: Mapped[str | None]
     pages_url: Mapped[str | None]
     files_url: Mapped[str | None]
+    comment_policy: Mapped[str | None]           # who may use talk pages: wikis or anyone. None: its server has none
+    logo_url: Mapped[str | None]
+    accent: Mapped[str] = mapped_column(default="")              # one of wikis.ACCENTS
+    menu: Mapped[str] = mapped_column(Text, default="")          # wiki text for the sidebar
     public_key_pem: Mapped[str | None] = mapped_column(Text)
     private_key_pem: Mapped[str | None] = mapped_column(Text)
     creator_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
@@ -138,6 +142,8 @@ class Page(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     fetched_at: Mapped[datetime | None]
+    comments_url: Mapped[str | None]                           # for copies: where the talk page's comments are
+    talk_fetched_at: Mapped[datetime | None]
     wiki: Mapped[Wiki] = relationship()
     revision: Mapped["Revision | None"] = relationship(foreign_keys=[revision_id], post_update=True)
 
@@ -221,6 +227,91 @@ class Edit(Base):
     wiki: Mapped[Wiki] = relationship()
     page: Mapped[Page | None] = relationship()
     revision: Mapped[Revision | None] = relationship()
+
+
+class Comment(Base):
+    """A comment on a page's talk page. One without a topic starts a topic; the others are replies in one.
+
+    status: sending (no answer yet), held, shown, refused, removed, unanswered (gave up).
+    """
+    __tablename__ = "comments"
+    __table_args__ = (Index("ix_comments_page", "page_id", "status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ap_id: Mapped[str] = mapped_column(unique=True)
+    activity_id: Mapped[str | None] = mapped_column(index=True)      # the Create that brought it, which answers name
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"))
+    topic_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id"), index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)   # None: a removed one we never saw
+    title: Mapped[str] = mapped_column(default="")                   # of the topic it starts
+    source: Mapped[str] = mapped_column(Text, default="")
+    license: Mapped[str] = mapped_column(default="")
+    outside: Mapped[bool] = mapped_column(default=False)             # a reply from software that isn't a wiki
+    status: Mapped[str] = mapped_column(default="sending")
+    reason: Mapped[str | None]
+    note: Mapped[str] = mapped_column(default="")
+    confirmed: Mapped[bool | None]                                   # as for a revision
+    confirm_tries: Mapped[int] = mapped_column(default=0)
+    confirm_at: Mapped[datetime | None]
+    sent_at: Mapped[datetime | None]
+    sends: Mapped[int] = mapped_column(default=0)
+    published_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+    page: Mapped[Page] = relationship()
+    author: Mapped[User | None] = relationship()
+    topic: Mapped["Comment | None"] = relationship(remote_side=[id])
+
+    @property
+    def path(self) -> str:
+        return f"/page/{self.page_id}/talk#c{self.id}"
+
+
+class Watch(Base):
+    """Someone here wants to hear about changes to a page."""
+    __tablename__ = "watches"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"), primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    page: Mapped[Page] = relationship()
+
+
+class Alert(Base):
+    """kind: change (to a watched page), comment (on a watched page) or reply (in a topic they're in)."""
+    __tablename__ = "alerts"
+    __table_args__ = (Index("ix_alerts_user", "user_id", "seen"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str]
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"))
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    comment_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id"))
+    old: Mapped[int | None]                          # for changes: the versions before and after them
+    new: Mapped[int | None]
+    seen: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    page: Mapped[Page] = relationship()
+    actor: Mapped[User] = relationship(foreign_keys=[actor_id])
+    comment: Mapped[Comment | None] = relationship()
+
+
+class PasswordReset(Base):
+    """A link an admin made for someone who lost their password. Only a digest of it is kept."""
+    __tablename__ = "password_resets"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    token: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship()
+
+
+class Logo(Base):
+    """The picture that stands for a subwiki here."""
+    __tablename__ = "logos"
+
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class Link(Base):

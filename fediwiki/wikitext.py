@@ -57,6 +57,17 @@ def plain_text(markup: str | None, limit: int = 1000) -> str:
     return clean_line(html.unescape(nh3.clean(text, tags=set())), limit)
 
 
+def block_text(markup: str | None) -> str:
+    """The words in some HTML, with its line breaks."""
+    text = re.sub(r"\s+", " ", str(markup or ""))
+    text = re.sub(r"<br\b[^>]*>", "\n", text, flags=re.I)
+    text = re.sub(r"</(?:p|div|li|blockquote|h\d)>", "\n\n", text, flags=re.I)
+    text = html.unescape(nh3.clean(text, tags=set()))
+    text = "".join(c for c in text if c == "\n" or unicodedata.category(c) not in ("Cc", "Cs"))
+    lines = "\n".join(line.strip() for line in text.split("\n"))
+    return normalize_text(re.sub(r"\n{3,}", "\n\n", lines).strip())
+
+
 # ---- titles ----------------------------------------------------------------------------------
 
 

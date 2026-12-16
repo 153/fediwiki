@@ -13,7 +13,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import pages, urls, wikis
+from . import alerts, pages, urls, wikis
 from .config import settings
 from .errors import ServiceError
 from .merge import Merged, has_markers, merge3, merge_title
@@ -270,6 +270,8 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
     page.revision, page.revision_number, page.updated_at = revision, revision.number, revision.published_at
     db.flush()
     pages.index(db, page, source)
+    if not is_new:
+        alerts.page_changed(db, page, revision, revision.number - 1)
     _accept(db, edit, page, revision)
     outbound.announce_page(db, page, created=is_new)
 

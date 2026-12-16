@@ -510,3 +510,163 @@ def test_moving_by_download(ann, bob, eve):
     there = bob.page(f"moved@{eve.server.domain}", "Story")
     assert there["source"] == "Once.\n"
     assert "ann" in bob.get(f"/page/{there['id']}/history")
+
+
+def comments(server, page_title):
+    return server.sql("SELECT c.*, u.ap_id author, t.ap_id topic FROM comments c JOIN pages p ON p.id=c.page_id "
+                      "LEFT JOIN users u ON u.id=c.author_id LEFT JOIN comments t ON t.id=c.topic_id "
+                      "WHERE p.title=? ORDER BY c.id", page_title)
+
+
+def said(server, page_title, status="shown"):
+    return {c["source"].strip() for c in comments(server, page_title) if c["status"] == status}
+
+
+def comment(person, wiki, about, source, **more):
+    page = person.page(wiki, about)
+    r = person.post(f"/page/{page['id']}/talk", source=source, **more)
+    assert r.status_code == 303, r.text
+    return comments(person.server, about)[-1]
+
+
+def test_19_to_22_talk(servers, ann, bob, eve):
+    w = ann.wiki("chatty")
+    ann.write("chatty", "Dough", "x")
+    for person in (bob, eve):
+        person.get(f"/w/{w}/Dough")
+    eve.post(f"/wiki/{w}/follow")
+    wait_for(lambda: eve.server.sql("SELECT 1 FROM follows WHERE accepted"), "the follow")
+    eve.post(f"/page/{eve.page(w, 'Dough')['id']}/watch")
+
+    topic = comment(bob, w, "Dough", "How long?", title="Baking")                             # 19
+    wait_for(lambda: "How long?" in said(ann.server, "Dough"), "the comment to arrive")
+    wait_for(lambda: "How long?" in said(bob.server, "Dough"), "the answer")
+    wait_for(lambda: "How long?" in said(eve.server, "Dough"), "the announcement")
+    wait_for(lambda: comments(eve.server, "Dough")[0]["confirmed"] == 1, "the check")
+    assert "commented on" in eve.get("/alerts")
+    comment(eve, w, "Dough", "An hour.", topic=comments(eve.server, "Dough")[0]["id"])
+    wait_for(lambda: "An hour." in said(ann.server, "Dough"), "the reply to arrive")
+    assert comments(ann.server, "Dough")[1]["topic"] == topic["ap_id"]
+    # Bob's server doesn't follow, so it asks when the talk page is opened.
+    bob.server.sql("UPDATE pages SET talk_fetched_at=NULL")
+    html = bob.get(f"/page/{bob.page(w, 'Dough')['id']}/talk")
+    assert "An hour." in html and "How long?" in html and "author not confirmed" not in html
+    assert "replied in" in bob.get("/alerts")
+
+    note = {"id": topic["ap_id"], "type": "Note", "wikiComment": True, "attributedTo": bob.id}              # 21
+    page_id, wiki_id = ann.page("chatty", "Dough")["ap_id"], f"{ann.server.base}/w/chatty"
+    inbox = f"{ann.server.base}/inbox"
+    note = httpx.get(topic["ap_id"], headers=AP).json()
+    create = {"id": topic["activity_id"], "type": "Create", "actor": bob.id, "object": note}
+    assert signed(bob, create, inbox) == 202 and len(comments(ann.server, "Dough")) == 2
+    new = {**note, "id": f"{bob.server.base}/comment/forged"}
+    new.pop("@context", None)
+    assert signed(eve, {**create, "id": f"{bob.server.base}/x1", "object": new}, inbox) in (401, 403)
+    assert signed(eve, {**create, "id": f"{eve.server.base}/x2", "actor": eve.id, "object": new}, inbox) == 403
+    assert len(comments(ann.server, "Dough")) == 2
+    for n, (reason, changes) in enumerate({
+            "invalid": {"source": {"content": " ", "mediaType": "text/markdown"}}, "license-mismatch": {"license": "x"},
+            "topic-gone": {"inReplyTo": f"{ann.server.base}/comment/none"}, "expired": {"published": "2020-01-01T00:00:00Z"},
+    }.items()):
+        bad = {**new, "id": f"{bob.server.base}/comment/bad{n}", **changes}
+        assert signed(bob, {**create, "id": f"{bob.server.base}/bad{n}", "object": bad}, inbox, 202)
+        last = comments(ann.server, "Dough")[-1]
+        assert (last["status"], last["reason"]) == ("refused", reason)
+    # Only the subwiki can announce comments, and only its own.
+    fake = {"id": f"{bob.server.base}/y", "type": "Announce", "actor": bob.id,
+            "object": {**create, "object": {**new, "attributedTo": ann.id}}}
+    signed(bob, fake, f"{eve.server.base}/inbox")
+    assert len(comments(eve.server, "Dough")) == 2
+
+    bob.post(f"/comments/{topic['id']}/remove")                                                     # 22
+    for server in servers:
+        wait_for(lambda: "How long?" not in said(server, "Dough"), f"the removal on {server.name}")
+    assert said(ann.server, "Dough") == said(eve.server, "Dough") == {"An hour."}
+    reply = [c for c in comments(ann.server, "Dough") if c["source"].strip() == "An hour."][0]
+    ann.post(f"/comments/{reply['id']}/remove", note="Wrong")
+    wait_for(lambda: not said(eve.server, "Dough"), "the second removal")
+    bob.server.sql("UPDATE pages SET talk_fetched_at=NULL")
+    assert "An hour." not in bob.get(f"/page/{bob.page(w, 'Dough')['id']}/talk")
+    assert page_id and wiki_id
+
+
+def test_20_talk_review(ann, bob):
+    w = ann.wiki("shy", "reviewNewcomers")
+    ann.write("shy", "Manners", "x")
+    comment(bob, w, "Manners", "Hello!", title="Hi")
+    wait_for(lambda: "Hello!" in said(bob.server, "Manners", "held"), "the comment to be held")
+    assert "Only you can see this" in bob.get(f"/page/{bob.page(w, 'Manners')['id']}/talk")
+    ann.post(f"/comments/{comments(ann.server, 'Manners')[-1]['id']}/approve")
+    wait_for(lambda: "Hello!" in said(bob.server, "Manners"), "the approval")
+    comment(bob, w, "Manners", "Buy things.", title="Offer")
+    wait_for(lambda: "Buy things." in said(ann.server, "Manners", "held"), "the second comment")
+    ann.post(f"/comments/{comments(ann.server, 'Manners')[-1]['id']}/reject", note="No adverts")
+    wait_for(lambda: "Buy things." in said(bob.server, "Manners", "refused"), "the refusal")
+    assert "No adverts" in bob.get(f"/page/{bob.page(w, 'Manners')['id']}/talk")
+
+
+def test_talk_while_the_home_server_is_down(ann, bob):
+    w = ann.wiki("sleepy")
+    ann.write("sleepy", "Nap", "x")
+    bob.page(w, "Nap")
+    ann.server.stop()
+    try:
+        comment(bob, w, "Nap", "Anyone?", title="Hello")
+        time.sleep(1)
+        assert said(bob.server, "Nap", "sending") == {"Anyone?"}
+        html = bob.get(f"/page/{bob.page(w, 'Nap')['id']}/talk")
+        assert "On its way to" in html and "reached right now" in html
+    finally:
+        ann.server.start()
+    wait_for(lambda: said(bob.server, "Nap") == {"Anyone?"}, "the comment to be shown")
+    # As if the answer had been lost.
+    bob.server.sql("UPDATE comments SET status='sending', sent_at=? WHERE source LIKE 'Anyone%'",
+                   (datetime.now(timezone.utc) - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S.%f"))
+    wait_for(lambda: said(bob.server, "Nap") == {"Anyone?"}, "the answer to the second sending")
+    assert len(comments(ann.server, "Nap")) == 1
+
+
+def test_23_replies_from_other_software(ann, bob, eve):
+    """Eve's server stands in for Mastodon."""
+    ann.wiki("plaza")
+    ann.write("plaza", "Square", "x")
+    page, public = ann.page("plaza", "Square"), "https://www.w3.org/ns/activitystreams#Public"
+    inbox = f"{ann.server.base}/inbox"
+
+    def reply(n, text, to=(public,), about=None, **more):
+        note = {"id": f"{eve.server.base}/statuses/{n}", "type": "Note", "attributedTo": eve.id, "to": list(to),
+                "inReplyTo": about or page["ap_id"], "content": text, "name": None,
+                "published": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **more}
+        return signed(eve, {"id": f"{eve.server.base}/statuses/{n}/activity", "type": "Create", "actor": eve.id,
+                            "to": list(to), "object": note}, inbox)
+    reply(1, "<p>Off by default</p>")
+    assert not comments(ann.server, "Square")
+    assert httpx.get(page["ap_id"], headers=AP).json()["commentsEnabled"] is False
+    r = ann.post("/wiki/plaza/settings", title="Plaza", policy="open", talk="anyone")
+    assert r.status_code == 303
+    assert httpx.get(page["ap_id"], headers=AP).json()["commentsEnabled"] is True
+    reply(2, "<p>Just between us</p>", to=(ann.id,))
+    assert not comments(ann.server, "Square")
+    reply(3, '<p><span class="h-card"><a href="x">@<span>plaza</span></a></span> Nice <b>page</b> &lt;b&gt;</p><p>Really</p>')
+    first = comments(ann.server, "Square")[-1]
+    assert first["source"].strip() == "Nice page <b>\n\nReally" and first["outside"] and first["status"] == "shown"
+    reply(4, "<p>And another</p>", about=first["ap_id"])
+    reply(5, "<p>Deeper</p>", about=f"{eve.server.base}/statuses/4", to=(f"{eve.id}/followers",), cc=[public])
+    assert [c["topic"] for c in comments(ann.server, "Square")] == [None, first["ap_id"], first["ap_id"]]
+    assert not ann.server.sql("SELECT 1 FROM deliveries WHERE payload LIKE '%/statuses/3/activity%' AND "
+                              "payload LIKE '%\"Accept\"%'")
+    html = ann.get(f"/page/{page['id']}/talk")
+    assert "from the Fediverse" in html and "Nice page &lt;b&gt;" in html
+    html = bob.get(f"/page/{bob.page(f'plaza@{ann.server.domain}', 'Square')['id']}/talk")
+    assert "Really" in html and "Deeper" in html and "from the Fediverse" in html
+    signed(eve, {"id": f"{eve.server.base}/del4", "type": "Delete", "actor": eve.id,
+                 "object": {"id": f"{eve.server.base}/statuses/4", "type": "Tombstone"}}, inbox)
+    assert said(ann.server, "Square") == {"Nice page <b>\n\nReally", "Deeper"}
+
+
+def test_looks_travel(ann, bob):
+    w = ann.wiki("pretty")
+    r = ann.post("/wiki/pretty/look", accent="violet", menu="- [[Home]]")
+    assert r.status_code == 303, r.text
+    html = bob.get(f"/w/{w}")
+    assert 'data-accent="violet"' in html and 'class="side-menu"' in html and f"/w/{w}" in html

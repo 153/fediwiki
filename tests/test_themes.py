@@ -24,6 +24,15 @@ def colours(theme, mode):
     return found
 
 
+def accents():
+    """Each subwiki colour, with its [light, dark] pairs."""
+    from fediwiki.wikis import ACCENTS
+    for name in filter(None, ACCENTS):
+        block = re.search(rf"^:root\[data-accent={name}\]:not\(\[data-theme=contrast\]\).*?{{(.*?)^}}", CSS, re.S | re.M)
+        assert block, f"{name} isn't in style.css"
+        yield name, {n: pair for n, *pair in re.findall(r"--([a-z-]+): light-dark\((#\w{6}), (#\w{6})\)", block[1])}
+
+
 def contrast(a, b):
     def light(colour):
         parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -42,6 +51,16 @@ def test_contrast(theme, mode):
     pairs += [("link-ink", "link"), ("ink", "warn"), ("gone-ink", "gone"), ("came-ink", "came")]
     low = {f"{a} on {b}": round(contrast(c[a], c[b]), 2) for a, b in pairs if contrast(c[a], c[b]) < 4.5}
     assert not low
+
+
+@pytest.mark.parametrize("mode", [0, 1], ids=["light", "dark"])
+@pytest.mark.parametrize("theme", THEMES)
+def test_accent_contrast(theme, mode):
+    c = colours(theme, mode)
+    for name, accent in accents():
+        link = accent["link"][mode]
+        assert min(contrast(link, c[on]) for on in ("page", "sheet", "wash")) >= 4.5, (name, theme)
+        assert contrast(link, accent["link-ink"][mode]) >= 4.5, name
 
 
 def test_choosing(make_client):

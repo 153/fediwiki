@@ -21,13 +21,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import pages, urls, wikis
+from .. import alerts, pages, urls, wikis
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
-from ..models import BlockedServer, Edit, Page, Revision, User, Wiki, utcnow
-from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, clean_line, clean_title, digest, parse_wiki_address,
-                        plain_text, title_key)
+from ..models import BlockedServer, Comment, Edit, Page, Revision, User, Wiki, utcnow
+from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_title, digest,
+                        parse_wiki_address, plain_text, title_key)
 from . import ACCEPT, as_list, id_of, parse_time, text_of
 from .signatures import sign_request
 
@@ -40,6 +40,7 @@ PAGE_REFRESH = timedelta(minutes=5)          # for subwikis nobody here follows
 FOLLOWED_REFRESH = timedelta(days=1)         # those we follow tell us about changes
 USER_TYPES = {"Person", "Service", "Application", "Organization"}
 MAX_BACKFILL = 1000
+MAX_COMMENTS = 5000
 
 
 class FetchError(Exception):
@@ -242,6 +243,11 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         wiki.inbox, wiki.shared_inbox = data["inbox"], _shared_inbox(data)
         wiki.followers_url, wiki.pages_url = id_of(data.get("followers")), _same_host(data, data.get("pages"))
         wiki.files_url = _same_host(data, data.get("files"))
+        wiki.comment_policy = {"wikis": "wikis", "anyone": "anyone"}.get(text_of(data.get("commentPolicy")))
+        accent, menu, icon = text_of(data.get("accent")), _source({"source": data.get("menu")}) or "", data.get("icon")
+        wiki.accent = accent if accent in wikis.ACCENTS else ""
+        wiki.menu = menu if len(menu.encode("utf-8", "replace")) <= wikis.MAX_MENU else ""
+        wiki.logo_url = _same_host(data, icon.get("url")) if isinstance(icon, dict) else None
         wiki.public_key_pem, wiki.fetched_at, wiki.deleted = _pem(data), utcnow(), False
         db.flush()
         return wiki
@@ -424,11 +430,14 @@ def set_current(db: Session, page: Page, revision: Revision) -> None:
     """Show this revision as the page, unless a newer one is already shown."""
     if revision.source is None or revision.number <= page.revision_number and page.revision_id:
         return
+    old = page.revision_number if page.revision_id else 0
     pages.set_title(db, page, revision.title)
     page.revision, page.revision_number, page.updated_at = revision, revision.number, revision.published_at
     page.deleted = False
     db.flush()
     pages.index(db, page, revision.source)
+    if old:
+        alerts.page_changed(db, page, revision, old)
 
 
 def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
@@ -451,6 +460,7 @@ def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
     set_current(db, page, revision)
     if revision.number >= page.revision_number:
         page.url, page.protected = _web_url(data, data.get("url")), data.get("protected") is True
+        page.comments_url = _same_host(data, data.get("replies"))
         if page.deleted:                    # brought back without a new revision
             page.deleted = False
             pages.index(db, page, source)
@@ -564,6 +574,105 @@ def start_backfill(wiki_id: int) -> None:
     threading.Thread(target=backfill, args=(wiki_id,), name="fediwiki-backfill", daemon=True).start()
 
 
+# ---- comments ---------------------------------------------------------------------------------------------
+
+
+def comment_text(data: dict) -> str:
+    """What a Note says: its wiki text, or the words of a post from other software."""
+    source = data.get("source")
+    if isinstance(source, dict) and source.get("mediaType") == "text/markdown" and isinstance(source.get("content"), str):
+        return source["content"]
+    return block_text(text_of(data.get("content")))
+
+
+def mark_shown(db: Session, comment: Comment) -> None:
+    """The subwiki's server shows it. One that was removed stays that way, even if old news of it comes late."""
+    if comment.status not in ("shown", "removed"):
+        comment.status, comment.reason, comment.note = "shown", None, ""
+        db.flush()
+        alerts.commented(db, comment)
+
+
+def store_comment(db: Session, wiki: Wiki, data: dict) -> Comment | None:
+    """Keep a comment that the subwiki's server shows. It may live on another server: the subwiki's is
+    believed for what's on the talk page, and the author's is asked later whether they wrote it."""
+    from ..comments import MAX_BYTES
+    ap_id, author_id, parent_id = data.get("id"), id_of(data.get("attributedTo")), id_of(data.get("inReplyTo"))
+    if not isinstance(ap_id, str) or data.get("type") != "Note" or id_of(data.get("audience")) != wiki.ap_id \
+            or not ap_id.startswith(("https://", "http://")) or not author_id or not parent_id \
+            or max(map(len, (ap_id, author_id, parent_id))) > 1000:
+        raise FetchError("that isn't one of the subwiki's comments")
+    known = db.scalar(select(Comment).where(Comment.ap_id == ap_id))
+    if known is not None and known.page.wiki_id != wiki.id:
+        raise FetchError("the comment is another subwiki's")
+    if known is not None and known.author_id is not None:
+        mark_shown(db, known)
+        return known
+    if urls.is_local(ap_id):
+        raise FetchError("nobody here wrote that comment")
+    page = db.scalar(select(Page).where(Page.ap_id == id_of(data.get("page")), Page.wiki_id == wiki.id))
+    if page is None:
+        return None                                      # we don't have the page; its talk page comes with it
+    text = comment_text(data)
+    if not text.strip() or len(text.encode("utf-8", "replace")) > MAX_BYTES * 2:
+        raise FetchError("the comment's text is missing or too long")
+    author = user_or_stub(db, author_id)
+    topic = None
+    if parent_id != page.ap_id:
+        topic = db.scalar(select(Comment).where(Comment.ap_id == parent_id))
+        if topic is None:                                # its topic was removed, or is still on its way
+            topic = Comment(ap_id=parent_id, page_id=page.id, status="removed")
+            db.add(topic)
+            db.flush()
+        topic = topic.topic or topic
+        if topic.page_id != page.id:
+            raise FetchError("the comment replies to another page")
+    comment = known or Comment(ap_id=ap_id, page_id=page.id)
+    home, whose = urls.host_of(ap_id), urls.host_of(author_id)
+    comment.page, comment.author, comment.topic = page, author, topic
+    comment.title = "" if topic else clean_line(text_of(data.get("name")), 200)
+    comment.source, comment.license = text, text_of(data.get("license"))[:300]
+    comment.outside, comment.status = data.get("wikiComment") is False, "sending"
+    comment.published_at = min(parse_time(data.get("published")) or utcnow(), utcnow())
+    # As for a revision: the subwiki's server speaks for its own people.
+    comment.confirmed = False if home != whose else True if home == urls.host_of(wiki.ap_id) else None
+    db.add(comment)
+    db.flush()
+    mark_shown(db, comment)
+    return comment
+
+
+def talk_is_stale(db: Session, page: Page) -> bool:
+    if page.wiki.local:
+        return False
+    limit = FOLLOWED_REFRESH if wikis.has_local_followers(db, page.wiki) else PAGE_REFRESH
+    return page.talk_fetched_at is None or utcnow() - page.talk_fetched_at > limit
+
+
+@_retried
+def refresh_talk(db: Session, page: Page) -> None:
+    """Get a page's comments from the subwiki's server, and drop those it no longer shows."""
+    from ..comments import erase
+    if page.comments_url is None:
+        store_page(db, page.wiki, fetch(db, page.ap_id or ""))
+    if page.comments_url is None:
+        raise FetchError("the subwiki's server has no talk pages")
+    before = {c.ap_id: c for c in db.scalars(select(Comment).where(Comment.page_id == page.id, Comment.status == "shown"))}
+    items = [i for i in list(_walk(db, page.comments_url, MAX_COMMENTS)) if isinstance(i, dict)]
+    for item in items:
+        try:
+            store_comment(db, page.wiki, item)
+        except FetchError as e:
+            log.info("skipped a comment on %s: %s", page.ap_id, e)
+    if len(items) < MAX_COMMENTS:
+        listed = {i.get("id") for i in items}
+        for ap_id, comment in before.items():
+            if ap_id not in listed:
+                erase(comment)
+    page.talk_fetched_at = utcnow()
+    db.commit()
+
+
 # ---- did they really write it? ---------------------------------------------------------------------------
 
 
@@ -581,3 +690,12 @@ def confirm_author(db: Session, revision: Revision) -> bool:
             and id_of(data.get("attributedTo")) == author.ap_id and id_of(data.get("audience")) == page.wiki.ap_id
             and id_of(data.get("page")) == (page.ap_id if revision.number > 1 else None)
             and (revision.merged or data.get("sourceDigest") == revision.digest))
+
+
+def confirm_comment(db: Session, comment: Comment) -> bool:
+    data = fetch(db, comment.ap_id)
+    parent = comment.topic.ap_id if comment.topic else comment.page.ap_id
+    if data.get("id") != comment.ap_id or id_of(data.get("attributedTo")) != comment.author.ap_id:
+        return False
+    # Posts on other software can be changed there afterwards, and may reply to a reply.
+    return comment.outside or (id_of(data.get("inReplyTo")) == parent and comment_text(data) == comment.source)

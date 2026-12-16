@@ -22,6 +22,7 @@
 </table></div>
 {% if revisions|length > 1 %}<p><button class="quiet">Compare the chosen versions</button></p>{% endif %}
 </form>
+<p><a href="/page/{{ page.id }}/feed">Feed of changes to this page</a></p>
 <h2>Everyone who wrote it</h2>
 <p>{% for u, n in writers %}{{ person(u) }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
 {% endblock %}

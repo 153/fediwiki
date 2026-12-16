@@ -8,5 +8,6 @@
   <label>Username <input name="username" value="{{ username or '' }}" required autocomplete="username" autocapitalize="none" autofocus></label>
   <label>Password <input type="password" name="password" required autocomplete="current-password"></label><button>Log in</button></form>
 {% if settings.open_signups %}<p>No account? <a href="/register">Sign up</a></p>{% endif %}
+<p>Forgot your password? <a href="/about">An admin of this server</a> can give you a link to choose a new one.</p>
 <p>Your account lives on one server, but you can edit subwikis on any of them from there. If yours is elsewhere, log in there and search for the subwiki's address.</p>
 {% endblock %}
