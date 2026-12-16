@@ -233,6 +233,8 @@ a.external { text-decoration-style: dotted; }
 .tiny > summary, .reply > summary { color: var(--faint); font-size: .88rem; width: fit-content; } .reply > summary { color: var(--link); font-size: 1rem; }
 .card .text { font-size: 1rem; margin-bottom: 1rem; }
 
+.elsewhere-note { margin: 1rem 0; max-width: 44rem; } .elsewhere-note > summary { width: fit-content; color: var(--link); }
+
 /* ---- lists ---- */
 ul.changes, ul.wikis, ul.pictures { list-style: none; padding: 0; margin: 0; }
 ul.changes li, ul.wikis li { padding: .6rem 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }

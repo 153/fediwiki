@@ -1293,3 +1293,21 @@ def test_adopting(people):
     with db() as s:
         wiki = wikis.find(s, w2)
         assert adoption.is_abandoned(s, wiki) == (adoption.last_seen(s, wiki) is None)
+
+
+def test_joining_a_talk_page_from_another_app(people):
+    ann = people("ann")
+    w = ann.wiki("joinin")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+    at, note = f"/page/{page.id}/talk", "Join in from another app"
+    assert note not in ann.get(at)                                  # replies from elsewhere are off
+    ann.post(f"/wiki/{w}/settings", title="Join", policy="open", talk="anyone")
+    html = ann.get(at)
+    assert note in html and f"<code>{page.ap_id}</code>" in html
+    # The address leads apps to the page as a post, and people to the page. That goes for the front page too.
+    for title in ("Bread", "Home"):
+        path = page_of(w, title).ap_id.removeprefix("http://testserver")
+        found = ann.c.get(path, headers=AP, follow_redirects=True).json()
+        assert (found["type"], found["name"], found["commentsEnabled"]) == ("Article", title, True)
+        ann.get(path)

@@ -32,6 +32,11 @@
   <p class="agree">You can use [[links]] and the rest of <a href="/help" target="_blank" rel="noopener">wiki text</a>. Comments are public, under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>, and other servers keep copies.</p>
   <button>Post</button></form></details>
 {% else %}<p><a href="/login?next={{ here|urlencode }}">Log in</a> to comment.</p>{% endif %}
+{% if wiki.comment_policy == 'anyone' %}<details class="elsewhere-note"><summary>Join in from another app</summary>
+  <p>In Mastodon, Lemmy and other Fediverse apps, this page is a post, and its talk page is the replies to it.</p>
+  <ol><li>Log in to your app, and paste this address into its search: <code>{{ page.ap_id }}</code></li>
+    <li>Open the post it finds, and reply to it. The reply has to be public.</li></ol>
+  <p>Your reply then shows here{% if wiki.edit_policy != 'open' %}, though a moderator may look at it first{% endif %}. Some apps don't show everyone else's comments, so this page is the place to read them all.</p></details>{% endif %}
 {% if not topics %}<p>Nobody has said anything about this page yet.</p>{% endif %}
 {% for t in topics %}
 <section class="topic">
