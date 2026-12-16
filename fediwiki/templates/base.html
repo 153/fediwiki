@@ -11,6 +11,7 @@
 </head>
 <body>
 <a class="skip" href="#content">Skip to the page</a>
+<input type="checkbox" id="menu-open" autocomplete="off" aria-label="Show the menu">
 <header class="site">
   <div class="bar">
     {% block brand %}<a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>{% endblock %}
@@ -41,6 +42,7 @@
         <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>
         <button class="to-light" name="mode" value="light" title="Light mode" aria-label="Switch to light mode">{{ icon("sun") }}</button></form>
     </nav>
+    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
   </div>
 </header>
 <div class="frame{% block frame %}{% endblock %}">

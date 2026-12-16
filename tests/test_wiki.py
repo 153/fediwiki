@@ -148,6 +148,7 @@ def test_editing_a_section(people):
     assert html.index("Intro.") < html.index('class="toc"') < html.index('<h2 id="flour">')
     header = html[html.index('<header class="site">'):html.index("</header>")]
     assert f'<a class="brand" href="/w/{w}"' in header and '<a class="server" href="/">' in header
+    assert html.index('id="menu-open"') < html.index("<header") and 'for="menu-open"' in header      # the phone menu
     assert '<a class="brand" href="/">' in ann.get("/") and 'class="server"' not in ann.get("/")
     path = f"/page/{page.id}/edit?section=flour"
     html = bob.get(path)

@@ -83,6 +83,7 @@ header.site { background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .server:hover { text-decoration: underline; }
 .find { flex: 1; max-width: 28rem; }
 header nav { margin-left: auto; display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
+#menu-open, .menu-button { display: none; }
 .waiting { font-weight: 600; }
 .mode button { display: inline-flex; padding: .4rem; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
 .mode button:hover { background: var(--wash); filter: none; }
@@ -284,11 +285,25 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
 .captcha { display: block; border-radius: 4px; max-width: 100%; }
 
 @media (max-width: 50rem) {
-  .bar { flex-wrap: wrap; gap: .5rem 1rem; } .find { order: 3; flex-basis: 100%; max-width: none; }
-  .frame { padding-top: 1.1rem; }
-  .frame.with-side { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  /* One slim row above the page. Its button shows the rest: search, account and the subwiki's links. */
+  #menu-open { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  #menu-open:not(:checked) ~ header :is(.find, nav, .server), #menu-open:not(:checked) ~ .frame > .side { display: none; }
+  .bar { flex-wrap: wrap; gap: .6rem 1rem; padding: .3rem 1.1rem; }
+  .brand, .brands { flex: 1; min-width: 0; } .brands .brand { font-size: 1.25rem; }
+  #menu-open:not(:checked) ~ header .brands .brand { -webkit-line-clamp: 1; }
+  .menu-button { display: inline-flex; position: relative; order: 2; margin: 0 -.6rem 0 0; padding: .6rem; border-radius: 4px; cursor: pointer; }
+  #menu-open:checked ~ header .menu-button { background: var(--wash); }
+  #menu-open:focus-visible ~ header .menu-button { outline: 2px solid var(--link); }
+  .dot { position: absolute; top: .4rem; right: .35rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--missing); }
+  .find { order: 3; flex-basis: 100%; max-width: none; }
+  .bar > nav { order: 4; flex-basis: 100%; margin: 0; flex-wrap: wrap; } .bar > nav .mode { margin-left: auto; }
+  .menu > div { left: 0; right: auto; }
+  .frame { padding: .8rem 1.1rem 2rem; }
+  .frame.with-side { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .tabs { margin-bottom: .8rem; }
   .side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; border-bottom: 1px solid var(--rule); padding-bottom: .9rem; }
-  .brands { flex: 1; } .side nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; } .copy-note { flex-basis: 100%; }
+  .side nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; } .copy-note { flex-basis: 100%; }
   .cols { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  article { padding: 1.2rem 1.1rem; } .section-link { padding: .5em .15em; } article h1 { font-size: 1.75rem; } .text { font-size: 1.05rem; }
+  /* The page goes from edge to edge. */
+  article { margin: 0 -1.1rem; padding: 1.1rem; border-width: 1px 0; border-radius: 0; } .tabs:has(+ article) { margin-bottom: 0; border: 0; } .section-link { padding: .5em .15em; } article h1 { font-size: 1.75rem; } .text { font-size: 1.05rem; }
 }
