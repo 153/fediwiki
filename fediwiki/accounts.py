@@ -16,12 +16,15 @@ WIKIBOT = "wikibot"       # pages are credited to this account, for software tha
 RESERVED = {"actor", "admin", "administrator", "inbox", "root", "support", "system", WIKIBOT}
 
 
-def name_taken(db: Session, name: str) -> bool:
+def check_name_free(db: Session, name: str) -> None:
     """Users and subwikis share one pool of names: WebFinger doesn't tell @name from !name.
     Deleted ones keep theirs, because other servers remember them."""
-    return (name in RESERVED
-            or db.scalar(select(User.id).where(User.local, User.username == name)) is not None
-            or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None)
+    if name in RESERVED:
+        raise ServiceError(f"Nobody can use the name {name}, because it could be mistaken for the server itself. "
+                           "Pick another one.")
+    if (db.scalar(select(User.id).where(User.local, User.username == name)) is not None
+            or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None):
+        raise ServiceError(f"The name {name} is taken.")
 
 
 def _new_user(name: str, **values) -> User:
@@ -44,8 +47,7 @@ def register(db: Session, name: str, password: str, display_name: str = "") -> U
     if not valid_name(name):
         raise ServiceError("A username is 2 to 32 characters: a-z, 0-9 and _.")
     _check_password(password)
-    if name_taken(db, name):
-        raise ServiceError("That name is taken.")
+    check_name_free(db, name)
     first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
     user = _new_user(name, display_name=clean_line(display_name, 80) or None, is_admin=first,
                      password_hash=hash_password(password))

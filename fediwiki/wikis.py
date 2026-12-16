@@ -82,13 +82,12 @@ def check_can_create(db: Session, user: User) -> None:
 
 def new_wiki(db: Session, user: User, name: str, title: str, description: str, license: str, policy: str) -> Wiki:
     """Make the subwiki, with no pages in it yet. Doesn't commit."""
-    from .accounts import name_taken
+    from .accounts import check_name_free
     check_can_create(db, user)
     name = name.strip().lower().lstrip("!")
     if not valid_name(name):
         raise ServiceError("A subwiki's name is 2 to 32 characters: a-z, 0-9 and _.")
-    if name_taken(db, name):
-        raise ServiceError("That name is taken.")
+    check_name_free(db, name)
     if policy not in POLICIES:
         raise ServiceError("Pick who can edit.")
     private, public = generate_keypair()

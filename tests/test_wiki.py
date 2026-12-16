@@ -339,6 +339,20 @@ def test_accounts(people, make_client):
     assert r.status_code == 400
 
 
+def test_names(people, make_client):
+    ann = people("ann")
+    w = ann.wiki("fifteen")
+    guest = make_client()
+
+    def sign_up(name):
+        return guest.post("/register", data={"csrf": csrf_of(guest.get("/register").text), "username": name,
+                                             "password": "correct horse"})
+    assert "Nobody can use the name admin" in sign_up("Admin").text
+    assert f"The name {ann.name} is taken" in sign_up(ann.name).text
+    assert f"The name {w} is taken" in sign_up(w).text
+    assert sign_up("somebody_new").status_code == 303
+
+
 def test_admin(people):
     from fediwiki.models import User
     ann, bob = people("ann"), people("bob")

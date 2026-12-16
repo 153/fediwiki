@@ -474,15 +474,16 @@ def test_many_at_once(ann, bob):
 
 
 def test_many_open_a_new_page(ann, bob):
-    """Nobody on Bob's server has seen this subwiki. Ten people open it at the same moment."""
+    """Nobody on Bob's server has seen this subwiki. Many people open it at the same moment."""
     from concurrent.futures import ThreadPoolExecutor
     w = ann.wiki("sudden")
     ann.write("sudden", "News", "It's here.")
 
     def look(_):
-        return httpx.get(f"{bob.server.base}/w/{w}/News", timeout=30).status_code
-    with ThreadPoolExecutor(10) as pool:
-        assert set(pool.map(look, range(10))) == {200}
+        r = httpx.get(f"{bob.server.base}/w/{w}/News", timeout=30, cookies=dict(bob.c.cookies))
+        return "fine" if r.status_code == 200 else re.sub(r"\s+", " ", r.text.split("<main")[1].split("</main>")[0])
+    with ThreadPoolExecutor(25) as pool:
+        assert set(pool.map(look, range(25))) == {"fine"}
     assert len(bob.server.sql("SELECT 1 FROM pages WHERE title='News'")) == 1
 
 

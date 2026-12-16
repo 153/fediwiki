@@ -127,7 +127,8 @@ def _get(url: str, headers: dict, params: dict | None = None) -> tuple[httpx.Res
                 if len(body) > MAX_RESPONSE:
                     raise FetchError(f"{url}: the answer is too large")
             return resp, body
-    except (httpx.HTTPError, httpx.InvalidURL):
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        log.info("couldn't get %s: %s: %s", url, type(e).__name__, e)
         _down[urls.host_of(url)] = time.monotonic() + 60
         raise FetchError(f"{urls.host_of(url)} couldn't be reached") from None
 
@@ -165,7 +166,8 @@ def webfinger(db: Session, name: str, domain: str) -> str:
         raise FetchError(f"{domain} is blocked here")
     db.commit()
     error = FetchError(f"can't find {name}@{domain}")
-    for scheme in ("https", "http") if settings.allow_private else ("https",):
+    # In testing, http goes first: a failed https attempt would mark the server as down for everyone.
+    for scheme in ("http", "https") if settings.allow_private else ("https",):
         url = f"{scheme}://{domain}/.well-known/webfinger"
         try:
             _, body = _get(url, {"Accept": "application/jrd+json, application/json"},

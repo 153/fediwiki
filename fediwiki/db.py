@@ -27,7 +27,10 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_engine(f"sqlite:///{settings.db}", connect_args={"check_same_thread": False, "timeout": 30})
+# No limit on connections: one request may use two, so with a limit, enough requests at once could each
+# hold one and wait forever for another. The number of request threads keeps it in bounds.
+engine = create_engine(f"sqlite:///{settings.db}", connect_args={"check_same_thread": False, "timeout": 30},
+                       max_overflow=-1)
 
 
 @event.listens_for(engine, "connect")
