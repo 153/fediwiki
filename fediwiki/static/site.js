@@ -153,9 +153,9 @@ function setUpEditor(form) {
     },
     category() {
       const end = text.value.trimEnd().length;
-      const lead = !end ? "" : /\[\[category:[^\]]*\]\]$/i.test(text.value.slice(0, end)) ? "\n" : "\n\n";
-      insert(`${lead}[[Category:]]\n`, end, text.value.length);
-      text.setSelectionRange(end + lead.length + 11, end + lead.length + 11);
+      const lead = !end ? "" : /^(\[\[category:[^\]]*\]\]|category:.*)$/i.test(text.value.slice(0, end).split("\n").pop()) ? "\n" : "\n\n";
+      insert(`${lead}Category: \n`, end, text.value.length);
+      text.setSelectionRange(end + lead.length + 10, end + lead.length + 10);
       text.scrollTop = text.scrollHeight;
     },
     footnote() {
@@ -224,14 +224,15 @@ function setUpEditor(form) {
     insert(`[[!${name}@${home || host}/${title}]]`, text.selectionStart, text.selectionEnd);
   });
 
-  // Suggest titles while typing a [[link.
+  // Suggest titles while typing a [[link, and categories on a "Category:" line.
   let choices = [], chosen = 0, asked = 0;
   function typed() {
     if (text.selectionStart !== text.selectionEnd) return null;
     const before = text.value.slice(Math.max(0, text.selectionStart - 200), text.selectionStart);
-    const m = before.match(/\[\[([^[\]|#\n]+)$/);
+    const m = before.match(/\[\[([^[\]|#\n]+)$/) || (inCategory() && before.match(/([^\n]*)$/));
     return m ? m[1] : null;
   }
+  const inCategory = () => /(^|\n)category:[^[\]|#\n]*$/i.test(text.value.slice(0, text.selectionStart));
   function hide() { list.hidden = true; choices = []; }
   // Where the cursor is inside the text box: lay the same text out in a hidden copy, and measure that.
   function place() {
@@ -266,6 +267,10 @@ function setUpEditor(form) {
     const word = typed();
     if (word === null) return hide();
     const at = text.selectionStart;
+    if (inCategory()) {
+      insert(choices[Math.max(i, 0)].replace(/^Category:/, "Category: "), at - word.length, at);
+      return hide();
+    }
     const closed = text.value.slice(at, at + 2) === "]]";
     insert(choices[i] + (closed ? "" : "]]"), at - word.length, at);
     if (closed) text.setSelectionRange(text.selectionStart + 2, text.selectionStart + 2);
@@ -278,8 +283,9 @@ function setUpEditor(form) {
       const query = new URLSearchParams({ q: word, wiki: form.dataset.wiki });
       const found = await (await fetch(`/api/titles?${query}`)).json();
       if (mine !== asked) return;
-      choices = found;
-      chosen = 0;
+      // On a "Category:" line, Enter has to be able to leave a new name as it is.
+      choices = inCategory() && found.length === 1 && found[0].slice(9) === word.slice(9).trim() ? [] : found;
+      chosen = inCategory() ? -1 : 0;
       draw();
     } catch { hide(); }
   }
@@ -289,9 +295,10 @@ function setUpEditor(form) {
   text.addEventListener("keydown", (e) => {
     if (list.hidden) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      chosen = (chosen + (e.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length;
+      chosen = e.key === "ArrowDown" ? (chosen + 1) % choices.length : (Math.max(chosen, 0) || choices.length) - 1;
       draw();
-    } else if (e.key === "Enter" || e.key === "Tab") pick(chosen);
+    } else if (e.key === "Tab" || (e.key === "Enter" && chosen >= 0)) pick(chosen);
+    else if (e.key === "Enter") { hide(); return; }
     else if (e.key === "Escape") hide();
     else return;
     e.preventDefault();

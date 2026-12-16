@@ -18,8 +18,9 @@
   <div class="text">{{ out.body|safe }}</div>
   {% else %}<div class="text">{{ out.html|safe }}</div>{% endif %}
 </article>
+{% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ 'Category' if categories|length == 1 else 'Categories' }}</a>:
+  <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
 <footer class="page-foot">
-  {% if categories %}<p class="categories">Categories: {% for c in categories %}<a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   <p>Written by {% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if writers|length == 6 %} <a href="/page/{{ page.id }}/history">and others</a>{% endif %}.
     Last changed {{ when(page.updated_at) }}. {% if page.protected %}It's locked, so only moderators can edit it.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.

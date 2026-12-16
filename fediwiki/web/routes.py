@@ -66,7 +66,7 @@ def wiki_context(db: Session, wiki: Wiki, user: User | None, page: Page | None =
     """What the frame around a subwiki's pages needs, and with a `page`, its tabs."""
     ctx = {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "follow": wikis.follow_of(db, wiki, user),
            "indexable": wiki.local and wikis.established(db, wiki),
-           "menu_html": pages.rendered(db, wiki, wiki.menu).html if wiki.menu else ""}
+           "menu_html": pages.rendered(db, wiki, wiki.menu, category_lines=False).html if wiki.menu else ""}
     if page is not None:
         ctx.update(watching=alerts.watching(db, user, page), talk_count=comments.count(db, page))
     return ctx
@@ -213,6 +213,9 @@ def wiki_page(request: Request, handle: str, title: str, redirect: str = "", use
         wiki = wikis.find(db, handle)
         return page_response(db, pages.find(db, wiki, title) if wiki and wiki.local else None)
     wiki = find_wiki(request, db, handle, user)
+    kind, _, name = title.partition(":")
+    if kind.strip().lower() == "category" and name.strip():          # where MediaWiki has them
+        return RedirectResponse(urls.category_path(wiki.handle, name.strip()), status_code=302)
     try:
         title = clean_title(title)
     except TitleError as e:
@@ -271,8 +274,9 @@ def list_pages(request: Request, handle: str, user: User | None = Depends(curren
 def category(request: Request, handle: str, name: str, user: User | None = Depends(current_user),
              db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    return render(request, "category.html", user, category=name.replace("_", " "),
-                  pages=pages.in_category(db, wiki, name), **wiki_context(db, wiki, user))
+    found = pages.in_category(db, wiki, name)
+    return render(request, "category.html", user, category=pages.category_name(db, wiki, name), count=len(found),
+                  letters=pages.by_letter(found), **wiki_context(db, wiki, user))
 
 
 @router.get("/wiki/{handle}/recent")
@@ -729,7 +733,7 @@ def review(request: Request, user: User = Depends(require_user), db: Session = D
     mine = wikis.moderated_by(db, user)
     edits = wikis.held_edits(db, mine)
     return render(request, "review.html", user, edits=edits, moderates=bool(mine),
-                  comments=[(c, pages.rendered(db, c.page.wiki, c.source).html) for c in comments.held(db, mine)],
+                  comments=[(c, pages.rendered(db, c.page.wiki, c.source, category_lines=False).html) for c in comments.held(db, mine)],
                   known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits})
 
 
@@ -771,7 +775,7 @@ def _talk(request: Request, db: Session, page: Page, user: User | None, status: 
             unreachable = True
         page = _live_page(db, page_id)
     found = comments.topics(db, page, user)
-    html = {c.id: pages.rendered(db, wiki, c.source).html for t in found for c in (t.start, *t.replies) if c.status != "removed"}
+    html = {c.id: pages.rendered(db, wiki, c.source, category_lines=False).html for t in found for c in (t.start, *t.replies) if c.status != "removed"}
     return render(request, "talk.html", user, status=status, page=page, topics=found, html=html, error=error, draft=draft,
                   title=title, answering=topic, unreachable=unreachable,
                   review=user is not None and wiki.local and comments.needs_review(db, wiki, user),

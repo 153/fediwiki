@@ -231,3 +231,29 @@ def test_contents_come_after_the_opening_text():
     assert render("# One\n\n# Two", "w", "a.net").contents == []
     assert render("# One\n\n# Two\n\n#### Tiny", "w", "a.net").contents == []      # too small to be listed
     assert render("# One", "w", "a.net").lead == "" and "Only" in render("Only text", "w", "a.net").html
+
+
+@pytest.mark.parametrize("source, found, left", [
+    ("Text.\n\nCategory: History\n", ["History"], "Text."),
+    ("Text.\nCategory: History\ncategory:Art\n", ["History", "Art"], "Text."),       # straight after a paragraph,
+    ("- one\n- two\nCategory: History", ["History"], "two"),                           # a list,
+    ("> quote\nCategory: History", ["History"], "quote"),                              # a quotation,
+    ("| a |\n|---|\n| b |\nCategory: History", ["History"], "b"),                      # a table
+    ("Note[^1]\n\n[^1]: From here\nCategory: History", ["History"], "From here"),      # or a footnote
+    ("Category: history\nCategory: History\n[[Category:HISTORY]]", ["history"], ""),
+    ("    Category: History", [], "Category: History"),
+    ("- Category: History", [], "Category: History"),
+    ("> Category: History", [], "Category: History"),
+    ("The Category: History", [], "Category: History"),
+    ("Category:", [], "Category:"),
+    ("Category: see [[Bread]]", [], "Category: see"),
+])
+def test_category_lines(source, found, left):
+    out = render(source, "baking", "a.net")
+    assert out.categories == found and left in out.html
+    assert not found or "Category" not in out.html
+
+
+def test_no_category_lines_in_comments():
+    out = render("Category: History", "baking", "a.net", category_lines=False)
+    assert not out.categories and "Category: History" in out.html

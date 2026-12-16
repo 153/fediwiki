@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def _add_imports(conn) -> None:
@@ -68,7 +68,20 @@ def _add_talk_and_looks(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
-MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks}
+def _find_category_lines(conn) -> None:
+    """Pages written before a line like "Category: History" meant anything."""
+    from .wikitext import render, title_key
+    rows = conn.exec_driver_sql("""SELECT p.id, p.wiki_id, w.name, w.domain, r.source FROM pages p
+        JOIN wikis w ON w.id = p.wiki_id JOIN revisions r ON r.id = p.revision_id
+        WHERE NOT p.deleted AND r.source LIKE '%category:%'""").all()
+    for page_id, wiki_id, name, domain, source in rows:
+        conn.exec_driver_sql("DELETE FROM categories WHERE page_id = ?", (page_id,))
+        for category in render(source, name, domain).categories:
+            conn.exec_driver_sql("INSERT INTO categories (page_id, wiki_id, name_key, name) VALUES (?, ?, ?, ?)",
+                                 (page_id, wiki_id, title_key(category), category))
+
+
+MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines}
 
 
 class Base(DeclarativeBase):

@@ -226,6 +226,10 @@ q.summary { font-style: italic; }
 .mark.new { color: var(--came-ink); background: var(--came); border-color: transparent; }
 .mark.warn { color: var(--gone-ink); background: var(--gone); border-color: transparent; }
 mark { background: var(--warn); color: inherit; }
+.categories { margin-top: 1rem; padding: .55rem .9rem; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; max-width: 50rem; font-size: .95rem; overflow-wrap: anywhere; }
+.categories ul { display: inline; padding: 0; } .categories li { display: inline; } .categories li + li::before { content: "|"; color: var(--faint); margin: 0 .45rem; }
+.letters { columns: 13rem; column-gap: 2rem; } .letters h2 { margin: 0 0 .2rem; font-size: 1.15rem; break-after: avoid; } .letters section { margin-bottom: 1.1rem; }
+.letters ul { margin: 0; padding-left: 1.2rem; } .letters li { break-inside: avoid; padding: .1rem 0; overflow-wrap: anywhere; }
 .columns { columns: 15rem; padding-left: 1.2rem; }
 .columns li { break-inside: avoid; padding: .1rem 0; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }

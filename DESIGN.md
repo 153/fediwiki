@@ -85,7 +85,7 @@ The first `/` after the subwiki separates it from the title, so titles can conta
 - A link opens the page on the reader's own server, fetching a copy if needed. If the home server is
   down, the last copy is shown with its date.
 - Typing `[[` suggests known pages. A pasted page address becomes a wiki link.
-- Pages are written in Markdown with wiki links, categories and redirects. There are no
+- Pages are written in Markdown with wiki links, categories (a line such as `Category: History`) and redirects. There are no
   MediaWiki-style templates; a simple built-in infobox comes in stage 4.
 - Web addresses are `/w/baking/Bread` for local pages and `/w/baking@b.org/Bread` for copies.
 - Copies name the home page as canonical, so they don't compete with it in search engines. Forks are
@@ -303,7 +303,7 @@ Test following, and replies to talk pages, with real Mastodon and Lemmy servers.
 
 1. Infoboxes
 2. Adopting abandoned subwikis
-3. Organizing: subcategories, text on category pages, and a list of pages nothing links to
+3. Organizing: categories inside categories, text on category pages, and a list of pages nothing links to
 4. Pictures: replace one and keep its old versions, resize, and galleries
 5. Editing: "minor edit" marks, and a warning when someone else is editing the page
 6. Coloured code and maths

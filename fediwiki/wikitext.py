@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 import nh3
 from markdown_it import MarkdownIt
+from markdown_it.rules_block import StateBlock
 from markdown_it.rules_inline import StateInline
 from mdit_py_plugins.footnote import footnote_plugin
 
@@ -188,6 +189,32 @@ class Rendered:
         return shown if len(shown) >= 3 else []
 
 
+def _add_category(env: dict, name: str) -> None:
+    name = clean_line(name.replace("_", " "), MAX_TITLE)
+    if name and title_key(name) not in {title_key(c) for c in env["categories"]}:
+        env["categories"].append(name)
+
+
+_CATEGORY_RE = re.compile(r"category:[ \t]*([^\[\]|#<>{}]+)", re.I)
+
+
+def _category_line(state: StateBlock, start: int, end: int, silent: bool) -> bool:
+    """A line with only "Category: History" puts the page in that category. In lists and quotes it's just text."""
+    if not state.env.get("category_lines", True) or state.is_code_block(start):
+        return False
+    line = state.src[state.bMarks[start] + state.tShift[start]:state.eMarks[start]].strip()
+    m = _CATEGORY_RE.fullmatch(line)
+    if not m or not m[1].strip():
+        return False
+    if silent:                                  # it ends the paragraph or list before it
+        return True
+    if state.level:
+        return False
+    _add_category(state.env, m[1])
+    state.line = start + 1
+    return True
+
+
 def _wikilink(state: StateInline, silent: bool) -> bool:
     m = _WIKILINK_RE.match(state.src, state.pos, state.posMax)
     if not m:
@@ -198,9 +225,12 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
     kind, _, rest = inner.partition(":")
     if kind.casefold() == "category" and rest.strip():
         if not silent:
-            name = clean_line(rest, MAX_TITLE)
-            if name.casefold() not in {c.casefold() for c in env["categories"]}:
-                env["categories"].append(name)
+            _add_category(env, rest)
+    elif m1 := re.fullmatch(r":\s*category:\s*([^#]+)", inner, re.I):     # a link to it, as in MediaWiki
+        if not silent:
+            token = state.push("categorylink", "", 0)
+            name = clean_line(m1[1].replace("_", " "), MAX_TITLE)
+            token.meta = {"name": name, "label": label or f"Category: {name}"}
     elif kind.casefold() == "file" and rest.strip():
         if not silent:
             token = state.push("wikifile", "", 0)
@@ -233,6 +263,11 @@ def _render_wikilink(renderer, tokens, idx, options, env) -> str:
     if missing:
         title += " (not written yet)"
     return f'<a class="{cls}" href="{html.escape(href)}" title="{html.escape(title)}">{html.escape(label)}</a>'
+
+
+def _render_categorylink(renderer, tokens, idx, options, env) -> str:
+    meta = tokens[idx].meta
+    return f'<a class="wikilink" href="{html.escape(env["category"](meta["name"]))}">{html.escape(meta["label"])}</a>'
 
 
 def _render_file(renderer, tokens, idx, options, env) -> str:
@@ -280,7 +315,9 @@ def _parser() -> MarkdownIt:
     md.use(footnote_plugin)
     md.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
     md.inline.ruler.before("link", "wikilink", _wikilink)
+    md.block.ruler.before("heading", "category", _category_line, {"alt": ["paragraph", "reference", "blockquote", "list"]})
     md.add_render_rule("wikilink", _render_wikilink)
+    md.add_render_rule("categorylink", _render_categorylink)
     md.add_render_rule("wikifile", _render_file)
     md.add_render_rule("image", _render_image)
     md.add_render_rule("link_open", _render_link_open)
@@ -302,7 +339,7 @@ def _inline_text(token) -> str:
     for t in token.children or []:
         if t.type in ("text", "code_inline"):
             parts.append(t.content)
-        elif t.type == "wikilink":
+        elif t.type in ("wikilink", "categorylink"):
             parts.append(t.meta["label"])
         elif t.type in ("softbreak", "hardbreak"):
             parts.append(" ")
@@ -325,19 +362,25 @@ def _headings(tokens) -> Iterator[tuple[int, str, str]]:
 
 
 def render(source: str, name: str, domain: str, *, files: str = "", edit: str = "", section_links: bool = False,
-           missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False) -> Rendered:
+           missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False,
+           category_lines: bool = True) -> Rendered:
     """Render a page of the subwiki `name`@`domain`.
 
     `missing` picks out the links whose pages don't exist. `absolute` writes full addresses, for
     readers on other servers. `edit` is the address of the page's edit form, for a link at each section.
-    `section_links` adds a link to each section, for copying.
+    `section_links` adds a link to each section, for copying. Without `category_lines`, "Category: History" is
+    ordinary text, as it should be in a comment.
     """
     out = Rendered()
 
     def href(target: Target) -> str:
         return (urls.base() if absolute else "") + target.path()
 
-    env: dict = {"name": name, "domain": domain, "files": files, "links": out.links,
+    def category(title: str) -> str:
+        handle = name if domain == settings.domain else f"{name}@{domain}"
+        return (urls.base() if absolute else "") + urls.category_path(handle, title)
+
+    env: dict = {"category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
                  "categories": out.categories, "href": href, "missing": set(), "edit": edit}
     if m := _REDIRECT_RE.match(source):
         out.redirect = parse_target(m.group(1), name, domain)

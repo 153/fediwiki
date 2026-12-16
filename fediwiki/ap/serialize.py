@@ -160,7 +160,7 @@ def note_object(db: Session, comment: Comment) -> dict:
         "to": [wiki.ap_id, PUBLIC],
         "cc": [wiki.followers_url],
         "name": comment.title or None,
-        "content": pages.rendered(db, wiki, comment.source, absolute=True).html,
+        "content": pages.rendered(db, wiki, comment.source, absolute=True, category_lines=False).html,
         "mediaType": "text/html",
         "source": source_of(comment.source),
         "license": comment.license or None,

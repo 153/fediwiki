@@ -66,5 +66,9 @@ def wiki_path(handle: str) -> str:
     return f"/w/{handle}"
 
 
+def category_path(handle: str, name: str) -> str:
+    return f"/wiki/{handle}/category/{title_path(name)}"
+
+
 def page_path(handle: str, title: str) -> str:
     return f"/w/{handle}/{title_path(title)}"

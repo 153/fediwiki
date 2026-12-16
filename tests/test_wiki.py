@@ -299,6 +299,43 @@ def test_moderator_renames(people):
     assert page_of(w, "Bread").revision_number == 2
 
 
+def test_categories(people):
+    ann = people("ann")
+    w = ann.wiki("sorted")
+    ann.write(w, "Éclair", "Cream.\n\nCategory: Sweet things\nCategory: French")
+    ann.write(w, "eel", "Fish.\n\n[[category:sweet_things]] See [[:Category:French]].")
+    ann.write(w, "7-up", "Drink.\nCategory: Sweet things")
+    ann.write(w, "Bun", "Category: Sweet things")
+    ann.write(w, "Talk", "```\nCategory: Not this\n```")
+    html = ann.get(f"/w/{w}/%C3%89clair")
+    box = re.search(r'<nav class="categories".*?</nav>', html, re.S)[0]
+    assert "Categories" in box and f'href="/wiki/{w}/category/Sweet_things">Sweet things</a>' in box and ">French<" in box
+    assert "Category: French" not in html
+    assert f'href="/wiki/{w}/category/French">Category: French</a>' in ann.get(f"/w/{w}/eel")
+    assert 'class="categories"' not in ann.get(f"/w/{w}/Talk")
+    html = ann.get(f"/wiki/{w}/category/sweet_things")
+    assert "<h1>Category: Sweet things</h1>" in html and "4 pages are" in html
+    index = re.search(r'<div class="letters">(.*?)</div>', html, re.S)[1]
+    assert re.findall(r"<h2>(.*?)</h2>|<li><a[^>]*>(.*?)</a>", index) == [
+        ("0–9", ""), ("", "7-up"), ("B", ""), ("", "Bun"), ("E", ""), ("", "Éclair"), ("", "eel")]
+    assert "One page is" in ann.get(f"/wiki/{w}/category/French")
+    r = ann.c.get(f"/w/{w}/Category:Sweet things")
+    assert r.headers["location"] == f"/wiki/{w}/category/Sweet_things"
+    page = page_of(w, "Bun")
+    ann.post(f"/page/{page.id}/talk", title="Where?", source="Should it be this?\n\nCategory: Bread")
+    assert "Category: Bread" in ann.get(f"/page/{page.id}/talk")
+
+    # Pages from before such lines meant anything are found by the upgrade.
+    from sqlalchemy import text
+    from fediwiki.db import MIGRATIONS, engine
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM categories WHERE page_id = :p"), {"p": page.id})
+    assert 'class="categories"' not in ann.get(f"/w/{w}/Bun")
+    with engine.begin() as conn:
+        MIGRATIONS[4](conn)
+    assert "Sweet things" in ann.get(f"/w/{w}/Bun") and "4 pages are" in ann.get(f"/wiki/{w}/category/Sweet_things")
+
+
 def test_safety(people, make_client):
     ann = people("ann")
     w = ann.wiki("seven")
@@ -744,7 +781,7 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 3
+    assert SCHEMA_VERSION == 4
     with old.begin() as conn:
         for table in ("alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
@@ -752,5 +789,6 @@ def test_upgrading(tmp_path):
                                ("pages", ("comments_url", "talk_fetched_at"))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
-        MIGRATIONS[3](conn)
+        for step in range(3, SCHEMA_VERSION + 1):
+            MIGRATIONS[step](conn)
     assert shape(old) == shape(new)

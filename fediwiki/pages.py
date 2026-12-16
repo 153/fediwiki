@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Iterable
 
 from sqlalchemy import delete, func, or_, select
@@ -47,9 +48,9 @@ def missing(db: Session, targets: Iterable[Target]) -> set[Target]:
 
 
 def rendered(db: Session, wiki: Wiki, source: str, absolute: bool = False, edit: str = "",
-             section_links: bool = False) -> Rendered:
+             section_links: bool = False, category_lines: bool = True) -> Rendered:
     return render(source, wiki.name, wiki.domain, files=wiki.files_url or "", absolute=absolute, edit=edit,
-                  section_links=section_links,
+                  section_links=section_links, category_lines=category_lines,
                   missing=lambda targets: missing(db, targets))
 
 
@@ -110,6 +111,23 @@ def in_category(db: Session, wiki: Wiki, name: str) -> list[Page]:
     return list(db.scalars(select(Page).join(Category, Category.page_id == Page.id)
                            .where(Category.wiki_id == wiki.id, Category.name_key == title_key(name),
                                   Page.deleted.is_(False)).order_by(Page.title_key)))
+
+
+def by_letter(found: list[Page]) -> list[tuple[str, list[Page]]]:
+    """For an index. Accents don't count, and numbers and signs come first."""
+    def plain(page: Page) -> str:
+        return "".join(c for c in unicodedata.normalize("NFD", page.title_key) if not unicodedata.combining(c))
+    out: dict[str, list[Page]] = {}
+    for page in sorted(found, key=lambda p: (plain(p)[:1].isalpha(), plain(p))):
+        first = plain(page)[:1]
+        out.setdefault(first.upper() if first.isalpha() else "0–9", []).append(page)
+    return list(out.items())
+
+
+def category_name(db: Session, wiki: Wiki, name: str) -> str:
+    """As its pages write it."""
+    return db.scalar(select(func.min(Category.name)).where(
+        Category.wiki_id == wiki.id, Category.name_key == title_key(name))) or " ".join(name.replace("_", " ").split())
 
 
 def categories_of(db: Session, page: Page) -> list[str]:
