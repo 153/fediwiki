@@ -1,5 +1,5 @@
-{% from "macros.html" import token %}<!DOCTYPE html>
-<html lang="en" data-theme="{{ theme }}">
+{% from "macros.html" import token %}{% from "icons.html" import icon %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme }}" data-mode="{{ mode }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,6 +37,9 @@
         <a href="/login?next={{ here|urlencode }}">Log in</a>
         {% if settings.open_signups %}<a class="button small" href="/register">Sign up</a>{% endif %}
       {% endif %}
+      <form method="post" action="/theme" class="mode">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
+        <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>
+        <button class="to-light" name="mode" value="light" title="Light mode" aria-label="Switch to light mode">{{ icon("sun") }}</button></form>
     </nav>
   </div>
 </header>
@@ -54,8 +57,8 @@
   <a href="/log">Moderation log</a>
   <span>fediwiki {{ version }}</span>
   <form method="post" action="/theme" class="theme">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
-    <label>Colours
-      <select name="theme">{% for t, label in (('auto', 'Automatic'), ('light', 'Light'), ('dark', 'Dark')) %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Theme
+      <select name="theme">{% for t, label in THEMES.items() %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <button class="small quiet">Use</button></form>
 </footer>
 </body>

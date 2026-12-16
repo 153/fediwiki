@@ -1,10 +1,26 @@
 // Extras. Everything works without this script too.
 "use strict";
 
-// Colours: no need for the button.
+// Theme and light or dark: change them without loading the page again, which could lose an edit.
+function remember(form, name, value) {
+  document.documentElement.dataset[name] = value;
+  const body = new FormData();
+  body.set("csrf", form.elements.csrf.value);
+  body.set(name, value);
+  fetch(form.action, { method: "POST", body, redirect: "manual", keepalive: true }).catch(() => {});
+}
 for (const form of document.querySelectorAll("form.theme")) {
   form.querySelector("button").hidden = true;
-  form.querySelector("select").addEventListener("change", () => form.submit());
+  form.querySelector("select").addEventListener("change", (e) => remember(form, "theme", e.target.value));
+}
+for (const form of document.querySelectorAll("form.mode")) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const device = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // Going back to what the device uses means following the device again.
+    remember(form, "mode", e.submitter.value === device ? "auto" : e.submitter.value);
+    [...form.querySelectorAll("button")].find((b) => b.offsetParent)?.focus();
+  });
 }
 
 // Close the menu when clicking elsewhere or pressing Escape.
@@ -28,6 +44,26 @@ if (watched) {
     setTimeout(look, wait);
   };
   setTimeout(look, wait);
+}
+
+// Links to sections: forgive how the section's name is written, such as #Mastodon_(2016) or #mastodon-2016.
+function findSection() {
+  let name;
+  try { name = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  if (!name || document.getElementById(name)) return;
+  const id = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "");
+  if (id && document.getElementById(id)) location.replace(`#${encodeURIComponent(id)}`);
+}
+findSection();
+window.addEventListener("hashchange", findSection);
+
+// The # beside a heading goes to the section and copies its address.
+for (const link of document.querySelectorAll(".section-link")) {
+  link.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(link.href); } catch { return; }    // it's in the address bar anyway
+    link.textContent = "Link copied";
+    setTimeout(() => { link.textContent = "#"; }, 1500);
+  });
 }
 
 const editor = document.querySelector("form.editor");
@@ -102,6 +138,7 @@ function setUpEditor(form) {
     const start = at + lead.length + parts[0].length;
     if (parts.length > 1) text.setSelectionRange(start, start + parts[1].length);
   }
+  const taken = (form.dataset.notes || "").split(" ");       // footnotes in the rest of the page, when editing a section
   const actions = {
     web() {
       const { selectionStart: s, selectionEnd: t, value } = text, chosen = value.slice(s, t);
@@ -124,7 +161,7 @@ function setUpEditor(form) {
     footnote() {
       const at = text.selectionEnd;
       let n = 1;
-      while (text.value.includes(`[^${n}]`)) n++;
+      while (text.value.includes(`[^${n}]`) || taken.includes(String(n))) n++;
       const end = text.value.trimEnd().length;
       const lead = /\n\[\^[^\]]+\]: [^\n]*$/.test(text.value.slice(0, end)) ? "\n" : "\n\n";
       const spot = Math.min(at, end), note = `${lead}[^${n}]: `, told = "Where it's from";
@@ -286,6 +323,10 @@ function setUpEditor(form) {
     body.set("csrf", form.elements.csrf.value);
     body.set("handle", form.dataset.wiki);
     body.set("source", source);
+    if (form.elements.section) {
+      body.set("section", form.elements.section.value);
+      body.set("base", form.elements.base.value);
+    }
     try {
       const answer = await fetch("/preview", { method: "POST", body, signal: mine.signal });
       if (!answer.ok || answer.redirected) throw new Error();

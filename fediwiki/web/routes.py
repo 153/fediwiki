@@ -21,7 +21,9 @@ from ..db import get_db
 from ..errors import ServiceError
 from ..merge import diff_rows
 from ..models import Edit, LogEntry, Page, Revision, User, Wiki, utcnow
-from ..wikitext import HOME, TitleError, clean_title, normalize_text, title_key
+from ..wikitext import (HOME, Section, TitleError, clean_title, find_section, footnote_names, normalize_text, title_key,
+                        with_definitions)
+from ..wikitext import render as render_text
 from .account_routes import FORM, go
 from .deps import address, current_user, flash, render, require_user, safe_path
 
@@ -232,7 +234,9 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
     if page is None:
         return render(request, "missing.html", user, status=502 if unreachable else 404, title=title,
                       unreachable=unreachable, close=pages.suggest(db, wiki, title[:20]), **ctx)
-    out = pages.rendered(db, wiki, page.revision.source)
+    may_edit = ctx["moderator"] or not page.protected
+    out = pages.rendered(db, wiki, page.revision.source, section_links=True,
+                         edit=f"/page/{page.id}/edit" if may_edit else "")
     came_from = request.query_params.get("from")
     if out.redirect and follow_redirect and not came_from:
         return RedirectResponse(f"{out.redirect.path().split('#')[0]}?from={quote(page.title)}", status_code=302)
@@ -472,27 +476,43 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
 
 def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, *, title: str, source: str,
             summary: str = "", base: Revision | None = None, replaces: Edit | None = None, error: str = "",
-            status: int = 200, fixing: bool = False):
+            status: int = 200, fixing: bool = False, section: Section | None = None):
+    """With a `section`, `source` is only that section's text."""
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
+                  section=section, notes=footnote_names(section.rest) if section else [],
                   keep_title=page is not None and page.title_key == title_key(HOME), **wiki_context(db, wiki, user))
 
 
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
-            summary: str, base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None):
+            summary: str, base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
+            section: Section | None = None):
+    whole, note = source, summary
+    if section:
+        whole = section.replaced(source)
+        note = f"In “{section.title}”" + (f": {summary.strip()}" if summary.strip() else "")
     try:
-        edit = editing.propose(db, user, wiki, page, title, source, summary, base, revert_to, replaces)
+        edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces)
     except ServiceError as e:
         db.rollback()
         return _editor(request, db, user, wiki, page, title=title, source=source, summary=summary, base=base,
-                       replaces=replaces, error=e.message, status=e.status)
+                       replaces=replaces, error=e.message, status=e.status, section=section)
     if edit.status == "accepted":
         flash(request, "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
               if edit.revision.merged else "Saved.")
-        return go(edit.page.path)
+        return go(edit.page.path + (_back_to(section, source, edit.revision.source or "") if section else ""))
     return go(f"/edits/{edit.id}")
+
+
+def _back_to(section: Section, text: str, page: str) -> str:
+    """Where the section is now. Its heading may have been changed."""
+    first = render_text(text, "page", settings.domain).toc[:1]
+    for anchor in [section.anchor] if first and first[0][2] == section.title else [a for _, a, _ in first]:
+        if find_section(page, anchor):
+            return f"#{quote(anchor)}"
+    return ""
 
 
 def _replaced(db: Session, user: User, edit_id: str) -> Edit | None:
@@ -517,7 +537,8 @@ def new_page(request: Request, handle: str, title: str = Form(""), source: str =
 
 
 @router.get("/page/{page_id}/edit")
-def edit_form(request: Request, page_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def edit_form(request: Request, page_id: int, section: str = "", user: User = Depends(require_user),
+              db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
     if not page.wiki.local and remote.reachable(page.wiki.domain):
         try:                                   # start from the newest version, to avoid a conflict later
@@ -525,20 +546,27 @@ def edit_form(request: Request, page_id: int, user: User = Depends(require_user)
         except remote.FetchError:
             db.rollback()
         page = _live_page(db, page_id)
-    return _editor(request, db, user, page.wiki, page, title=page.title, source=page.revision.source or "",
-                   base=page.revision)
+    source = page.revision.source or ""
+    part = find_section(source, section) if section else None
+    if section and part is None:
+        flash(request, "That section isn't in the page any more, so this is the whole page.")
+    return _editor(request, db, user, page.wiki, page, title=page.title, source=part.text if part else source,
+                   base=page.revision, section=part)
 
 
 @router.post("/page/{page_id}/edit", dependencies=FORM)
 def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = Form(""), source: str = Form(""),
-              summary: str = Form(""), replaces: str = Form(""), user: User = Depends(require_user),
-              db: Session = Depends(get_db)):
+              summary: str = Form(""), replaces: str = Form(""), section: str = Form(""),
+              user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
     start = db.get(Revision, base)
     if start is not None and start.page_id != page.id:
         start = None
+    part = find_section(_source(db, start), section) if section and start else None
+    if section and part is None:                # never take a section's text for the whole page
+        raise ServiceError("The section this edit was for can't be found. Go back, copy your text, and edit the page again.")
     return _submit(request, db, user, page.wiki, page, title or page.title, source, summary, base=start,
-                   replaces=_replaced(db, user, replaces))
+                   replaces=_replaced(db, user, replaces), section=part)
 
 
 @router.post("/page/{page_id}/revert", dependencies=FORM)
@@ -554,12 +582,16 @@ def revert(request: Request, page_id: int, number: int = Form(...), user: User =
 
 
 @router.post("/preview", dependencies=FORM)
-def preview(handle: str = Form(""), source: str = Form(""), user: User = Depends(require_user),
-            db: Session = Depends(get_db)):
+def preview(handle: str = Form(""), source: str = Form(""), base: int = Form(0), section: str = Form(""),
+            user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = wikis.find(db, handle)
     if wiki is None or len(source) > wiki.max_source_bytes * 2:
         raise ServiceError("This can't be previewed.")
-    out = pages.rendered(db, wiki, normalize_text(source))
+    source = normalize_text(source)
+    start = db.get(Revision, base) if section else None
+    if start and start.page.wiki_id == wiki.id and not start.page.deleted and (part := find_section(start.source or "", section)):
+        source = with_definitions(source, part.rest)
+    out = pages.rendered(db, wiki, source)
     return JSONResponse({"html": out.html, "categories": out.categories})
 
 

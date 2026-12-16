@@ -46,8 +46,10 @@ def missing(db: Session, targets: Iterable[Target]) -> set[Target]:
     return out
 
 
-def rendered(db: Session, wiki: Wiki, source: str, absolute: bool = False) -> Rendered:
-    return render(source, wiki.name, wiki.domain, files=wiki.files_url or "", absolute=absolute,
+def rendered(db: Session, wiki: Wiki, source: str, absolute: bool = False, edit: str = "",
+             section_links: bool = False) -> Rendered:
+    return render(source, wiki.name, wiki.domain, files=wiki.files_url or "", absolute=absolute, edit=edit,
+                  section_links=section_links,
                   missing=lambda targets: missing(db, targets))
 
 

@@ -17,7 +17,7 @@ from ..db import get_db
 from ..errors import ServiceError
 from ..models import BlockedServer, Delivery, User, Wiki, utcnow
 from ..wikitext import DOMAIN_RE, clean_line
-from .deps import THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
+from .deps import MODES, THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
 
 router = APIRouter()
 FORM = [Depends(verify_csrf)]
@@ -109,10 +109,12 @@ def logout(request: Request):
 
 
 @router.post("/theme", dependencies=FORM)
-def set_theme(theme: str = Form("auto"), back: str = Form("/")):
+def set_theme(theme: str = Form(""), mode: str = Form(""), back: str = Form("/")):
+    """Either can be changed on its own."""
     response = go(safe_path(back))
-    response.set_cookie("theme", theme if theme in THEMES else "auto", max_age=365 * 86400, samesite="lax",
-                        secure=settings.secure_cookies)
+    for name, value, known in (("theme", theme, THEMES), ("mode", mode, MODES)):
+        if value in known:
+            response.set_cookie(name, value, max_age=365 * 86400, samesite="lax", secure=settings.secure_cookies)
     return response
 
 

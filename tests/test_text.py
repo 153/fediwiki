@@ -3,7 +3,8 @@ import random
 import pytest
 
 from fediwiki.merge import diff_rows, has_markers, merge3, merge_title
-from fediwiki.wikitext import TitleError, clean_title, normalize_text, parse_target, render
+from fediwiki.wikitext import (TitleError, clean_title, find_section, normalize_text, parse_target, render,
+                               with_definitions)
 
 
 def html(source, **kw):
@@ -16,7 +17,7 @@ def test_links_resolve_from_the_home_subwiki():
     assert parse_target("!cakes@b.org/Sponge: a/b", "baking", "a.net").path() == "/w/cakes@b.org/Sponge:_a/b"
     assert parse_target("!cakes@b.org", "baking", "a.net").path() == "/w/cakes@b.org"
     assert parse_target("Bread", "baking", "testserver").path() == "/w/baking/Bread"
-    assert parse_target("Bread#How to bake", "baking", "testserver").path() == "/w/baking/Bread#how-to-bake"
+    assert parse_target("Bread#How to bake", "baking", "testserver").path() == "/w/baking/Bread#how_to_bake"
     assert parse_target("!no spaces/Bread", "baking", "a.net") is None
 
 
@@ -58,8 +59,8 @@ def test_outside_pictures_become_links():
 
 def test_headings_get_anchors():
     out = render("# One\n## Two\n## Two", "baking", "a.net")
-    assert out.toc == [(1, "one", "One"), (2, "two", "Two"), (2, "two-2", "Two")]
-    assert 'id="two-2"' in out.html
+    assert out.toc == [(1, "one", "One"), (2, "two", "Two"), (2, "two_2", "Two")]
+    assert 'id="two_2"' in out.html
 
 
 @pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:X", "x" * 201])
@@ -158,3 +159,64 @@ def test_diff_marks_words_and_escapes():
     assert [r.kind for r in rows] == ["gone", "new"]
     assert "<del>30</del>" in rows[0].html
     assert "<ins>35</ins>" in rows[1].html and "&lt;" in rows[1].html
+
+
+PAGE = """Intro.
+
+## Flour
+
+White.
+
+### Rye
+
+Dark.
+
+## Water
+Wet.
+```
+## Not a heading
+```
+
+> ## Quoted
+
+## Flour
+
+Again.
+"""
+
+
+def test_sections():
+    flour = find_section(PAGE, "flour")
+    assert flour.text == "## Flour\n\nWhite.\n\n### Rye\n\nDark." and flour.title == "Flour"
+    assert find_section(PAGE, "rye").text == "### Rye\n\nDark."
+    assert find_section(PAGE, "water").text.endswith("> ## Quoted")
+    assert find_section(PAGE, "flour_2").text == "## Flour\n\nAgain."
+    assert find_section(PAGE, "quoted") is None and find_section(PAGE, "not_a_heading") is None
+    for anchor in ("flour", "rye", "water", "flour_2"):
+        section = find_section(PAGE, anchor)
+        assert section.replaced(section.text) == PAGE
+        assert section.replaced(section.text + "\r\n\r\n") == PAGE
+    assert find_section(PAGE, "rye").replaced("### Rye\n\nBrown.") == PAGE.replace("Dark", "Brown")
+    assert find_section(PAGE, "rye").replaced(" ") == PAGE.replace("### Rye\n\nDark.\n\n", "")
+    # With its heading taken away, a section doesn't run into its neighbours.
+    tight = "One.\n## B\nC\n===\n"
+    assert find_section(tight, "b").replaced("Two.") == "One.\n\nTwo.\n\nC\n===\n"
+
+
+def test_section_ids_and_links():
+    out = render("## A\n\n## A\n\n## A 2\n\n> ## Q", "w", "a.net", edit="/page/1/edit")
+    ids = [i for _, i, _ in out.toc]
+    assert len(set(ids)) == 4
+    assert out.html.count('class="edit-section"') == 3 and 'href="/page/1/edit?section=a_2"' in out.html
+    assert "<a" not in render("## A", "w", "a.net").html
+    out = render("# Mastodon (2016)\n\n# Café au lait!", "w", "a.net", section_links=True)
+    assert [i for _, i, _ in out.toc] == ["mastodon_2016", "café_au_lait"]
+    assert 'id="mastodon_2016"' in out.html and 'href="#mastodon_2016"' in out.html
+    assert parse_target("Microblogging#Mastodon (2016)", "w", "testserver").path() == "/w/w/Microblogging#mastodon_2016"
+
+
+def test_section_preview_knows_the_rest_of_the_page():
+    text = with_definitions("## A\n\nFact.[^1] [site]", "[^1]: A book\n[^2]: Other\n\n[site]: https://a.net/")
+    out = render(text, "w", "a.net").html
+    assert "A book" in out and "Other" not in out and 'href="https://a.net/"' in out
+    assert "Mine" in render(with_definitions("Fact.[^1]\n\n[^1]: Mine", "[^1]: Theirs"), "w", "a.net").html

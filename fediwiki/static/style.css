@@ -1,36 +1,57 @@
-/* Colours come from these variables. "auto" follows the reader's device. */
+/* Colours come from these variables: light-dark(in light mode, in dark mode). The mode follows the reader's device
+   unless they chose one. tests/test_themes.py checks that every theme can be read. */
 :root {
-  --page: #f4f5f1;
-  --sheet: #ffffff;
-  --ink: #1c2321;
-  --faint: #5c6863;
-  --rule: #d8ddd7;
-  --wash: #e9eee9;
-  --link: #0a6352;
-  --link-ink: #ffffff;
-  --missing: #a8401c;
-  --gone: #fbe3dc;
-  --gone-ink: #8f2f12;
-  --came: #dcefe2;
-  --came-ink: #12552f;
-  --warn: #fbf0cf;
-  --danger: #a5301a;
+  --page: light-dark(#f4f5f1, #121715); --sheet: light-dark(#ffffff, #1a201e);
+  --ink: light-dark(#1c2321, #e2e8e4); --faint: light-dark(#5c6863, #98a59f);
+  --rule: light-dark(#d8ddd7, #313a37); --wash: light-dark(#e9eee9, #252d2a);
+  --link: light-dark(#0a6352, #6fcfb6); --link-ink: light-dark(#ffffff, #07201a);
+  --missing: light-dark(#a8401c, #f0916c); --danger: light-dark(#a5301a, #f0846b);
+  --gone: light-dark(#fbe3dc, #43231a); --gone-ink: light-dark(#8f2f12, #ffc4b0);
+  --came: light-dark(#dcefe2, #17382a); --came-ink: light-dark(#12552f, #b0ecc9);
+  --warn: light-dark(#fbf0cf, #3b3318);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
+  color-scheme: light dark;
 }
-:root[data-theme=dark] {
-  --page: #121715; --sheet: #1a201e; --ink: #e2e8e4; --faint: #98a59f; --rule: #313a37; --wash: #252d2a;
-  --link: #6fcfb6; --link-ink: #07201a; --missing: #f0916c; --gone: #43231a; --gone-ink: #ffc4b0;
-  --came: #17382a; --came-ink: #b0ecc9; --warn: #3b3318; --danger: #f0846b; color-scheme: dark;
+:root[data-mode=light] { color-scheme: light; }
+:root[data-mode=dark] { color-scheme: dark; }
+:root[data-theme=classic] {
+  --page: light-dark(#f6f6f6, #101418); --sheet: light-dark(#ffffff, #181c21);
+  --ink: light-dark(#202122, #eaecf0); --faint: light-dark(#54595d, #a2a9b1);
+  --rule: light-dark(#c8ccd1, #363b42); --wash: light-dark(#eaecf0, #262b31);
+  --link: light-dark(#2a56b5, #8ab0ff); --link-ink: light-dark(#ffffff, #0b1730);
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme=auto] {
-    --page: #121715; --sheet: #1a201e; --ink: #e2e8e4; --faint: #98a59f; --rule: #313a37; --wash: #252d2a;
-    --link: #6fcfb6; --link-ink: #07201a; --missing: #f0916c; --gone: #43231a; --gone-ink: #ffc4b0;
-    --came: #17382a; --came-ink: #b0ecc9; --warn: #3b3318; --danger: #f0846b; color-scheme: dark;
-  }
+:root[data-theme=paper] {
+  --page: light-dark(#f3ead8, #1d1813); --sheet: light-dark(#fbf6ea, #262019);
+  --ink: light-dark(#33281b, #ece0cc); --faint: light-dark(#6b5a42, #b3a388);
+  --rule: light-dark(#dccdb0, #43392c); --wash: light-dark(#ebdfc6, #332b21);
+  --link: light-dark(#7a4310, #e6b070); --link-ink: light-dark(#ffffff, #2a1a06);
+}
+:root[data-theme=ocean] {
+  --page: light-dark(#eef4f8, #0c151d); --sheet: light-dark(#ffffff, #13202b);
+  --ink: light-dark(#14242f, #dde9f2); --faint: light-dark(#50646f, #93a8b7);
+  --rule: light-dark(#cddbe4, #2a3c4a); --wash: light-dark(#e0ebf2, #1d2e3b);
+  --link: light-dark(#045f8c, #6cc4f0); --link-ink: light-dark(#ffffff, #03202f);
+}
+:root[data-theme=plum] {
+  --page: light-dark(#f7f2f7, #17121a); --sheet: light-dark(#ffffff, #211a25);
+  --ink: light-dark(#2a1f2d, #ebe1ee); --faint: light-dark(#6a5a6e, #ad9cb3);
+  --rule: light-dark(#e0d4e2, #3d3243); --wash: light-dark(#efe6f0, #2d2433);
+  --link: light-dark(#7c2d83, #dd9fe6); --link-ink: light-dark(#ffffff, #2a0d2e);
+}
+:root[data-theme=terminal] {
+  --page: light-dark(#eaf2e6, #060a06); --sheet: light-dark(#f5faf2, #0b120b);
+  --ink: light-dark(#12290f, #9df29a); --faint: light-dark(#446040, #6fb56c);
+  --rule: light-dark(#bdd2b6, #1f3b1f); --wash: light-dark(#dbe8d5, #122012);
+  --link: light-dark(#0c5c14, #ffcf5c); --link-ink: light-dark(#ffffff, #221700);
+  --serif: var(--mono); --sans: var(--mono);
+}
+:root[data-theme=contrast] {
+  --page: light-dark(#ffffff, #000000); --sheet: light-dark(#ffffff, #000000);
+  --ink: light-dark(#000000, #ffffff); --faint: light-dark(#333333, #d6d6d6);
+  --rule: light-dark(#595959, #9a9a9a); --wash: light-dark(#eeeeee, #262626);
+  --link: light-dark(#0000b8, #ffff66); --link-ink: light-dark(#ffffff, #000000);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -57,6 +78,13 @@ header.site { background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .find { flex: 1; max-width: 28rem; }
 header nav { margin-left: auto; display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
 .waiting { font-weight: 600; }
+.mode button { display: inline-flex; padding: .4rem; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.mode button:hover { background: var(--wash); filter: none; }
+/* Show the one that changes something: the sun in the dark, the moon in the light. */
+.mode .to-light, :root[data-mode=dark] .mode .to-dark { display: none; } :root[data-mode=dark] .mode .to-light { display: inline-flex; }
+@media (prefers-color-scheme: dark) {
+  :root[data-mode=auto] .mode .to-light { display: inline-flex; } :root[data-mode=auto] .mode .to-dark { display: none; }
+}
 .menu { position: relative; }
 .menu summary { cursor: pointer; }
 .menu > div { position: absolute; right: 0; top: 1.9rem; z-index: 5; min-width: 11rem; background: var(--sheet);
@@ -96,6 +124,9 @@ article h1 { font-size: 2.2rem; }
 .text > :last-child { margin-bottom: 0; }
 .text h1 { font-size: 1.6rem; margin-top: 2rem; }
 .text h2 { font: 600 1.4rem/1.3 var(--serif); margin: 2rem 0 .6rem; padding-bottom: .25rem; border-bottom: 1px solid var(--rule); }
+.section-link, .edit-section { font: 400 .85rem/1 var(--sans); margin-left: .5rem; white-space: nowrap; }
+.section-link { text-decoration: none; }
+@media print { .section-link, .edit-section { display: none; } }
 .text h3 { font: 600 1.18rem/1.3 var(--serif); margin: 1.5rem 0 .5rem; }
 .text table { display: block; overflow-x: auto; border-collapse: collapse; font-family: var(--sans); font-size: .95rem; margin: 1rem 0; }
 .text th, .text td { border: 1px solid var(--rule); padding: .35rem .7rem; text-align: left; }

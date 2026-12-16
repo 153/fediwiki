@@ -138,6 +138,44 @@ def test_front_page_starts_locked(people):
     assert not page_of(w, "Other").protected              # only the front page starts locked
 
 
+def test_editing_a_section(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("seventeen")
+    ann.write(w, "Bread", "Intro.[^1]\n\n## Flour\n\nWhite.\n\n### Rye\n\nDark.\n\n## Water\n\nWet.\n\n[^1]: A book")
+    page = page_of(w, "Bread")
+    assert ann.get(f"/w/{w}/Bread").count('class="edit-section"') == 3
+    path = f"/page/{page.id}/edit?section=flour"
+    html = bob.get(path)
+    assert "White." in html and "Dark." in html and "Wet." not in html and "Intro." not in html
+    assert 'data-notes="1"' in html and 'name="section" value="flour"' in html
+
+    def save(who, section, source, base=page.revision_id, **more):
+        return who.post(f"/page/{page.id}/edit", section=section, source=source, base=base, **more)
+    # Ann changes another section, and renames nothing, while Bob writes: both are kept.
+    r = save(ann, "water", "## Water\n\nWarm.\n\n[^1]: A book", summary="Warmer")
+    assert r.headers["location"] == f"/w/{w}/Bread#water"
+    r = save(bob, "flour", "## Flours\n\nBrown.")
+    assert r.headers["location"] == f"/w/{w}/Bread#flours"
+    now = page_of(w, "Bread")
+    with db() as s:
+        from fediwiki.models import Revision
+        latest = s.get(Revision, now.revision_id)
+        assert latest.source == "Intro.[^1]\n\n## Flours\n\nBrown.\n\n## Water\n\nWarm.\n\n[^1]: A book\n"
+        assert latest.summary == "In “Flour”"
+        assert s.scalar(select(Revision).where(Revision.page_id == page.id, Revision.number == 2)).summary == "In “Water”: Warmer"
+    assert "isn&#39;t in the page any more" in bob.get(path) or "isn't in the page any more" in bob.get(path)
+    # A section that can't be found never replaces the page, and an error keeps what was written.
+    assert save(bob, "nothing", "Oops").status_code == 400 and save(bob, "flour", "Oops", base=0).status_code == 400
+    assert page_of(w, "Bread").revision_id == now.revision_id
+    r = save(bob, "flours", "## Flours\n\n" + "long " * 200_000, base=now.revision_id)
+    assert r.status_code == 413 and 'name="section" value="flours"' in r.text and "Intro." not in r.text
+    r = bob.post("/preview", handle=w, section="flours", base=now.revision_id, source="## Flours\n\nFact.[^1]").json()
+    assert "A book" in r["html"]
+    # Nobody is offered what they can't do.
+    ann.post(f"/page/{page.id}/protect", on="1")
+    assert "edit-section" in ann.get(f"/w/{w}/Bread") and "edit-section" not in bob.get(f"/w/{w}/Bread")
+
+
 def test_merge_and_conflict(people):
     ann, bob = people("ann"), people("bob")
     w = ann.wiki("four")

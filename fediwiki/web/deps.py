@@ -19,7 +19,9 @@ from ..models import User, utcnow
 
 HERE = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-THEMES = ("auto", "light", "dark")
+THEMES = {"moss": "Moss", "classic": "Classic", "paper": "Paper", "ocean": "Ocean", "plum": "Plum",
+          "terminal": "Terminal", "contrast": "High contrast"}          # their colours are in style.css
+MODES = ("auto", "light", "dark")
 
 
 class LoginRequired(Exception):
@@ -129,9 +131,11 @@ def render(request: Request, name: str, user: User | None, status: int = 200, **
         with SessionLocal() as db:
             waiting = wikis.held_count(db, user)
             to_import = imports.waiting_count(db) if user.is_admin else 0
-    theme = request.cookies.get("theme")
+    theme, mode = request.cookies.get("theme"), request.cookies.get("mode")
+    if theme in MODES and mode is None:         # from when these were one setting
+        mode = theme
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), waiting=waiting,
                to_import=to_import,
-               theme=theme if theme in THEMES else "auto",
+               theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=THEMES,
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

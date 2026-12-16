@@ -198,6 +198,9 @@ until a moderator approves or rejects them. This is in stage 1.
 - From stage 2, trusted editors can approve held edits too, so queues don't depend on moderators alone.
 - Moderators and server admins can lock (protect) pages, so that only they can edit them. A new subwiki's
   front page starts locked.
+- Each section of a page has its own edit link, which opens only that section and those inside it. It's sent as an
+  edit of the whole page, so other servers need to know nothing about sections.
+- Each section has an address made from its heading: “Mastodon (2016)” is `#mastodon_2016`. A # beside the heading copies it.
 - The editor shows a live preview beside, above or below the text. People can turn it off and ask for a preview
   instead. Pages are still written as text, with a toolbar for everything the format can do.
 - Moderators can revert edits, and block or always hold a whole server.

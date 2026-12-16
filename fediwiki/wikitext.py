@@ -11,7 +11,7 @@ import html
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Iterator
 from urllib.parse import quote
 
 import nh3
@@ -150,7 +150,8 @@ def parse_target(text: str, name: str, domain: str) -> Target | None:
 
 
 def slug(text: str) -> str:
-    return re.sub(r"[^\w]+", "-", text.casefold()).strip("-") or "section"
+    """A section's id, for links to it: "Mastodon (2016)" is #mastodon_2016."""
+    return re.sub(r"[\W_]+", "_", text.casefold()).strip("_") or "section"
 
 
 # ---- rendering -------------------------------------------------------------------------------
@@ -237,6 +238,16 @@ def _render_link_open(renderer, tokens, idx, options, env) -> str:
     return renderer.renderToken(tokens, idx, options, env)
 
 
+def _render_heading_close(renderer, tokens, idx, options, env) -> str:
+    link = ""
+    if anchor := tokens[idx].meta.get("link"):
+        link = f' <a class="section-link" href="#{quote(anchor)}" title="Link to this section">#</a>'
+    if anchor := tokens[idx].meta.get("edit"):
+        link += (f' <a class="edit-section" href="{html.escape(env["edit"])}?section={quote(anchor)}" '
+                 f'title="Edit this section">Edit</a>')
+    return f"{link}</{tokens[idx].tag}>\n"
+
+
 def _parser() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "strikethrough", "linkify"])
     md.use(footnote_plugin)
@@ -246,6 +257,7 @@ def _parser() -> MarkdownIt:
     md.add_render_rule("wikifile", _render_file)
     md.add_render_rule("image", _render_image)
     md.add_render_rule("link_open", _render_link_open)
+    md.add_render_rule("heading_close", _render_heading_close)
     return md
 
 
@@ -269,12 +281,28 @@ def _inline_text(token) -> str:
     return "".join(parts).strip()
 
 
-def render(source: str, name: str, domain: str, *, files: str = "",
+def _headings(tokens) -> Iterator[tuple[int, str, str]]:
+    """(index of the token, id, text) of each heading. No two ids in a page are the same."""
+    used: set[str] = set()
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            text = _inline_text(tokens[i + 1])
+            anchor = first = slug(text)
+            n = 1
+            while anchor in used:
+                n += 1
+                anchor = f"{first}_{n}"
+            used.add(anchor)
+            yield i, anchor, text
+
+
+def render(source: str, name: str, domain: str, *, files: str = "", edit: str = "", section_links: bool = False,
            missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False) -> Rendered:
     """Render a page of the subwiki `name`@`domain`.
 
     `missing` picks out the links whose pages don't exist. `absolute` writes full addresses, for
-    readers on other servers.
+    readers on other servers. `edit` is the address of the page's edit form, for a link at each section.
+    `section_links` adds a link to each section, for copying.
     """
     out = Rendered()
 
@@ -282,24 +310,81 @@ def render(source: str, name: str, domain: str, *, files: str = "",
         return (urls.base() if absolute else "") + target.path()
 
     env: dict = {"name": name, "domain": domain, "files": files, "links": out.links,
-                 "categories": out.categories, "href": href, "missing": set()}
+                 "categories": out.categories, "href": href, "missing": set(), "edit": edit}
     if m := _REDIRECT_RE.match(source):
         out.redirect = parse_target(m.group(1), name, domain)
         if out.redirect:
             out.links.append(out.redirect)
     tokens = _md.parse(source, env)
-    used: dict[str, int] = {}
-    for i, token in enumerate(tokens):
-        if token.type == "heading_open":
-            text = _inline_text(tokens[i + 1])
-            anchor = slug(text)
-            used[anchor] = used.get(anchor, 0) + 1
-            if used[anchor] > 1:
-                anchor += f"-{used[anchor]}"
-            token.attrSet("id", anchor)
-            out.toc.append((int(token.tag[1]), anchor, text))
+    for i, anchor, text in _headings(tokens):
+        tokens[i].attrSet("id", anchor)
+        out.toc.append((int(tokens[i].tag[1]), anchor, text))
+        if section_links:
+            tokens[i + 2].meta["link"] = anchor
+        if edit and tokens[i].level == 0:
+            tokens[i + 2].meta["edit"] = anchor
     if missing is not None and out.links:
         env["missing"] = missing(set(out.links))
     out.html = nh3.clean(_md.renderer.render(tokens, _md.options, env), tags=_TAGS, attributes=_ATTRS,
                          url_schemes={"http", "https", "mailto"}, link_rel=None)
     return out
+
+
+# ---- sections ----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Section:
+    """Part of a page: a heading and everything up to the next one of its level or above."""
+    anchor: str                     # the heading's id
+    title: str
+    before: str                     # the page's text before it,
+    text: str                       # its own, without the empty lines at its end,
+    gap: str                        # those empty lines,
+    after: str                      # and the text after it
+
+    @property
+    def rest(self) -> str:
+        return self.before + "\n" + self.after
+
+    def replaced(self, text: str) -> str:
+        """The whole page with this section's text changed. With none, the section goes."""
+        text = normalize_text(text).rstrip("\n")
+        if not text.strip():
+            return self.before + self.after
+        before, gap = self.before, self.gap
+        if before and not before.endswith("\n\n") and not text.startswith("#"):
+            before += "\n"                      # or it would run on from the paragraph before
+        if self.after and gap.count("\n") < 2 and not self.after.startswith("#"):
+            gap = "\n\n"
+        return before + text + (gap or "\n") + self.after
+
+
+def find_section(source: str, anchor: str) -> Section | None:
+    """Headings inside quotes and lists don't start sections."""
+    env = {"name": "page", "domain": settings.domain, "links": [], "categories": []}
+    tokens = _md.parse(source, env)
+    heads = sorted((tokens[i].map[0], int(tokens[i].tag[1]), name, text) for i, name, text in _headings(tokens)
+                   if tokens[i].level == 0 and tokens[i].map)
+    for n, (start, level, name, text) in enumerate(heads):
+        if name == anchor:
+            lines = re.findall(r"[^\r\n]*(?:\r\n?|\n)|[^\r\n]+", source)       # as the parser counts them
+            end = next((line for line, other, *_ in heads[n + 1:] if other <= level), len(lines))
+            whole = "".join(lines[start:end])
+            own = whole.rstrip()
+            return Section(anchor, text, "".join(lines[:start]), own, whole[len(own):], "".join(lines[end:]))
+    return None
+
+
+_DEFINITION_RE = re.compile(r"^ {0,3}\[([^\[\]\n]+)\]:[ \t]*\S.*(?:\n(?! {0,3}\[|[ \t]*$).+)*", re.M)
+
+
+def with_definitions(text: str, rest: str) -> str:
+    """A section's text with the footnotes and link addresses it may use from the rest of its page."""
+    own = {m[1].casefold() for m in _DEFINITION_RE.finditer(text)}
+    found = [m[0] for m in _DEFINITION_RE.finditer(rest) if m[1].casefold() not in own]
+    return "\n\n".join(found + [text])
+
+
+def footnote_names(text: str) -> list[str]:
+    return sorted(set(re.findall(r"\[\^([^\]\s]+)\]", text)))

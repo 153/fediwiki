@@ -10,17 +10,19 @@
 <p class="notice">Only this subwiki's moderators can edit this page. You can still read and copy its text.</p>
 <label>Text <textarea rows="24" readonly class="source">{{ source }}</textarea></label>
 {% else %}
-<h1>{{ 'Edit “' ~ page.title ~ '”' if page else 'New page in ' ~ wiki.title }}</h1>
+<h1>{{ 'Edit “' ~ section.title ~ '”' if section else 'Edit “' ~ page.title ~ '”' if page else 'New page in ' ~ wiki.title }}</h1>
+{% if section %}<p>This is one section of “{{ page.title }}”. <a href="/page/{{ page.id }}/edit">Edit the whole page</a></p>{% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
 {% if fixing %}<p class="notice warn">Where you and someone else changed the same lines, both versions are below, between
   <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Keep what the page should say, delete the marks, and save.</p>{% endif %}
 {% if locked %}<p class="notice warn">This page is locked, so only moderators' edits are accepted.</p>{% endif %}
 {% if review %}<p class="notice">{% if wiki.edit_policy == 'approvedEditors' %}Only approved editors' changes go live at once here. A moderator will look at yours.{% else %}Your first few edits here wait for a moderator. After that they go live at once.{% endif %}</p>{% endif %}
-<form class="editor" method="post" action="{{ '/page/' ~ page.id ~ '/edit' if page else '/wiki/' ~ wiki.handle ~ '/new' }}" data-wiki="{{ wiki.handle }}">
+<form class="editor" method="post" action="{{ '/page/' ~ page.id ~ '/edit' if page else '/wiki/' ~ wiki.handle ~ '/new' }}" data-wiki="{{ wiki.handle }}"{% if section %} data-notes="{{ notes|join(' ') }}"{% endif %}>
   {{ token(csrf) }}
   {% if base %}<input type="hidden" name="base" value="{{ base.id }}">{% endif %}
   {% if replaces %}<input type="hidden" name="replaces" value="{{ replaces.id }}">{% endif %}
-  {% if keep_title %}<input type="hidden" name="title" value="{{ title }}">{% else %}
+  {% if section %}<input type="hidden" name="section" value="{{ section.anchor }}">{% endif %}
+  {% if keep_title or section %}<input type="hidden" name="title" value="{{ title }}">{% else %}
   <label>Title <input name="title" value="{{ title }}" required maxlength="200"{% if not page and not title %} autofocus{% endif %}></label>{% endif %}
   <p class="preview-options" hidden>
     <label><input type="checkbox" class="live"> Live preview</label>
@@ -73,7 +75,7 @@
         </span>
       </div>
       </div>
-      <div class="suggest-holder"><textarea id="source" name="source" rows="24" required spellcheck="true">{{ source }}</textarea>
+      <div class="suggest-holder"><textarea id="source" name="source" rows="24"{% if not section %} required{% endif %} spellcheck="true">{{ source }}</textarea>
         <ul class="suggest" role="listbox" hidden></ul></div>
     </div>
     <section class="preview" aria-label="Preview" hidden>
@@ -85,7 +87,7 @@
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
   <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>
-    <a href="{{ page.path if page else wiki.path }}">Cancel</a></p>
+    <a href="{{ page.path if page else wiki.path }}{% if section %}#{{ section.anchor|urlencode }}{% endif %}">Cancel</a></p>
 </form>
 {% endif %}
 {% endblock %}
