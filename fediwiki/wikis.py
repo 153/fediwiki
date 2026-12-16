@@ -86,7 +86,7 @@ def new_wiki(db: Session, user: User, name: str, title: str, description: str, l
     check_can_create(db, user)
     name = name.strip().lower().lstrip("!")
     if not valid_name(name):
-        raise ServiceError("A subwiki's name is 2 to 32 characters: a-z, 0-9 and _.")
+        raise ServiceError("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _.")
     check_name_free(db, name)
     if policy not in POLICIES:
         raise ServiceError("Pick who can edit.")
