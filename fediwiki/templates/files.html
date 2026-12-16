@@ -2,16 +2,29 @@
 {% from "macros.html" import token, when %}
 {% block title %}Pictures · {{ wiki.title }}{% endblock %}
 {% block content %}
+{% set folder = "/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url %}
 <h1>Pictures</h1>
-<p>Open one to see the pages that show it, or to replace it.</p>
-<ul class="pictures">{% for f in files %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ f.name }}"><img src="/files/{{ wiki.name }}/{{ f.name }}?width=400" alt="" loading="lazy"></a>
-  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{{ f.size|size }}, added {{ when(f.created_at) }} by {{ f.uploader }}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+{% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now, so its pictures can't be listed.</p>
+{% else %}<p>Open one to see the pages that show it, or to replace it.</p>{% endif %}
+{% if offers %}<h2 id="yours">Yours, not there yet</h2>
+<ul class="changes">{% for o in offers %}<li{% if o.status == 'sending' %} data-watch="/pictures/{{ o.id }}/status" data-status="sending"{% endif %}>
+  <div><strong>{{ o.name }}</strong>{% if o.replaces %} <span class="mark">replacement</span>{% endif %}
+    {% if o.status == 'sending' %}<span class="state waiting">On its way to {{ wiki.domain }}</span>{% else %}<span class="state bad">{{ 'Not accepted' if o.status == 'refused' else 'No answer' }}</span>{% endif %}</div>
+  <div class="meta">{{ when(o.published_at) }}{% if o.status != 'sending' %}. {{ PICTURE_REASONS.get(o.reason, '') }}{% if o.note and o.note != PICTURE_REASONS.get(o.reason) %} {{ o.note }}{% endif %}{% endif %}</div>
+  {% if o.status != 'sending' %}<form method="post" action="/pictures/{{ o.id }}/dismiss">{{ token(csrf) }}<button class="quiet small">Take off this list</button></form>{% endif %}</li>{% endfor %}</ul>
+<h2>All of them</h2>{% endif %}
+{% if not unreachable %}<ul class="pictures">{% for f in files %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ f.name|urlencode }}"><img src="{{ folder }}{{ f.name|urlencode }}?width=400" alt="" loading="lazy"></a>
+  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{% if wiki.local %}{{ f.size|size }}, added{% else %}Added{% endif %}{% if f.created_at %} {{ when(f.created_at) }}{% endif %} by {{ f.uploader or 'someone' }}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>{% endif %}
+{% if more %}<p>There are more. <a href="{{ wiki.files_url }}" rel="noopener">All pictures on {{ wiki.domain }}</a></p>{% endif %}
 {% if user and settings.upload_max_mb %}
+{% if wiki.local or wiki.max_picture_bytes %}
 <h2>Add a picture</h2>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/files" enctype="multipart/form-data">{{ token(csrf) }}
   <label>File <input type="file" name="picture" required accept="image/jpeg,image/png,image/gif,image/webp"></label>
-  <p class="hint">JPEG, PNG, GIF or WebP, up to {{ settings.upload_max_mb }} MB. Details hidden in the file, such as where it was taken, are removed.</p>
+  <p class="hint">JPEG, PNG, GIF or WebP, up to {{ picture_limit(wiki) }}. Details hidden in the file, such as where it was taken, are removed.</p>
   <label>Name <input name="name" maxlength="80" placeholder="Taken from the file if empty"></label>
   <label>Who made it, and its licence <input name="credit" required maxlength="300" placeholder="My own photo, CC BY-SA 4.0"></label>
-  <button>Add</button></form>{% endif %}
+  {% if not wiki.local %}<p class="hint">It's sent to {{ wiki.domain }}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures.</p>{% endif %}
+  <button>Add</button></form>
+{% else %}<p class="quiet-text">{{ wiki.domain }} doesn't take pictures from other servers.</p>{% endif %}{% endif %}
 {% endblock %}

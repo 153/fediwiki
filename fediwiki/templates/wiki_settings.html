@@ -10,6 +10,8 @@
     {% for key, text in POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ key }}"{% if key == wiki.edit_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
   <fieldset><legend>Who can comment on talk pages</legend>
     {% for key, text in TALK_POLICIES.items() %}<label class="choice"><input type="radio" name="talk" value="{{ key }}"{% if key == wiki.comment_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
+  <fieldset><legend>Who can rename pages</legend>
+    {% for key, text in RENAMERS.items() %}<label class="choice"><input type="radio" name="rename" value="{{ key }}"{% if key == wiki.rename_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
   <label class="choice"><input type="checkbox" name="unlisted" value="1"{% if not wiki.listed %} checked{% endif %}> Leave it out of the directory, and of the list on the front page</label>
   <p class="hint spaced">Licence: {{ wiki.license|license_name }}. It can't be changed, because people agreed to it when they wrote.</p>
   <button>Save</button></form>

@@ -1,6 +1,6 @@
 # Fediwiki design
 
-Status: 2026-12-17. Stages 1 to 4 are built (section 12). Section 14 lists where they differ from
+Status: 2026-12-17. Stages 1 to 4 are built, and part of stage 5 (section 12). Section 14 lists where they differ from
 this document.
 
 Fediwiki is a wiki server that federates over ActivityPub, as [Fedibbs](https://fedibbs.net) is a
@@ -141,7 +141,7 @@ Rules:
 - The original's moderators control the "Other versions" list on their own server. Forks by people whose
   edits there wouldn't need review are listed at once, newcomers' wait for approval, and moderators can hide any of them.
   Other servers show the forks they know about, under their own moderation.
-- Forking a whole subwiki comes later (stage 5). Page forks must be stored so that it's possible.
+- Forking a whole subwiki comes later (stage 6). Page forks must be stored so that it's possible.
 
 ## 7. ActivityPub (Proposed)
 
@@ -229,6 +229,9 @@ until a moderator approves or rejects them. This is in stage 1.
   instead. Pages are still written as text, with a toolbar for everything the format can do.
 - When none of a subwiki's moderators has been on the server for 90 days, members can offer to run it, and a server admin
   decides. The old moderators keep their role, and hear about each offer.
+- Each subwiki chooses who can rename pages: everyone who can edit, people with a role, or moderators only.
+- Moderators can remove a page's old addresses, which frees them for other pages.
+- People can add pictures from any Fediwiki server, under the same rules as on the subwiki's own.
 - Pictures can be replaced by whoever added them and by people with a role. What they were before is kept.
 - Moderators can revert edits, and block or always hold a whole server.
 - Each subwiki has one content licence, CC BY-SA 4.0 by default, shown before editing and sent with
@@ -244,7 +247,7 @@ Anything federated can be copied. A deletion asks other servers to remove their 
 - **Stage 1:** moderators can download a whole subwiki (pages, history, images and credits) and restore it
   on another server. A server admin has to approve each import, because a file can claim anything, including who
   wrote what. Nothing in it is opened until an admin looks inside.
-- **Stage 5:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
+- **Stage 6:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
   followers and links switch over. This needs the old server's cooperation. If it's gone or hostile, the
   community restores from a download or other servers' copies, and followers choose the new address
   themselves.
@@ -297,10 +300,6 @@ look for each wiki work, and that communities suffer when the host controls thei
 4. Atom feeds of a subwiki's changes and of a page's history
 5. A logo, accent colour and sidebar menu for each subwiki
 
-### Still to do from before stage 3
-
-Test following, and replies to talk pages, with real Mastodon and Lemmy servers. So far the tests only imitate them.
-
 ### Stage 3: forks, trust and being found (built)
 
 1. Page forks, comparing them with the original, and the "Other versions" list
@@ -310,7 +309,7 @@ Test following, and replies to talk pages, with real Mastodon and Lemmy servers.
 4. The directory of subwikis
 5. Saved drafts
 6. The message that says a subwiki has moved, added to PROTOCOL.md and understood by servers that receive it. Moving
-   itself comes in stage 5, when more servers will know the message
+   itself comes in stage 6, when more servers will know the message
 
 ### Stage 4: tools for growing wikis (built)
 
@@ -321,16 +320,28 @@ Test following, and replies to talk pages, with real Mastodon and Lemmy servers.
 5. Editing: "minor edit" marks, and a warning when someone else is editing the page
 6. Coloured code and maths
 
-### Stage 5: freedom to move
+### Next: try it with real Mastodon and Lemmy servers
+
+Following, finding a page by its address, and replying to talk pages. So far the tests only imitate these servers. Fix what
+turns up. We expect that comments written on Fediwiki don't show in Mastodon, because they're sent in the form Lemmy uses.
+
+### Stage 5: bringing people in
+
+1. MediaWiki import, with history and credits. Simple infoboxes are converted. Other templates are kept as text and listed
+   for someone to fix. As with other imports, a server admin approves it
+2. Adding pictures to a subwiki from another server (built)
+3. An API for bots: keys that people can take back, limits, and a mark that lets recent changes hide their edits
+4. Small things for moderators: remove a page's old addresses, and choose who can rename pages (built)
+
+### Stage 6: freedom to move
 
 1. Automatic moves between servers, using the message from stage 3
-2. Forks of whole subwikis
-3. MediaWiki import
-4. An API for bots
+2. Forks of whole subwikis. Until then, a moderator can download one and import it under another address
 
 ### Not decided
 
-Email, a visual editor, translating the interface and pages, files other than pictures, and plugins.
+Translating the interface, which would come first of these. Then email, a visual editor, translating pages, files other than
+pictures, and plugins.
 
 ### Left out on purpose
 
@@ -341,13 +352,13 @@ software, such as Mastodon, never will be.
 on the other, edits a page, has that edit held and approved, hits and resolves a conflict, and is
 reverted by a moderator, and when a subwiki downloaded from one server restores on the other with its history and credits.
 
-**Before stage 5,** we want one real community using Fediwiki weekly, and a second server run by someone
+**Before stage 6,** we want one real community using Fediwiki weekly, and a second server run by someone
 else. Moving between servers can't be tried out properly without them.
 
 ## 13. Open questions
 
 1. Who is the first community? Its needs should shape the next stages.
-2. Does the automatic move need to come before stage 5?
+2. Does the automatic move need to come before stage 6?
 3. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
    Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
    pages and edits all arrive. Lemmy and Mastodon are untested.
@@ -357,7 +368,7 @@ else. Moving between servers can't be tried out properly without them.
 
 | This document | The code |
 |---|---|
-| Links remember the target's ID (section 4) | Links are stored as written. Renamed pages keep their old titles as aliases, so links still work unless a new page takes the old title |
+| Links remember the target's ID (section 4) | Links are stored as written. Renamed pages keep their old titles as aliases, so links still work unless a moderator removes the old title |
 | Admins can require approval of new subwikis (3) | The setting is "any member" or "admins only" |
 | Each subwiki has a front page (3) | It's an ordinary page called Home, which can't be renamed or deleted |
 | Alerts about watched pages | At once for subwikis here, and for others that someone here follows. Otherwise the server looks about every half hour |
@@ -368,7 +379,7 @@ else. Moving between servers can't be tried out properly without them.
 | Bringing changes between forks (6) | The text only. New pictures have to be added by hand |
 | Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
-| Pictures | Added only on the subwiki's own server, once someone is past review |
+| Pictures | People can add them once they're past review. A newcomer's picture is refused, not held |
 | Warning that someone else is editing (12) | Only about people on the same server. Edits from elsewhere are combined as usual |
 | Offering to run an abandoned subwiki (8) | Takes an account on the subwiki's own server |
 | A replaced picture | Other servers show it from its home, so they show the new one within about ten minutes. Forks keep the one they copied |

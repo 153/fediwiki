@@ -12,12 +12,12 @@ from datetime import timedelta
 import httpx
 from sqlalchemy import delete, select
 
-from .. import directory, editing
+from .. import directory, editing, pictures
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
-from ..models import (Alert, Comment, Delivery, Edit, Follow, Page, PasswordReset, Revision, SeenActivity, User, Watch, Wiki,
-                      utcnow)
+from ..models import (Alert, Comment, Delivery, Edit, Follow, Page, PasswordReset, PictureOffer, Revision, SeenActivity, User,
+                      Watch, Wiki, utcnow)
 from . import CONTENT_TYPE, outbound, remote
 from .remote import FetchError, client, confirm_author, confirm_comment, find_actor, heard_from, is_blocked
 from .signatures import sign_request
@@ -78,6 +78,9 @@ def _undeliverable(db, d: Delivery) -> None:
         edit = db.scalar(select(Edit).where(Edit.offer_id == activity["id"], Edit.status == "sending"))
         if edit is not None:
             edit.status, edit.note = "unanswered", f"The subwiki's server didn't take the edit ({d.last_error})."
+        offer = db.scalar(select(PictureOffer).where(PictureOffer.offer_id == activity["id"], PictureOffer.status == "sending"))
+        if offer is not None:
+            pictures.give_up(offer, f"The subwiki's server didn't take the picture ({d.last_error}).")
     elif activity.get("type") == "Create":
         comment = db.scalar(select(Comment).where(Comment.activity_id == activity["id"], Comment.status == "sending"))
         if comment is not None:
@@ -129,6 +132,14 @@ def resend_unanswered() -> None:
                                                        Delivery.inbox == comment.page.wiki.inbox,
                                                        Delivery.payload.contains(comment.ap_id)).limit(1)) is None:
                     outbound.send_comment(db, comment)
+        for offer in db.scalars(select(PictureOffer).where(PictureOffer.status == "sending", PictureOffer.sent_at.is_not(None))):
+            waited = (utcnow() - offer.sent_at).total_seconds()
+            if utcnow() - offer.published_at > GIVE_UP_AFTER:
+                pictures.give_up(offer, "The subwiki's server hasn't answered for a week.")
+            elif waited > min(settings.resend_after * 2 ** (offer.sends - 1), 24 * 3600):
+                if db.scalar(select(Delivery.id).where(Delivery.status == "pending", Delivery.inbox == offer.wiki.inbox,
+                                                       Delivery.payload.contains(offer.offer_id)).limit(1)) is None:
+                    outbound.send_picture(db, offer)
         db.commit()
 
 
@@ -210,6 +221,8 @@ def tidy() -> None:
                                       Edit.status.in_(("refused", "withdrawn"))))
         db.execute(delete(Comment).where(Comment.author_id.in_(away), Comment.updated_at < now - KEEP_REFUSED,
                                          Comment.status == "refused"))
+        db.execute(delete(PictureOffer).where(PictureOffer.status.not_in(("sending", "fetching")),
+                                              PictureOffer.updated_at < now - KEEP_REFUSED))
         db.execute(delete(Alert).where(Alert.seen, Alert.created_at < now - KEEP_REFUSED))
         db.execute(delete(PasswordReset).where(PasswordReset.created_at < now - timedelta(days=2)))
         db.commit()
@@ -251,7 +264,7 @@ class Worker:
     def _jobs(self) -> None:
         tidied, looked, turn = 0.0, time.monotonic(), 0
         while not self._stop.wait(2.0):
-            jobs = [resend_unanswered, confirm_authors, editing.unlock_expired]
+            jobs = [resend_unanswered, confirm_authors, editing.unlock_expired, pictures.fetch_waiting]
             if turn % 5 == 0:
                 jobs += [fill_copied_texts, refresh_directories]
             turn += 1

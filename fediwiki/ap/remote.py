@@ -13,7 +13,8 @@ import logging
 import socket
 import threading
 import time
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -34,6 +35,7 @@ from .signatures import sign_request
 log = logging.getLogger("fediwiki.remote")
 
 MAX_RESPONSE = 3_000_000
+MAX_WAIT = 60                       # seconds
 MAX_SOURCE = 2_000_000              # the most text we'll keep for one page, whatever its server allows
 ACTOR_REFRESH = timedelta(days=1)
 PAGE_REFRESH = timedelta(minutes=5)          # for subwikis nobody here follows
@@ -116,7 +118,8 @@ def heard_from(url: str) -> None:
 
 
 def _get(url: str, headers: dict, params: dict | None = None, limit: int = MAX_RESPONSE) -> tuple[httpx.Response, bytes]:
-    """GET, reading no more than `limit` bytes."""
+    """GET, reading no more than `limit` bytes, for no longer than MAX_WAIT."""
+    end = time.monotonic() + MAX_WAIT
     try:
         with client().stream("GET", url, headers=headers, params=params) as resp:
             heard_from(url)
@@ -127,6 +130,8 @@ def _get(url: str, headers: dict, params: dict | None = None, limit: int = MAX_R
                 body += chunk
                 if len(body) > limit:
                     raise FetchError(f"{url}: the answer is too large")
+                if time.monotonic() > end:
+                    raise FetchError(f"{urls.host_of(url)} is too slow")
             return resp, body
     except (httpx.HTTPError, httpx.InvalidURL) as e:
         log.info("couldn't get %s: %s: %s", url, type(e).__name__, e)
@@ -238,6 +243,10 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         wiki.protocol = data["wikiProtocol"]
         policy = data.get("editPolicy")
         wiki.edit_policy = policy if policy in wikis.POLICIES else "reviewNewcomers"
+        policy = data.get("renamePolicy")
+        wiki.rename_policy = policy if policy in wikis.RENAMERS else "editors"
+        size = data.get("maxPictureBytes")
+        wiki.max_picture_bytes = min(size, 1_000_000_000) if type(size) is int and size > 0 else None
         size = data.get("maxSourceBytes")
         wiki.max_source_bytes = min(size, MAX_SOURCE) if isinstance(size, int) and size > 0 else 500_000
         wiki.inbox, wiki.shared_inbox = data["inbox"], _shared_inbox(data)
@@ -464,6 +473,16 @@ def _title(data: dict) -> str:
         raise FetchError(f"the page's title can't be used: {e}") from None
 
 
+def _titles(values: list) -> list[str]:
+    out = []
+    for v in values:
+        try:
+            out.append(clean_title(text_of(v)))
+        except TitleError:
+            continue
+    return out
+
+
 def set_current(db: Session, page: Page, revision: Revision) -> None:
     """Show this revision as the page, unless a newer one is already shown."""
     if revision.source is None or revision.number <= page.revision_number and page.revision_id:
@@ -500,6 +519,8 @@ def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
     if revision.number >= page.revision_number:
         page.url, page.protected = _web_url(data, data.get("url")), data.get("protected") is True
         page.comments_url = _same_host(data, data.get("replies"))
+        if isinstance(data.get("oldTitles"), list):
+            pages.keep_old_titles(db, page, _titles(data["oldTitles"][:500]))
         if page.fork_of is None:
             for column, value in forks.origin_of(data).items():
                 setattr(page, column, value)
@@ -621,8 +642,54 @@ def picture_credits(db: Session, wiki: Wiki) -> dict[str, tuple[str, str]]:
         return {}
 
 
+@dataclass
+class Listed:
+    """A picture in a subwiki on another server, as that server lists it."""
+    name: str
+    credit: str
+    uploader: str
+    created_at: datetime | None
+    media_type: str
+
+
+MAX_LISTED = 500
+LIST_KEPT = 120                                              # seconds
+_listed: dict[int, tuple[float, list[Listed]]] = {}
+
+
+def known_pictures(wiki: Wiki, fresh: bool = False) -> list[Listed] | None:
+    """The last list we had. `fresh`: only if it's recent."""
+    at, rows = _listed.get(wiki.id, (0.0, None))
+    return None if fresh and time.monotonic() - at > LIST_KEPT else rows
+
+
+def forget_pictures(wiki_id: int) -> None:
+    _listed.pop(wiki_id, None)
+
+
+def list_pictures(db: Session, wiki: Wiki) -> list[Listed]:
+    """A subwiki's pictures, asking its server if we haven't just now. At most MAX_LISTED."""
+    if (rows := known_pictures(wiki, fresh=True)) is not None:
+        return rows
+    if not wiki.files_url:
+        raise FetchError("the subwiki doesn't say where its pictures are")
+    rows = []
+    for item in list(_walk(db, wiki.files_url, MAX_LISTED)):
+        if isinstance(item, dict) and (name := text_of(item.get("name"))) and not set(name) & set("/\\?#"):
+            rows.append(Listed(clean_line(name, 200), clean_line(text_of(item.get("credit")), 300),
+                               clean_line(text_of(item.get("uploader")), 200), parse_time(item.get("published")),
+                               clean_line(text_of(item.get("mediaType")), 50)))
+    if len(_listed) > 200:
+        _listed.clear()
+    _listed[wiki.id] = (time.monotonic(), rows)
+    return rows
+
+
 def fetch_picture(db: Session, wiki: Wiki, name: str) -> bytes:
-    url = f"{wiki.files_url}{quote(name, safe='')}"
+    return fetch_picture_at(db, f"{wiki.files_url}{quote(name, safe='')}")
+
+
+def fetch_picture_at(db: Session, url: str) -> bytes:
     if is_blocked(db, url):
         raise FetchError(f"{urls.host_of(url)} is blocked here")
     db.commit()

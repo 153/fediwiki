@@ -86,6 +86,31 @@ def set_title(db: Session, page: Page, title: str) -> None:
     page.title, page.title_key = title, key
 
 
+def old_titles(db: Session, page: Page) -> list[Alias]:
+    """The titles it used to have that still lead to it."""
+    return list(db.scalars(select(Alias).where(Alias.page_id == page.id).order_by(Alias.title_key)))
+
+
+def keep_old_titles(db: Session, page: Page, titles: list[str]) -> None:
+    """Make these the old titles that lead to it. For copies, whose own server decides."""
+    wanted = {title_key(t): t for t in titles}
+    for alias in old_titles(db, page):
+        if wanted.pop(alias.title_key, None) is None:
+            db.delete(alias)
+    db.flush()
+    for key, title in wanted.items():
+        if key != page.title_key and find(db, page.wiki, title) is None:
+            db.merge(Alias(wiki_id=page.wiki_id, title_key=key, page_id=page.id, title=title))
+            db.flush()
+
+
+def linking_to(db: Session, wiki: Wiki, title: str) -> int:
+    """How many of the subwiki's pages link to this title."""
+    return db.scalar(select(func.count(func.distinct(Link.page_id))).join(Page, Page.id == Link.page_id).where(
+        Link.wiki == f"{wiki.name}@{wiki.domain}", Link.title_key == title_key(title), Page.wiki_id == wiki.id,
+        Page.deleted.is_(False))) or 0
+
+
 def home_url(page: Page) -> str:
     """The page's address on its home server."""
     if page.wiki.local:

@@ -13,8 +13,8 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import accounts, comments, editing, forks, urls, wikis
-from ..models import Comment, Edit, Follow, Page, Revision, SeenActivity, User, Wiki, utcnow
+from .. import accounts, comments, editing, forks, pictures, urls, wikis
+from ..models import Comment, Edit, Follow, Page, PictureOffer, Revision, SeenActivity, User, Wiki, utcnow
 from ..wikitext import TitleError, clean_line, clean_title, digest, parse_wiki_address
 from . import PUBLIC, as_list, id_of, outbound, parse_time, remote, text_of
 from .remote import FetchError
@@ -72,6 +72,8 @@ def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
     data = activity.get("object")
     if isinstance(signer, User) and isinstance(data, dict) and data.get("type") == "Article":
         return _on_fork(db, data, signer)
+    if isinstance(signer, User) and isinstance(data, dict) and data.get("type") == "Image":
+        return _on_picture(db, activity, data, signer)
     if not isinstance(signer, User) or not isinstance(data, dict) or data.get("type") != "Edit":
         raise Ignored("not an edit")
     edit_id, offer_id, host = data.get("id"), activity.get("id"), urls.host_of(signer.ap_id)
@@ -125,6 +127,35 @@ def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
         editing.refuse_unread(db, edit, problem)
     else:
         editing.decide(db, edit)
+
+
+def _on_picture(db: Session, activity: dict, data: dict, signer: User) -> None:
+    """Someone on another server would like to add a picture to a subwiki here. It's fetched from there soon."""
+    picture_id, offer_id, url, host = data.get("id"), activity.get("id"), data.get("url"), urls.host_of(signer.ap_id)
+    if not all(isinstance(a, str) and len(a) <= 1000 and urls.host_of(a) == host for a in (picture_id, offer_id, url)) \
+            or id_of(data.get("attributedTo")) != signer.ap_id:
+        raise Ignored("the picture isn't on its author's server", 403)
+    wiki = _wiki_here(db, id_of(activity.get("target")))
+    if wiki is None or id_of(data.get("audience")) != wiki.ap_id:
+        raise Ignored("there's no such subwiki here", 404)
+    known = db.scalar(select(PictureOffer).where(PictureOffer.ap_id == picture_id))
+    if known is not None:                                       # sent again: give the same answer, if there is one yet
+        if known.author_id == signer.id and known.wiki_id == wiki.id:
+            outbound.repeat_picture_answer(db, known)
+    else:
+        published = parse_time(data.get("published"))
+        problem = "invalid" if published is None else "expired" if published < utcnow() - TOO_OLD else ""
+        offer = PictureOffer(ap_id=picture_id, offer_id=offer_id, author_id=signer.id, wiki_id=wiki.id, url=url,
+                             name=clean_line(text_of(data.get("name")), 100), media_type=clean_line(text_of(data.get("mediaType")), 50),
+                             digest=clean_line(text_of(data.get("pictureDigest")), 100), credit=clean_line(text_of(data.get("credit")), 300),
+                             replaces=(id_of(data.get("replaces")) or "")[:1000] or None, published_at=published or utcnow(),
+                             status="fetching")
+        offer.author, offer.wiki = signer, wiki
+        db.add(offer)
+        db.flush()
+        pictures.receive(db, offer, problem)
+    db.commit()
+    outbound.wake()
 
 
 def _on_fork(db: Session, data: dict, signer: User) -> None:
@@ -291,6 +322,14 @@ def _on_answer(db: Session, activity: dict, signer: User | Wiki) -> None:
     comment = db.scalar(select(Comment).where(Comment.activity_id == about)) if about else None
     if comment is not None and comment.author and comment.author.local and comment.page.wiki_id == signer.id:
         return _on_comment_answer(db, activity, comment)
+    offer = db.scalar(select(PictureOffer).where(PictureOffer.offer_id == about, PictureOffer.wiki_id == signer.id)) if about else None
+    if offer is not None and offer.author.local:
+        result = activity.get("result")
+        if kind != "TentativeAccept":
+            pictures.answered(offer, kind == "Accept", text_of(result.get("name")) if isinstance(result, dict) else "",
+                              clean_line(text_of(activity.get("reason"), "not-permitted"), 50),
+                              clean_line(text_of(activity.get("summary")), 500))
+        return
     edit = db.scalar(select(Edit).where(Edit.offer_id == about, Edit.wiki_id == signer.id)) if about else None
     if edit is None or not edit.author.local or edit.status == "accepted":
         return

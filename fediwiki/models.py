@@ -67,6 +67,7 @@ class Wiki(Base):
     description: Mapped[str] = mapped_column(Text, default="")   # plain text
     license: Mapped[str]
     edit_policy: Mapped[str] = mapped_column(default="reviewNewcomers")
+    rename_policy: Mapped[str] = mapped_column(default="editors")    # who can rename pages: one of wikis.RENAMERS
     protocol: Mapped[int] = mapped_column(default=1)
     max_source_bytes: Mapped[int] = mapped_column(default=500_000)
     inbox: Mapped[str | None]
@@ -74,6 +75,7 @@ class Wiki(Base):
     followers_url: Mapped[str | None]
     pages_url: Mapped[str | None]
     files_url: Mapped[str | None]
+    max_picture_bytes: Mapped[int | None]        # for copies: the largest picture its server takes from others. None: it takes none
     comment_policy: Mapped[str | None]           # who may use talk pages: wikis or anyone. None: its server has none
     logo_url: Mapped[str | None]
     accent: Mapped[str] = mapped_column(default="")              # one of wikis.ACCENTS
@@ -456,6 +458,40 @@ class Thumb(Base):
     file_id: Mapped[int] = mapped_column(ForeignKey("files.id"), primary_key=True)
     width: Mapped[int] = mapped_column(primary_key=True)
     data: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class PictureOffer(Base):
+    """A picture for a subwiki on another server: one sent from here, or one sent to a subwiki here.
+
+    status: sending (no answer yet), fetching (here: to be fetched from its author's server), accepted, refused,
+    unanswered (gave up).
+    """
+    __tablename__ = "picture_offers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ap_id: Mapped[str] = mapped_column(unique=True)
+    offer_id: Mapped[str] = mapped_column(index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    name: Mapped[str]
+    url: Mapped[str]                                 # where the subwiki's server can fetch it
+    media_type: Mapped[str]
+    digest: Mapped[str]
+    credit: Mapped[str] = mapped_column(default="")
+    replaces: Mapped[str | None]                     # address of the picture it takes the place of
+    data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)     # on its author's server, until it's settled
+    status: Mapped[str] = mapped_column(default="sending")
+    reason: Mapped[str | None]
+    note: Mapped[str] = mapped_column(default="")
+    answer: Mapped[str | None] = mapped_column(Text)                # the answer sent, to send again if asked
+    sent_at: Mapped[datetime | None]
+    sends: Mapped[int] = mapped_column(default=0)
+    tries: Mapped[int] = mapped_column(default=0)                   # at fetching it
+    next_at: Mapped[datetime] = mapped_column(default=utcnow)
+    published_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+    author: Mapped[User] = relationship()
+    wiki: Mapped[Wiki] = relationship()
 
 
 class Adoption(Base):

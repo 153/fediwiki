@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def _add_imports(conn) -> None:
@@ -153,8 +153,25 @@ def _add_tools(conn) -> None:
                                  (page_id, f"{name}@{domain}", f"file:{key}", f"File:{shown}"))
 
 
+def _add_picture_offers(conn) -> None:
+    for sql in (
+        "ALTER TABLE wikis ADD COLUMN rename_policy VARCHAR NOT NULL DEFAULT 'editors'",
+        "ALTER TABLE wikis ADD COLUMN max_picture_bytes INTEGER",
+        """CREATE TABLE picture_offers (
+            id INTEGER NOT NULL PRIMARY KEY, ap_id VARCHAR NOT NULL UNIQUE, offer_id VARCHAR NOT NULL,
+            author_id INTEGER NOT NULL REFERENCES users (id), wiki_id INTEGER NOT NULL REFERENCES wikis (id),
+            name VARCHAR NOT NULL, url VARCHAR NOT NULL, media_type VARCHAR NOT NULL, digest VARCHAR NOT NULL,
+            credit VARCHAR NOT NULL, replaces VARCHAR, data BLOB, status VARCHAR NOT NULL, reason VARCHAR,
+            note VARCHAR NOT NULL, answer TEXT, sent_at DATETIME, sends INTEGER NOT NULL, tries INTEGER NOT NULL,
+            next_at DATETIME NOT NULL, published_at DATETIME NOT NULL, updated_at DATETIME NOT NULL)""",
+        "CREATE INDEX ix_picture_offers_offer_id ON picture_offers (offer_id)",
+        "CREATE INDEX ix_picture_offers_author_id ON picture_offers (author_id)",
+    ):
+        conn.exec_driver_sql(sql)
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
-                                   5: _add_forks_and_trust, 6: _add_tools}
+                                   5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers}
 
 
 class Base(DeclarativeBase):

@@ -54,6 +54,8 @@ fetches_guest = Limiter(30, 3600)                 # opening pages this server ha
 fetches_member = Limiter(300, 3600)
 category_checks = Limiter(1, 30 * 60)             # (subwiki, name): asking a server whether a category has a text
 
+picture_checks = Limiter(1, 30 * 60)              # (subwiki,): asking a server whether it takes pictures from others
+
 
 def minutes(seconds: int) -> str:
     n = max(1, math.ceil(seconds / 60))

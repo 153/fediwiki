@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from .. import pages, urls
 from ..accounts import wikibot
-from ..models import Comment, Edit, File, Page, Revision, User, Version, Wiki
+from ..config import settings
+from ..models import Comment, Edit, File, Page, PictureOffer, Revision, User, Version, Wiki
 from . import CONTEXT, PUBLIC, iso
 
 MARKDOWN = "text/markdown"
@@ -63,10 +64,12 @@ def wiki_actor(wiki: Wiki) -> dict:
         "postingRestrictedToMods": True,
         "wikiProtocol": wiki.protocol,
         "editPolicy": wiki.edit_policy,
+        "renamePolicy": wiki.rename_policy,
         "license": wiki.license,
         "maxSourceBytes": wiki.max_source_bytes,
         "pages": wiki.pages_url,
         "files": wiki.files_url,
+        "maxPictureBytes": settings.upload_max_mb * 1_000_000 or None,
         "commentPolicy": wiki.comment_policy,
         "accent": wiki.accent or None,
         "menu": source_of(wiki.menu) if wiki.menu else None,
@@ -128,7 +131,25 @@ def fork_item(version: Version) -> dict:
 
 def picture_object(wiki: Wiki, file: File) -> dict:
     return {"type": "Image", "name": file.name, "url": f"{wiki.files_url}{quote(file.name)}", "mediaType": file.media_type,
-            "credit": file.credit, "uploader": file.uploader}
+            "credit": file.credit, "uploader": file.uploader, "published": iso(file.created_at)}
+
+
+def offered_picture(offer: PictureOffer) -> dict:
+    """A picture that someone here sends to a subwiki on another server."""
+    obj = {
+        "id": offer.ap_id,
+        "type": "Image",
+        "attributedTo": offer.author.ap_id,
+        "audience": offer.wiki.ap_id,
+        "name": offer.name,
+        "url": offer.url,
+        "mediaType": offer.media_type,
+        "pictureDigest": offer.digest,
+        "credit": offer.credit,
+        "replaces": offer.replaces,
+        "published": iso(offer.published_at),
+    }
+    return {k: v for k, v in obj.items() if v is not None}
 
 
 def page_object(db: Session, page: Page) -> dict:
@@ -152,6 +173,7 @@ def page_object(db: Session, page: Page) -> dict:
         "revisionNumber": page.revision_number,
         "revisions": f"{page.ap_id}/revisions",
         "protected": page.protected,
+        "oldTitles": [a.title for a in pages.old_titles(db, page)],
         "replies": f"{page.ap_id}/comments",
         "forks": f"{page.ap_id}/forks",
         "commentsEnabled": wiki.comment_policy == "anyone",

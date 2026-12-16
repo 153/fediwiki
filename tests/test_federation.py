@@ -914,3 +914,145 @@ def test_30_pictures_in_sizes(ann, bob):
     bob.wiki("sizes2")
     bob.post(f"/page/{bob.page(w, 'Bread')['id']}/fork", into="sizes2", title="Bread")
     assert bob.c.get("/files/sizes2/loaf.png").status_code == 200
+
+
+def picture(colour="red", size=(900, 600), kind="PNG"):
+    from io import BytesIO
+    from PIL import Image
+    out = BytesIO()
+    Image.new("RGB", size, colour).save(out, kind)
+    return out.getvalue()
+
+
+def send_picture(person, path, data, credit="Me, CC0", filename="loaf.png", **more):
+    more = {"csrf": csrf_of(person.get("/about")), "credit": credit, **more}
+    return person.c.post(path, data=more, files={"picture": (filename, data)})
+
+
+def offer_of(person):
+    return person.server.sql("SELECT o.*, length(o.data) size FROM picture_offers o JOIN users u ON u.id=o.author_id "
+                             "WHERE u.ap_id=? ORDER BY o.id DESC", person.id)[0]
+
+
+def settled_picture(person, *statuses):
+    wait_for(lambda: offer_of(person)["status"] in (statuses or ("accepted", "refused")), f"{person.name}'s picture to be settled")
+    return offer_of(person)
+
+
+def test_31_old_addresses_and_rename_rules_travel(ann, bob, eve):
+    w = ann.wiki("titles")
+    ann.write("titles", "Bred", "Flour.")
+    bob.get(f"/w/{w}/Bred")
+    bob.post(f"/wiki/{w}/follow")
+    follows = "SELECT f.accepted FROM follows f JOIN wikis w ON w.id=f.wiki_id WHERE w.name='titles'"
+    wait_for(lambda: [r for r in bob.server.sql(follows) if r["accepted"]], "the follow")
+    page = ann.page("titles", "Bred")["id"]
+    ann.post(f"/page/{page}/rename", title="Bread")
+    old = "SELECT a.title FROM aliases a JOIN wikis w ON w.id=a.wiki_id WHERE w.name='titles'"
+    wait_for(lambda: [r["title"] for r in bob.server.sql(old)] == ["Bred"], "the rename")
+    assert eve.page(w, "Bread") and [r["title"] for r in eve.server.sql(old)] == ["Bred"]   # someone new hears of it too
+    ann.post(f"/page/{page}/old-title", title="Bred")
+    wait_for(lambda: not bob.server.sql(old), "the old address to go")
+
+    # Who can rename: the editor elsewhere leaves the title alone, and a server that doesn't know the rule is refused.
+    ann.post("/wiki/titles/settings", title="Titles", policy="open", talk="wikis", rename="moderators")
+    rule = "SELECT rename_policy FROM wikis WHERE name='titles'"
+    wait_for(lambda: bob.server.sql(rule)[0][0] == "moderators", "the rule")
+    copy = bob.page(w, "Bread")
+    assert 'type="hidden" name="title" value="Bread"' in bob.get(f"/page/{copy['id']}/edit")
+    bob.server.sql("UPDATE wikis SET rename_policy='editors' WHERE name='titles'")
+    bob.post(f"/page/{copy['id']}/edit", base=copy["revision_id"], title="Loaf", source="Flour. More.")
+    edit = bob.settled("refused")
+    assert edit["reason"] == "not-permitted" and "Only moderators can rename" in edit["note"]
+    assert ann.page("titles", "Bread")["source"] == "Flour.\n"
+
+
+def test_32_adding_a_picture_from_elsewhere(servers, ann, bob, eve):
+    w = ann.wiki("snaps")
+    assert "None yet" in bob.get(f"/wiki/{w}/files")
+    photo = picture()
+    assert send_picture(bob, f"/wiki/{w}/files", photo, credit="").status_code == 400
+    assert send_picture(bob, f"/wiki/{w}/files", b"not a picture").status_code == 400
+    assert send_picture(bob, f"/wiki/{w}/files", photo, name="My loaf").status_code == 303
+    offer = settled_picture(bob, "accepted")
+    assert offer["size"] is None                                                            # no need to keep it
+    assert bob.c.get(offer["url"]).status_code == 404
+    file = ann.server.sql("SELECT * FROM files WHERE name='My_loaf.png'")[0]
+    assert file["uploader"] == f"bob@{bob.server.domain}" and file["credit"] == "Me, CC0"
+    html = bob.get(f"/wiki/{w}/files")
+    assert "My_loaf.png" in html and "On its way" not in html
+    assert f"{ann.server.base}/files/snaps/My_loaf.png?width=400" in html
+    assert bob.c.get("/api/titles", params={"q": "File:loaf", "wiki": w}).json() == ["File:My_loaf.png"]
+    assert "My_loaf.png" in bob.get(f"/wiki/{w}/file/My_loaf.png")
+    bob.get(f"/wiki/{w}/file/Other.png", 404)
+
+    # The same name again, and putting another in its place: by whoever added it, but not just anyone.
+    send_picture(eve, f"/wiki/{w}/files", picture("green"), name="my_LOAF")
+    assert settled_picture(eve)["reason"] == "name-taken"
+    html = eve.get(f"/wiki/{w}/files")
+    assert "Not accepted" in html and "already a picture with this name" in html
+    eve.post(f"/pictures/{offer_of(eve)['id']}/dismiss")
+    assert "Not accepted" not in eve.get(f"/wiki/{w}/files")
+    send_picture(eve, f"/wiki/{w}/file/My_loaf.png", picture("green"))
+    assert settled_picture(eve)["reason"] == "not-permitted"
+    assert send_picture(bob, f"/wiki/{w}/file/My_loaf.png", picture("blue", kind="JPEG")).status_code == 400
+    assert send_picture(bob, f"/wiki/{w}/file/My_loaf.png", picture("blue")).status_code == 303
+    settled_picture(bob, "accepted")
+    assert len(ann.server.sql("SELECT v.* FROM file_versions v JOIN files f ON f.id=v.file_id WHERE f.name='My_loaf.png'")) == 1
+    assert "What it was before" in ann.get("/wiki/snaps/file/My_loaf.png")
+
+    # Newcomers wait until their edits have been approved, as at home.
+    r = ann.wiki("snaps2", policy="reviewNewcomers")
+    send_picture(bob, f"/wiki/{r}/files", photo)
+    offer = settled_picture(bob, "refused")
+    assert offer["reason"] == "not-permitted" and "first edits" in offer["note"]
+    assert not ann.server.sql("SELECT f.* FROM files f JOIN wikis w ON w.id=f.wiki_id WHERE w.name='snaps2'")
+
+
+def test_32_a_picture_while_the_home_server_is_down(servers, ann, bob):
+    w = ann.wiki("snaps3")
+    bob.get(f"/wiki/{w}/files")
+    servers[0].stop()
+    try:
+        assert send_picture(bob, f"/wiki/{w}/files", picture()).status_code == 303
+        html = bob.get(f"/wiki/{w}/files")
+        assert "On its way" in html and offer_of(bob)["size"] > 0
+    finally:
+        servers[0].start()
+    settled_picture(bob, "accepted")
+
+
+def test_33_forged_pictures(ann, bob, eve):
+    from fediwiki.pictures import picture_digest
+    ann.wiki("snaps4")
+    wiki_id, inbox = f"{ann.server.base}/w/snaps4", f"{ann.server.base}/inbox"
+
+    def message(n, sender=bob, **changes):
+        base = sender.server.base
+        obj = {"id": f"{base}/picture/{n}", "type": "Image", "attributedTo": sender.id, "audience": wiki_id, "name": f"{n}.png",
+               "url": f"{base}/about", "mediaType": "image/png", "pictureDigest": picture_digest(b""), "credit": "Me",
+               "published": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **changes}
+        return {"@context": "https://www.w3.org/ns/activitystreams", "id": f"{base}/activities/offer/{n}", "type": "Offer",
+                "actor": sender.id, "to": [wiki_id], "target": wiki_id, "object": obj}
+
+    def outcome(n):
+        row = wait_for(lambda: ann.server.sql("SELECT * FROM picture_offers WHERE ap_id LIKE ? AND status!='fetching'", f"%/picture/{n}"),
+                       f"an answer to {n}")[0]
+        return row["status"], row["reason"]
+    signed(bob, message("p1", attributedTo=eve.id), inbox, 403)                             # someone else's
+    signed(bob, message("p2", url=f"{eve.server.base}/about"), inbox, 403)                  # on another server
+    signed(bob, message("p3", url=f"{ann.server.base}/about"), inbox, 403)                  # on the subwiki's own
+    signed(bob, message("p4"), inbox, 202)
+    assert outcome("p4") == ("refused", "invalid")                                          # not what the digest says
+    about = httpx.get(f"{bob.server.base}/static/icon.svg").content
+    signed(bob, message("p5", url=f"{bob.server.base}/static/icon.svg", pictureDigest=picture_digest(about)), inbox, 202)
+    assert outcome("p5") == ("refused", "invalid")                                          # it isn't a picture we take
+    signed(bob, message("p6", url=f"{bob.server.base}/picture/none"), inbox, 202)
+    assert outcome("p6") == ("refused", "unavailable")
+    signed(bob, message("p7", credit=""), inbox, 202)
+    assert outcome("p7") == ("refused", "invalid")
+    signed(bob, message("p8", published="2020-01-01T00:00:00Z"), inbox, 202)
+    assert outcome("p8") == ("refused", "expired")
+    signed(bob, message("p8"), inbox, 202)                                                  # again: the same answer, no second row
+    assert len(ann.server.sql("SELECT * FROM picture_offers WHERE ap_id LIKE '%/picture/p8'")) == 1
+    assert not ann.server.sql("SELECT f.* FROM files f JOIN wikis w ON w.id=f.wiki_id WHERE w.name='snaps4'")

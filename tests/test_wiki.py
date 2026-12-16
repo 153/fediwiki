@@ -782,13 +782,13 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 6
+    assert SCHEMA_VERSION == 7
     with old.begin() as conn:
-        for table in ("adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
+        for table in ("picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
-                                          "link_limit", "moved_to")),
+                                          "link_limit", "moved_to", "rename_policy", "max_picture_bytes")),
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
@@ -1311,3 +1311,82 @@ def test_joining_a_talk_page_from_another_app(people):
         found = ann.c.get(path, headers=AP, follow_redirects=True).json()
         assert (found["type"], found["name"], found["commentsEnabled"]) == ("Article", title, True)
         ann.get(path)
+
+
+def test_removing_an_old_address(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("oldnames")
+    ann.write(w, "Bred", "Flour.")
+    ann.write(w, "Cake", "Like [[Bred]].")
+    page = page_of(w, "Bred")
+    ann.post(f"/page/{page.id}/rename", title="Bread")
+    assert ann.c.get(f"/w/{w}/Bred").headers["location"].startswith(f"/w/{w}/Bread") or "Bread" in ann.get(f"/w/{w}/Bred")
+    html = ann.get(f"/w/{w}/Bread")
+    assert "Old addresses (1)" in html and "1 page links to it" in html
+    assert "Old addresses" not in bob.get(f"/w/{w}/Bread")
+    assert ann.c.get(f"/page/{page.id}", headers=AP).json()["oldTitles"] == ["Bred"]
+    assert bob.post(f"/page/{page.id}/old-title", title="Bred").status_code == 403
+    assert ann.post(f"/page/{page.id}/old-title", title="Cake").status_code == 400          # that's a page, not an old title
+    assert ann.post(f"/page/{page.id}/old-title", title="Bred").status_code == 303
+    assert "Old addresses" not in ann.get(f"/w/{w}/Bread")
+    assert ann.c.get(f"/page/{page.id}", headers=AP).json()["oldTitles"] == []
+    assert ann.c.get(f"/w/{w}/Bred", follow_redirects=True).status_code == 404
+    assert "removed an old address" in ann.get("/log")
+    ann.write(w, "Bred", "A misspelling.")                                                 # the title is free again
+    assert page_of(w, "Bred").id != page.id
+
+
+def test_who_can_rename(people):
+    people("first")
+    ann, bob, cid = people("ann"), people("bob"), people("cid")
+    w = ann.wiki("renaming")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+
+    def edit(who, title, text):
+        with db() as s:
+            from fediwiki.models import Page
+            revision = s.get(Page, page.id).revision_id
+        return who.post(f"/page/{page.id}/edit", title=title, source=text, base=revision)
+
+    def title():
+        with db() as s:
+            from fediwiki.models import Page
+            return s.get(Page, page.id).title
+    settings = dict(title="Renaming", policy="open", talk="wikis")
+    assert edit(bob, "Loaf", "Flour. 1").status_code == 303 and title() == "Loaf"           # anyone, to begin with
+    assert edit(ann, "Bread", "Flour. 2").status_code == 303 and title() == "Bread"
+
+    ann.post(f"/wiki/{w}/settings", rename="moderators", **settings)
+    assert ann.c.get(f"/w/{w}", headers=AP, follow_redirects=True).json()["renamePolicy"] == "moderators"
+    assert 'type="hidden" name="title" value="Bread"' in bob.get(f"/page/{page.id}/edit")
+    r = edit(bob, "Loaf", "Flour. 3")
+    assert r.status_code == 403 and "Only moderators can rename" in r.text and "Flour. 3" in r.text and title() == "Bread"
+    assert 'type="hidden" name="title" value="Bread"' in r.text                             # so saving again works
+    assert edit(bob, "Bread", "Flour. 3").status_code == 303
+    assert edit(ann, "Loaf", "Flour. 3").status_code == 303 and title() == "Loaf"
+
+    ann.post(f"/wiki/{w}/settings", rename="trusted", **settings)
+    ann.post(f"/wiki/{w}/role", who=cid.name, role="editor")
+    assert edit(bob, "Bun", "Flour. 4").status_code == 403
+    assert edit(cid, "Bun", "Flour. 4").status_code == 303 and title() == "Bun"
+    ann.post(f"/wiki/{w}/settings", **settings)                                             # saved without it: as it was
+    assert edit(bob, "Roll", "Flour. 5").status_code == 403
+    assert "changed who can rename pages" in ann.get("/log")
+
+
+def test_approving_a_rename(people):
+    """One that was waiting when the rule changed: its approver has to be allowed to rename."""
+    people("first")
+    ann, bob, cid = people("ann"), people("bob"), people("cid")
+    w = ann.wiki("renaming2", policy="reviewNewcomers")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+    bob.post(f"/page/{page.id}/edit", title="Loaf", source="Flour.", base=page.revision_id)
+    edit = newest_edit(bob)
+    assert edit.status == "held"
+    ann.post(f"/wiki/{w}/role", who=cid.name, role="reviewer")
+    ann.post(f"/wiki/{w}/settings", title="R", policy="reviewNewcomers", talk="wikis", rename="moderators")
+    assert cid.post(f"/edits/{edit.id}/approve").status_code == 403 and newest_edit(bob).status == "held"
+    ann.post(f"/edits/{edit.id}/approve")
+    assert newest_edit(bob).status == "accepted" and page_of(w, "Loaf").id == page.id

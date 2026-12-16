@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import urls
 from ..accounts import wikibot
-from ..models import Comment, Delivery, Edit, Follow, Page, Revision, User, Wiki, utcnow
+from ..models import Comment, Delivery, Edit, File, Follow, Page, PictureOffer, Revision, User, Wiki, utcnow
 from . import PUBLIC, iso, serialize
 
 
@@ -49,6 +49,14 @@ def send_withdrawal(db: Session, edit: Edit) -> None:
     undo = _activity("Undo", edit.author.ap_id, [edit.wiki.ap_id],
                      {"id": edit.offer_id, "type": "Offer", "actor": edit.author.ap_id, "object": edit.ap_id})
     enqueue(db, undo, edit.author, [edit.wiki.inbox])
+
+
+def send_picture(db: Session, offer: PictureOffer) -> None:
+    """As with an edit, sending it again can't add it twice."""
+    offer.sent_at, offer.sends = utcnow(), (offer.sends or 0) + 1
+    enqueue(db, {"id": offer.offer_id, "type": "Offer", "actor": offer.author.ap_id, "to": [offer.wiki.ap_id],
+                 "target": offer.wiki.ap_id, "published": iso(offer.published_at), "object": serialize.offered_picture(offer)},
+            offer.author, [offer.wiki.inbox])
 
 
 def _create_comment(db: Session, comment: Comment) -> dict:
@@ -120,6 +128,22 @@ def send_answer(db: Session, edit: Edit) -> None:
 def repeat_answer(db: Session, edit: Edit) -> None:
     if edit.answer:
         enqueue(db, json.loads(edit.answer), edit.wiki, [edit.author.inbox])
+
+
+def answer_picture(db: Session, offer: PictureOffer, file: File | None = None) -> None:
+    """Say whether a picture from another server was added. `file`: what it is here now."""
+    wiki = offer.wiki
+    if file is not None:
+        answer = _activity("Accept", wiki.ap_id, [offer.author.ap_id], offer.offer_id, result=serialize.picture_object(wiki, file))
+    else:
+        answer = _activity("Reject", wiki.ap_id, [offer.author.ap_id], offer.offer_id, reason=offer.reason, summary=offer.note)
+    offer.answer = json.dumps(answer)
+    repeat_picture_answer(db, offer)
+
+
+def repeat_picture_answer(db: Session, offer: PictureOffer) -> None:
+    if offer.answer:
+        enqueue(db, json.loads(offer.answer), offer.wiki, [offer.author.inbox])
 
 
 def answer_comment(db: Session, comment: Comment) -> None:

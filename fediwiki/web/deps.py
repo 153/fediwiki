@@ -12,7 +12,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from .. import __version__, adoption, alerts, comments, editing, imports, pages, urls, wikis
+from .. import __version__, adoption, alerts, comments, editing, imports, pages, pictures, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..models import User, utcnow
@@ -125,7 +125,7 @@ templates.env.globals.update(static_url=static_url, settings=settings, version=_
                              page_path=urls.page_path, title_path=urls.title_path, accepted_by=accepted_by,
                              REASONS=editing.REASONS, POLICIES=wikis.POLICIES,
                              COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, ACCENTS=wikis.ACCENTS,
-                             ROLES=wikis.ROLES, SERVER_RULES=wikis.SERVER_RULES, DURATIONS=wikis.DURATIONS)
+                             ROLES=wikis.ROLES, RENAMERS=wikis.RENAMERS, PICTURE_REASONS=pictures.REASONS, picture_limit=pictures.limit, SERVER_RULES=wikis.SERVER_RULES, DURATIONS=wikis.DURATIONS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):

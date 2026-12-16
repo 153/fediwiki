@@ -43,9 +43,9 @@ MAX_HELD = 20            # edits one person can have waiting in one subwiki
 
 
 class Refused(Exception):
-    def __init__(self, reason: str, revision: Revision | None = None):
+    def __init__(self, reason: str, revision: Revision | None = None, note: str = ""):
         super().__init__(reason)
-        self.reason, self.revision = reason, revision
+        self.reason, self.revision, self.note = reason, revision, note
 
 
 # ---- proposing ----------------------------------------------------------------------------------
@@ -79,6 +79,9 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         raise ServiceError("The version this edit started from is missing. Open the page and edit it again.")
     if base is not None and _leaves_category(base.title, title):
         raise ServiceError(CATEGORY_TITLE)
+    if base is not None and title != base.title and not wikis.can_rename(db, author, wiki):
+        raise ServiceError(f"{wikis.RENAME_REFUSED[wiki.rename_policy]} The title is back to what it was. Save again to keep "
+                           "the rest of your edit.", 403)
     ap_id = urls.new_edit()
     edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
                 minor=minor and page is not None, wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
@@ -168,6 +171,8 @@ def approve(db: Session, moderator: User, edit: Edit) -> None:
             _check(db, edit, again=True)
             if edit.page is not None and edit.page.protected:
                 wikis.require_moderator(db, moderator, edit.wiki)
+            if _renames(db, edit) and not any(wikis.can_rename(db, u, edit.wiki) for u in (edit.author, moderator)):
+                raise ServiceError(f"This edit renames the page. {wikis.RENAME_REFUSED[edit.wiki.rename_policy]}", 403)
             _apply(db, edit, moderator.ap_id)
             wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.author.handle}")
         except Refused as e:
@@ -227,6 +232,8 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
             raise Refused("protected")
         if _base(db, edit) is None:
             raise Refused("unknown-base")
+        if not again and _renames(db, edit) and not wikis.can_rename(db, author, wiki):
+            raise Refused("not-permitted", note=wikis.RENAME_REFUSED[wiki.rename_policy])
     if not again and not moderator:
         recent = db.scalar(select(func.count()).select_from(Edit).where(
             Edit.wiki_id == wiki.id, Edit.author_id == author.id, Edit.id != edit.id,
@@ -237,6 +244,10 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
 
 def _base(db: Session, edit: Edit) -> Revision | None:
     return db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id, Revision.page_id == edit.page.id))
+
+
+def _renames(db: Session, edit: Edit) -> bool:
+    return edit.page is not None and edit.title != _base(db, edit).title
 
 
 def _hold(db: Session, edit: Edit, why: str) -> None:
@@ -319,7 +330,7 @@ def _accept(db: Session, edit: Edit, page: Page, revision: Revision) -> None:
 
 
 def _refuse(db: Session, edit: Edit, e: Refused, note: str = "") -> None:
-    edit.status, edit.reason, edit.note, edit.revision = "refused", e.reason, note, e.revision
+    edit.status, edit.reason, edit.note, edit.revision = "refused", e.reason, note or e.note, e.revision
     _answer(db, edit)
 
 
@@ -410,6 +421,22 @@ def rename(db: Session, moderator: User, page: Page, title: str, note: str = "")
         if edit.status != "accepted":
             raise ServiceError(REASONS.get(edit.reason or "", "The page couldn't be renamed."))
         wikis.log(db, page.wiki, moderator, "renamed a page", f"{old} to {title}" + (f": {note}" if note else ""))
+        _finish(db)
+
+
+def remove_old_title(db: Session, moderator: User, page: Page, title: str) -> None:
+    """A title the page used to have stops leading to it, here and in copies, and is free for another page."""
+    from .ap import outbound
+    wikis.require_moderator(db, moderator, page.wiki)
+    with LOCK:
+        alias = db.get(Alias, (page.wiki_id, title_key(title)), populate_existing=True)
+        if alias is None or alias.page_id != page.id:
+            raise ServiceError("That address doesn't lead to this page any more.")
+        db.delete(alias)
+        wikis.log(db, page.wiki, moderator, "removed an old address", f"{alias.title}, which led to {page.title}")
+        db.flush()
+        if not page.deleted:
+            outbound.announce_page(db, page)
         _finish(db)
 
 

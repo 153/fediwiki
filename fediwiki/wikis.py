@@ -31,6 +31,16 @@ POLICIES = {
     "open": "Open: everyone's edits go live at once",
     "approvedEditors": "Approved editors: everyone else's edits wait for a moderator",
 }
+RENAMERS = {
+    "editors": "Everyone who can edit",
+    "trusted": "Moderators, and people with the role of trusted or approved editor",
+    "moderators": "Moderators only",
+}
+RENAME_REFUSED = {
+    "editors": "",
+    "trusted": "Only moderators and approved editors can rename pages here.",
+    "moderators": "Only moderators can rename pages here.",
+}
 PROTOCOL = 1
 ACCENTS = {"": "Each reader's own", "red": "Red", "orange": "Orange", "gold": "Gold", "green": "Green", "teal": "Teal",
            "blue": "Blue", "violet": "Violet", "pink": "Pink", "grey": "Grey"}      # the colours are in style.css
@@ -136,7 +146,8 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
 
 
 def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str,
-           listed: bool = True) -> None:
+           listed: bool = True, rename: str = "") -> None:
+    """`rename`: who can rename pages. Empty: as before."""
     from .ap import outbound
     from .comments import POLICIES as TALK
     require_moderator(db, user, wiki)
@@ -144,6 +155,12 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
         raise ServiceError("Pick who can edit.")
     if talk not in TALK:
         raise ServiceError("Pick who can comment.")
+    rename = rename or wiki.rename_policy
+    if rename not in RENAMERS:
+        raise ServiceError("Pick who can rename pages.")
+    if rename != wiki.rename_policy:
+        log(db, wiki, user, "changed who can rename pages", RENAMERS[rename])
+    wiki.rename_policy = rename
     if talk != wiki.comment_policy:
         log(db, wiki, user, "changed who can comment", TALK[talk].split(":")[0])
     if policy != wiki.edit_policy:
@@ -269,6 +286,15 @@ def accepted_edits(db: Session, wiki: Wiki, user: User) -> int:
 def is_trusted(db: Session, wiki: Wiki, user: User) -> bool:
     """Never reviewed, whatever the subwiki's rules."""
     return role_of(db, wiki, user) in ("moderator", "reviewer", "editor") or can_moderate(db, user, wiki)
+
+
+def can_rename(db: Session, user: User, wiki: Wiki) -> bool:
+    """Whether they may give pages another title. For subwikis elsewhere, as far as this server can tell."""
+    if wiki.rename_policy == "editors":
+        return True
+    if not wiki.local:
+        return wiki.rename_policy != "moderators"        # a moderator there has an account there
+    return is_trusted(db, wiki, user) if wiki.rename_policy == "trusted" else can_moderate(db, user, wiki)
 
 
 def server_rule(db: Session, wiki: Wiki, user: User) -> str | None:
@@ -533,11 +559,16 @@ def file_name(name: str, ext: str) -> str:
 def _take_picture(db: Session, user: User, wiki: Wiki, data: bytes, credit: str) -> tuple[bytes, str, str, str]:
     """Check one that someone sends: (bytes, media type, extension, credit)."""
     if not wiki.local or wiki.deleted:
-        raise ServiceError("Pictures can only be added on the subwiki's own server.", 403)
+        raise ServiceError("There's no such subwiki here.", 404)
     if user.suspended or is_banned(db, wiki, user):
         raise ServiceError("You're banned from this subwiki.", 403)
     if needs_review(db, wiki, user):
         raise ServiceError("You can add pictures once your first edits here have been approved.", 403)
+    return read_picture(data, credit)
+
+
+def read_picture(data: bytes, credit: str) -> tuple[bytes, str, str, str]:
+    """(bytes, media type, extension, credit), for any subwiki."""
     if not settings.upload_max_mb:
         raise ServiceError("This server doesn't take pictures.", 403)
     if len(data) > settings.upload_max_mb * 1_000_000:
@@ -548,7 +579,7 @@ def _take_picture(db: Session, user: User, wiki: Wiki, data: bytes, credit: str)
     return *clean_image(data), credit
 
 
-def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str) -> File:
+def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str, commit: bool = True) -> File:
     data, media_type, ext, credit = _take_picture(db, user, wiki, data, credit)
     name = file_name(name, ext)
     if find_file(db, wiki, name):
@@ -556,7 +587,9 @@ def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit
     file = File(wiki_id=wiki.id, name=name, media_type=media_type, data=data, size=len(data), credit=credit,
                 uploader=f"{user.username}@{user.domain}")
     db.add(file)
-    db.commit()
+    db.flush()
+    if commit:
+        db.commit()
     return file
 
 
@@ -566,6 +599,9 @@ def find_file(db: Session, wiki: Wiki, name: str) -> File | None:
 
 def suggest_files(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
     text = text.strip().replace(" ", "_")
+    if not wiki.local:
+        from .ap import remote
+        return [p.name for p in remote.known_pictures(wiki) or [] if text.lower() in p.name.lower()][:limit]
     return list(db.scalars(select(File.name).where(File.wiki_id == wiki.id, File.name.icontains(text, autoescape=True))
                            .order_by(File.name).limit(limit)))
 
@@ -586,19 +622,24 @@ def can_replace(db: Session, user: User | None, wiki: Wiki, file: File) -> bool:
     return is_trusted(db, wiki, user) or (file.uploader == f"{user.username}@{user.domain}" and not needs_review(db, wiki, user))
 
 
-def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str) -> None:
+def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str, commit: bool = True) -> None:
     """Put another picture in its place, on every page that shows it. The old one is kept."""
     if not can_replace(db, user, wiki, file):
         raise ServiceError("Only the person who added a picture, or someone with a role in this subwiki, can replace it.", 403)
     data, media_type, _, credit = _take_picture(db, user, wiki, data, credit)
-    if media_type != file.media_type:
-        kind = next(k for k, (m, _) in IMAGE_TYPES.items() if m == file.media_type)
-        raise ServiceError(f"{file.name} is a {kind} picture, so what replaces it has to be one too.")
+    check_same_kind(file.name, file.media_type, media_type)
     if data == file.data:
         raise ServiceError("That's the picture that's there already.")
     _change_file(db, file, data, credit, f"{user.username}@{user.domain}")
     log(db, wiki, user, "replaced a picture", file.name)
-    db.commit()
+    if commit:
+        db.commit()
+
+
+def check_same_kind(name: str, old: str, new: str) -> None:
+    if old != new:
+        kind = next(k for k, (m, _) in IMAGE_TYPES.items() if m == old)
+        raise ServiceError(f"{name} is a {kind} picture, so what replaces it has to be one too.")
 
 
 def _change_file(db: Session, file: File, data: bytes, credit: str, uploader: str) -> None:

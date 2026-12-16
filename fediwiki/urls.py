@@ -45,6 +45,10 @@ def new_comment() -> str:              # (id)
     return f"{base()}/comment/{secrets.token_urlsafe(12)}"
 
 
+def new_picture() -> str:              # (id)
+    return f"{base()}/picture/{secrets.token_urlsafe(16)}"
+
+
 def new_activity(kind: str) -> str:    # (id)
     return f"{base()}/activities/{kind}/{secrets.token_urlsafe(12)}"
 

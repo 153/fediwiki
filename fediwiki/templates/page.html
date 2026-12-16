@@ -40,6 +40,10 @@
         <label>Why? <input name="note" maxlength="300" placeholder="Shown in the log and the page's history"></label>
         <p class="hint">The address changes with the title. The old address and links to it still work.</p>
         <button>Rename</button></form></details>{% endif %}
+    {% if old_titles %}<details class="old-titles"><summary class="button quiet small">Old addresses ({{ old_titles|length }})</summary>
+      <div class="card narrow"><p class="hint">The page used to have these titles, and they still lead to it. Remove one to free it for another page. Links to it will then show as missing.</p>
+      <ul>{% for a, n in old_titles %}<li><form method="post" action="/page/{{ page.id }}/old-title">{{ token(csrf) }}<span>{{ a.title }}{% if n %} <span class="meta">{{ n }} page{{ 's link' if n != 1 else ' links' }} to it</span>{% endif %}</span>
+        <button class="danger small" name="title" value="{{ a.title }}">Remove</button></form></li>{% endfor %}</ul></div></details>{% endif %}
     {% if not is_home %}<form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
       <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>{% endif %}
   </details>{% endif %}

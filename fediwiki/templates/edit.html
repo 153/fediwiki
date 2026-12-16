@@ -31,7 +31,8 @@
   {% if replaces %}<input type="hidden" name="replaces" value="{{ replaces.id }}">{% endif %}
   {% if section %}<input type="hidden" name="section" value="{{ section.anchor }}">{% endif %}
   {% if keep_title or section %}<input type="hidden" name="title" value="{{ title }}">{% else %}
-  <label>Title <input name="title" value="{{ title }}" required maxlength="200"{% if not page and not title %} autofocus{% endif %}></label>{% endif %}
+  <label>Title <input name="title" value="{{ title }}" required maxlength="200"{% if not page and not title %} autofocus{% endif %}></label>
+  {% if page and not wiki.local and wiki.rename_policy == 'trusted' %}<p class="hint">Only approved editors can change the title here.</p>{% endif %}{% endif %}
   <p class="preview-options" hidden>
     <label><input type="checkbox" class="live"> Live preview</label>
     <label class="where">Place it <select>

@@ -60,7 +60,9 @@ later examples leave out:
       "Revision": "fw:Revision",
       "wikiProtocol": "fw:wikiProtocol",
       "editPolicy": "fw:editPolicy",
+      "renamePolicy": "fw:renamePolicy",
       "maxSourceBytes": "fw:maxSourceBytes",
+      "maxPictureBytes": "fw:maxPictureBytes",
       "pages": {"@id": "fw:pages", "@type": "@id"},
       "files": {"@id": "fw:files", "@type": "@id"},
       "page": {"@id": "fw:page", "@type": "@id"},
@@ -90,6 +92,8 @@ later examples leave out:
       "wikiAddress": "fw:wikiAddress",
       "credit": "fw:credit",
       "uploader": "fw:uploader",
+      "pictureDigest": "fw:pictureDigest",
+      "oldTitles": "fw:oldTitles",
       "directory": {"@id": "fw:directory", "@type": "@id"},
       "pageCount": "fw:pageCount",
       "movedTo": {"@id": "as:movedTo", "@type": "@id"},
@@ -123,8 +127,10 @@ A `Group` actor, as in FEP-1b12, with:
   "postingRestrictedToMods": true,
   "wikiProtocol": 1,
   "editPolicy": "reviewNewcomers",
+  "renamePolicy": "editors",
   "license": "https://creativecommons.org/licenses/by-sa/4.0/",
   "maxSourceBytes": 500000,
+  "maxPictureBytes": 5000000,
   "pages": "https://a.net/ap/w/baking/pages",
   "files": "https://a.net/files/baking/",
   "commentPolicy": "wikis",
@@ -139,6 +145,10 @@ A `Group` actor, as in FEP-1b12, with:
   `Offer` to a Group without it, or with a version it doesn't know.
 - `editPolicy` is `open`, `reviewNewcomers` or `approvedEditors`. It's a hint, so the editor can say
   "your edit will be reviewed". The home server's answer is what counts.
+- `renamePolicy` says who can give a page another title: `editors` (everyone who can edit), `trusted` (people with a
+  role in the subwiki) or `moderators`. It's a hint too. An edit by someone else that changes the title is refused
+  (`not-permitted`), so their editor SHOULD leave the title alone.
+- `maxPictureBytes` is there if people on other servers can add pictures (section 18), and is the largest size it takes.
 - `license` is the licence every edit is made under. It never changes.
 - `pages` is an `OrderedCollection` of the subwiki's pages. Its items are short: `id`, `type`, `name`,
   `url`, `revisionNumber` and `updated`. With `?title=` added, it answers with the full page that has that
@@ -212,6 +222,8 @@ A `Group` actor, as in FEP-1b12, with:
 - `replies` is an `OrderedCollection` of the comments on its talk page (section 14). `commentsEnabled` is
   `true` only where replies from other software are shown there.
 - `forks`, and in a fork `forkedFrom` and `forkedRevision`, are explained in section 15.
+- `oldTitles` has the titles the page used to have that still lead to it. A moderator can remove one, so servers with
+  copies MUST drop those that are no longer listed.
 - `protected` is `true` if only moderators may edit the page. Like `editPolicy`, it's a hint.
 - `source` is the page's real text. Servers SHOULD render it themselves, and MUST sanitise `content` if
   they show that instead.
@@ -603,7 +615,6 @@ don't know.
 ## 11. Not covered yet
 
 - Moderating from another server. In version 1, moderators act on the subwiki's home server.
-- Adding pictures from another server.
 - How a subwiki is moved to another server. Section 17 only says how others are told.
 
 ## 12. Still to test or settle
@@ -656,6 +667,12 @@ don't know.
 29. An edit marked `minor` is marked so in its revision, on every server. A category's text can be read and edited from
     another server.
 30. A page shows its pictures in the size it asks for, on every server. When one is replaced, others show the new one.
+31. An old title that a moderator removes stops leading to the page on every server. Someone who may not rename a page
+    can't do it from another server either.
+32. Someone adds a picture from another server, also while the subwiki's server is down. A name that's in use, a picture
+    replaced by someone else, and a newcomer's picture are refused.
+33. An offered picture is refused if it's on another server than its author, if it isn't what its digest says, or if it
+    can't be read. Nothing is fetched from an address on another server.
 
 ## 14. Talk pages
 
@@ -813,3 +830,44 @@ When a subwiki has moved, the old one says so to its followers:
   old one. It SHOULD keep showing the pages it has, with a link to the new place.
 - How the pages themselves get to the new server isn't settled yet. Fediwiki understands this message but
   doesn't send it.
+
+## 18. Adding pictures
+
+Someone can add a picture to a subwiki on another server if the subwiki has `maxPictureBytes`. Their server keeps the
+picture and sends the subwiki an `Offer` of it:
+
+```json
+{
+  "id": "https://b.org/activities/offer/p51c",
+  "type": "Offer",
+  "actor": "https://b.org/u/bob",
+  "to": ["https://a.net/w/baking"],
+  "target": "https://a.net/w/baking",
+  "object": {
+    "id": "https://b.org/picture/p51c",
+    "type": "Image",
+    "attributedTo": "https://b.org/u/bob",
+    "audience": "https://a.net/w/baking",
+    "name": "rolls.jpg",
+    "url": "https://b.org/picture/p51c",
+    "mediaType": "image/jpeg",
+    "pictureDigest": "sha-256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+    "credit": "Bob, CC BY-SA 4.0",
+    "published": "2026-12-17T10:00:00Z"
+  }
+}
+```
+
+- `id` and `url` MUST be on the author's server. `url` is where the subwiki's server fetches the picture. It only has to
+  work until there's an answer, and SHOULD be hard to guess.
+- `pictureDigest` is `sha-256:` and the lowercase hex SHA-256 of the file. The receiver MUST check it.
+- `credit` says who made the picture and why it can be shared. It's required.
+- `replaces` is there if the picture takes the place of another: that one's address (`files` followed by its name).
+- The home server applies the same rules as to its own people, before it fetches anything. It SHOULD save the
+  picture again without the details hidden in it, whatever the author's server did.
+- The answer is an `Accept`, whose `result` is the `Image` as the subwiki now lists it, or a `Reject` with a `reason`.
+  Both have the `id` of the `Offer` as their `object`. The name in the `result` can differ from the one that was offered.
+- The reasons are `not-permitted`, `banned`, `rate-limited`, `expired` and `invalid`, as in section 6, and two more:
+  `name-taken`, and `unavailable`, if the picture couldn't be fetched.
+- Repeating, resending and giving up work as in section 8, and the checks on who sent it as in section 9.
+- Followers aren't told. A picture is news once a page shows it.

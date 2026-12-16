@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, presence,
-                ratelimit, search, urls, wikis)
+from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, pictures,
+                presence, ratelimit, search, urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
@@ -21,7 +21,7 @@ from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
 from ..merge import diff_rows
-from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, Revision, User, Version, Wiki, utcnow
+from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, PictureOffer, Revision, User, Version, Wiki, utcnow
 from ..models import File as Picture
 from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category,
                         normalize_text, title_key, with_definitions)
@@ -275,6 +275,7 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
                                                   Edit.status.in_(("sending", "held")))))
     return render(request, "page.html", user, page=page, out=out, unreachable=unreachable, came_from=came_from,
                   version_count=len(forks.shown(db, page)), categories=pages.categories_of(db, page), writers=pages.contributors(db, page)[:6], mine=mine,
+                  old_titles=[(a, pages.linking_to(db, wiki, a.title)) for a in pages.old_titles(db, page)] if ctx["moderator"] else [],
                   is_home=page.title_key == title_key(HOME), **(listing or {}),
                   abandoned=page.title_key == title_key(HOME) and adoption.is_abandoned(db, wiki), **ctx)
 
@@ -381,9 +382,24 @@ def picture(request: Request, name: str, filename: str, width: int = 0, version:
 @router.get("/wiki/{handle}/files")
 def list_files(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    if not wiki.local:
-        raise HTTPException(404, f"This subwiki's pictures are listed on {wiki.domain}.")
-    return render(request, "files.html", user, files=wikis.files(db, wiki), **wiki_context(db, wiki, user))
+    files = wikis.files(db, wiki) if wiki.local else _pictures_elsewhere(request, db, wiki, user)
+    return render(request, "files.html", user, files=files, unreachable=files is None,
+                  more=not wiki.local and len(files or []) >= remote.MAX_LISTED, offers=pictures.unsettled(db, user, wiki),
+                  **wiki_context(db, wiki, user))
+
+
+def _pictures_elsewhere(request: Request, db: Session, wiki: Wiki, user: User | None) -> list[remote.Listed] | None:
+    """The pictures of a subwiki on another server. None if it can't be asked and hasn't been lately."""
+    if remote.known_pictures(wiki, fresh=True) is None and remote.reachable(wiki.domain):
+        _may_fetch(request, user)
+        try:
+            if user and wiki.max_picture_bytes is None and ratelimit.picture_checks.allow((wiki.id,)):
+                remote.get_wiki(db, wiki.name, wiki.domain, refresh=True)     # it may have been upgraded since
+            remote.list_pictures(db, wiki)
+            db.commit()
+        except remote.FetchError:
+            db.rollback()
+    return remote.known_pictures(wiki)
 
 
 @router.post("/wiki/{handle}/files", dependencies=FORM)
@@ -391,6 +407,10 @@ def add_file(request: Request, handle: str, name: str = Form(""), credit: str = 
              user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     data = picture.file.read(settings.upload_max_mb * 1_000_000 + 1)
+    if not wiki.local:
+        offer = pictures.offer(db, user, wiki, name or picture.filename or "", data, credit)
+        flash(request, f"{offer.name} is on its way to {wiki.domain}.")
+        return go(f"/wiki/{wiki.handle}/files#yours")
     file = wikis.add_file(db, user, wiki, name or picture.filename or "", data, credit)
     flash(request, f"Added. Put [[File:{file.name}|A caption]] in a page to show it.")
     return go(f"/wiki/{wiki.handle}/files")
@@ -403,13 +423,58 @@ def _picture(db: Session, wiki: Wiki, name: str) -> Picture:
     return file
 
 
+def _picture_elsewhere(request: Request, db: Session, wiki: Wiki, name: str, user: User | None) -> remote.Listed:
+    rows = _pictures_elsewhere(request, db, wiki, user)
+    if rows is None:
+        raise ServiceError(f"{wiki.domain} can't be reached right now. Try again in a minute.", 502)
+    file = next((f for f in rows if f.name.lower() == name.lower()), None)
+    if file is None:
+        raise HTTPException(404, "There's no such picture.")
+    return file
+
+
+@router.get("/picture/{token}")
+def offered_picture(token: str, db: Session = Depends(get_db)):
+    """One that someone here sends to a subwiki elsewhere, for that server to fetch."""
+    offer = db.scalar(select(PictureOffer).where(PictureOffer.ap_id == f"{urls.base()}/picture/{token}"))
+    if offer is None or offer.data is None:
+        raise HTTPException(404, "There's no such picture.")
+    return Response(offer.data, media_type=offer.media_type, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
+def _offer(db: Session, offer_id: int, user: User) -> PictureOffer:
+    offer = db.get(PictureOffer, offer_id)
+    if offer is None or offer.author_id != user.id:
+        raise HTTPException(404, "There's no such picture.")
+    return offer
+
+
+@router.get("/pictures/{offer_id}/status")
+def offer_status(offer_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    return JSONResponse({"status": _offer(db, offer_id, user).status})
+
+
+@router.post("/pictures/{offer_id}/dismiss", dependencies=FORM)
+def dismiss_offer(offer_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    offer = _offer(db, offer_id, user)
+    back = f"/wiki/{offer.wiki.handle}/files"
+    pictures.dismiss(db, user, offer)
+    return go(back)
+
+
 @router.get("/wiki/{handle}/file/{name}")
 def one_file(request: Request, handle: str, name: str, user: User | None = Depends(current_user),
              db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    file = _picture(db, wiki, name)
-    return render(request, "file.html", user, file=file, versions=wikis.file_versions(db, file),
-                  shown_on=pages.showing(db, wiki, file.name), can_replace=wikis.can_replace(db, user, wiki, file),
+    if wiki.local:
+        file = _picture(db, wiki, name)
+        versions, can_replace = wikis.file_versions(db, file), wikis.can_replace(db, user, wiki, file)
+    else:
+        file = _picture_elsewhere(request, db, wiki, name, user)
+        versions, can_replace = [], user is not None and bool(wiki.max_picture_bytes)        # its server knows who may
+    return render(request, "file.html", user, file=file, versions=versions, can_replace=can_replace,
+                  mine=user is not None and file.uploader == f"{user.username}@{user.domain}",
+                  shown_on=pages.showing(db, wiki, file.name),
                   **wiki_context(db, wiki, user))
 
 
@@ -417,8 +482,14 @@ def one_file(request: Request, handle: str, name: str, user: User | None = Depen
 def replace_file(request: Request, handle: str, name: str, credit: str = Form(""), picture: UploadFile = File(...),
                  user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
+    data = picture.file.read(settings.upload_max_mb * 1_000_000 + 1)
+    if not wiki.local:
+        file = _picture_elsewhere(request, db, wiki, name, user)
+        pictures.offer(db, user, wiki, "", data, credit, replaces=file.name)
+        flash(request, f"The new {file.name} is on its way to {wiki.domain}.")
+        return go(f"/wiki/{wiki.handle}/files#yours")
     file = _picture(db, wiki, name)
-    wikis.replace_file(db, user, wiki, file, picture.file.read(settings.upload_max_mb * 1_000_000 + 1), credit)
+    wikis.replace_file(db, user, wiki, file, data, credit)
     flash(request, "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more.")
     return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
 
@@ -489,11 +560,11 @@ def wiki_settings(request: Request, handle: str, user: User = Depends(require_us
 
 @router.post("/wiki/{handle}/settings", dependencies=FORM)
 def save_wiki_settings(request: Request, handle: str, title: str = Form(""), description: str = Form(""),
-                       policy: str = Form(""), talk: str = Form("wikis"), unlisted: str = Form(""),
+                       policy: str = Form(""), talk: str = Form("wikis"), rename: str = Form(""), unlisted: str = Form(""),
                        user: User = Depends(require_user),
                        db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted)
+    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted, rename)
     flash(request, "Saved.")
     return go(f"/wiki/{wiki.handle}/settings")
 
@@ -676,13 +747,16 @@ def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     """With a `section`, `source` is only that section's text. `draft`: the one being written, if it's saved."""
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
+    keep_title = page is not None and page.title_key == title_key(HOME)
     if page is not None:
         presence.touch(page.id, user.id)
+        if not wikis.can_rename(db, user, wiki):
+            title, keep_title = base.title if base else page.title, True
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
                   minor=minor, also_editing=_also_editing(db, page, user),
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
                   section=section, notes=footnote_names(section.rest) if section else [],
-                  keep_title=page is not None and page.title_key == title_key(HOME), draft=draft, bringing=bringing,
+                  keep_title=keep_title, draft=draft, bringing=bringing,
                   other_drafts=[d for d in drafts.of(db, user, wiki, page) if draft is None or d.id != draft.id],
                   **wiki_context(db, wiki, user, page))
 
@@ -1234,6 +1308,15 @@ def rename_page(request: Request, page_id: int, title: str = Form(""), note: str
     return go(page.path)
 
 
+@router.post("/page/{page_id}/old-title", dependencies=FORM)
+def remove_old_title(request: Request, page_id: int, title: str = Form(""), user: User = Depends(require_user),
+                     db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    editing.remove_old_title(db, user, page, title)
+    flash(request, f"“{title}” doesn't lead here any more.")
+    return go(page.path)
+
+
 @router.post("/page/{page_id}/delete", dependencies=FORM)
 def delete_page(request: Request, page_id: int, note: str = Form(""), undo: str = Form(""),
                 user: User = Depends(require_user), db: Session = Depends(get_db)):
@@ -1241,4 +1324,3 @@ def delete_page(request: Request, page_id: int, note: str = Form(""), undo: str 
     editing.set_deleted(db, user, page, not undo, note)
     flash(request, f"{page.title} is {'back' if undo else 'deleted. Moderators can bring it back from All pages'}.")
     return go(page.path if undo else f"/wiki/{page.wiki.handle}/pages")
-

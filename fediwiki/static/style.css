@@ -221,7 +221,7 @@ a.external { text-decoration-style: dotted; }
 .toc ol { list-style: none; padding: 0; margin: .4rem 0 0; }
 .toc .level2 { padding-left: .9rem; } .toc .level3 { padding-left: 1.8rem; }
 .page-foot { color: var(--faint); font-size: .9rem; margin-top: 1rem; max-width: 50rem; }
-.mod { margin-top: .5rem; } .mod form { margin: .6rem 0; } .rename > summary { width: fit-content; } .rename > summary::-webkit-details-marker { display: none; } summary { cursor: pointer; }
+.mod { margin-top: .5rem; } .mod form { margin: .6rem 0; } :is(.rename, .old-titles) > summary { width: fit-content; } :is(.rename, .old-titles) > summary::-webkit-details-marker { display: none; } .old-titles { margin: .6rem 0; } summary { cursor: pointer; }
 
 /* ---- talk pages ---- */
 .start > summary { width: fit-content; } .start > summary::-webkit-details-marker { display: none; }
@@ -234,6 +234,10 @@ a.external { text-decoration-style: dotted; }
 .card .text { font-size: 1rem; margin-bottom: 1rem; }
 
 .elsewhere-note { margin: 1rem 0; max-width: 44rem; } .elsewhere-note > summary { width: fit-content; color: var(--link); }
+
+.old-titles ul { list-style: none; padding: 0; margin: 0; }
+.old-titles li form { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin: .5rem 0; }
+.old-titles .card .hint { margin-top: .4rem; } .old-titles li span { overflow-wrap: anywhere; min-width: 0; }
 
 /* ---- lists ---- */
 ul.changes, ul.wikis, ul.pictures { list-style: none; padding: 0; margin: 0; }
