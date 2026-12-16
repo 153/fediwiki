@@ -144,6 +144,8 @@ def test_editing_a_section(people):
     ann.write(w, "Bread", "Intro.[^1]\n\n## Flour\n\nWhite.\n\n### Rye\n\nDark.\n\n## Water\n\nWet.\n\n[^1]: A book")
     page = page_of(w, "Bread")
     assert ann.get(f"/w/{w}/Bread").count('class="edit-section"') == 3
+    html = ann.get(f"/w/{w}/Bread")
+    assert html.index("Intro.") < html.index('class="toc"') < html.index('<h2 id="flour">')
     path = f"/page/{page.id}/edit?section=flour"
     html = bob.get(path)
     assert "White." in html and "Dark." in html and "Wet." not in html and "Intro." not in html

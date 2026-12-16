@@ -1,4 +1,5 @@
 import random
+import re
 
 import pytest
 
@@ -211,7 +212,7 @@ def test_section_ids_and_links():
     assert "<a" not in render("## A", "w", "a.net").html
     out = render("# Mastodon (2016)\n\n# Café au lait!", "w", "a.net", section_links=True)
     assert [i for _, i, _ in out.toc] == ["mastodon_2016", "café_au_lait"]
-    assert 'id="mastodon_2016"' in out.html and 'href="#mastodon_2016"' in out.html
+    assert re.search(r'<h1 id="mastodon_2016"><a [^>]*href="#mastodon_2016"[^>]*>#</a> Mastodon', out.html)
     assert parse_target("Microblogging#Mastodon (2016)", "w", "testserver").path() == "/w/w/Microblogging#mastodon_2016"
 
 
@@ -220,3 +221,13 @@ def test_section_preview_knows_the_rest_of_the_page():
     out = render(text, "w", "a.net").html
     assert "A book" in out and "Other" not in out and 'href="https://a.net/"' in out
     assert "Mine" in render(with_definitions("Fact.[^1]\n\n[^1]: Mine", "[^1]: Theirs"), "w", "a.net").html
+
+
+def test_contents_come_after_the_opening_text():
+    out = render("Opening.[^1]\n\n# One\n\nText.[^2]\n\n## Two\n\n# Three\n\n[^1]: A\n[^2]: B", "w", "a.net")
+    assert "Opening." in out.lead and "<h1" not in out.lead and out.body.startswith('<h1 id="one">')
+    assert out.html == out.lead + out.body and out.html.count('class="footnote-item"') == 2
+    assert [text for _, _, text in out.contents] == ["One", "Two", "Three"]
+    assert render("# One\n\n# Two", "w", "a.net").contents == []
+    assert render("# One\n\n# Two\n\n#### Tiny", "w", "a.net").contents == []      # too small to be listed
+    assert render("# One", "w", "a.net").lead == "" and "Only" in render("Only text", "w", "a.net").html

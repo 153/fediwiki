@@ -61,8 +61,8 @@ window.addEventListener("hashchange", findSection);
 for (const link of document.querySelectorAll(".section-link")) {
   link.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(link.href); } catch { return; }    // it's in the address bar anyway
-    link.textContent = "Link copied";
-    setTimeout(() => { link.textContent = "#"; }, 1500);
+    link.classList.add("copied");
+    setTimeout(() => link.classList.remove("copied"), 1500);
   });
 }
 

@@ -159,11 +159,22 @@ def slug(text: str) -> str:
 
 @dataclass
 class Rendered:
-    html: str = ""
+    lead: str = ""                  # what comes before the first section
+    body: str = ""                  # the sections
     toc: list[tuple[int, str, str]] = field(default_factory=list)   # level, id, text
     links: list[Target] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     redirect: Target | None = None
+
+    @property
+    def html(self) -> str:
+        return self.lead + self.body
+
+    @property
+    def contents(self) -> list[tuple[int, str, str]]:
+        """The table of contents: none for a page with only a section or two."""
+        shown = [entry for entry in self.toc if entry[0] <= 3]
+        return shown if len(shown) >= 3 else []
 
 
 def _wikilink(state: StateInline, silent: bool) -> bool:
@@ -238,13 +249,18 @@ def _render_link_open(renderer, tokens, idx, options, env) -> str:
     return renderer.renderToken(tokens, idx, options, env)
 
 
-def _render_heading_close(renderer, tokens, idx, options, env) -> str:
+def _render_heading_open(renderer, tokens, idx, options, env) -> str:
     link = ""
     if anchor := tokens[idx].meta.get("link"):
-        link = f' <a class="section-link" href="#{quote(anchor)}" title="Link to this section">#</a>'
+        link = f'<a class="section-link" href="#{quote(anchor)}" title="Link to this section">#</a> '
+    return renderer.renderToken(tokens, idx, options, env) + link
+
+
+def _render_heading_close(renderer, tokens, idx, options, env) -> str:
+    link = ""
     if anchor := tokens[idx].meta.get("edit"):
-        link += (f' <a class="edit-section" href="{html.escape(env["edit"])}?section={quote(anchor)}" '
-                 f'title="Edit this section">Edit</a>')
+        link = (f' <a class="edit-section" href="{html.escape(env["edit"])}?section={quote(anchor)}" '
+                f'title="Edit this section">Edit</a>')
     return f"{link}</{tokens[idx].tag}>\n"
 
 
@@ -257,6 +273,7 @@ def _parser() -> MarkdownIt:
     md.add_render_rule("wikifile", _render_file)
     md.add_render_rule("image", _render_image)
     md.add_render_rule("link_open", _render_link_open)
+    md.add_render_rule("heading_open", _render_heading_open)
     md.add_render_rule("heading_close", _render_heading_close)
     return md
 
@@ -320,13 +337,16 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
         tokens[i].attrSet("id", anchor)
         out.toc.append((int(tokens[i].tag[1]), anchor, text))
         if section_links:
-            tokens[i + 2].meta["link"] = anchor
+            tokens[i].meta["link"] = anchor
         if edit and tokens[i].level == 0:
             tokens[i + 2].meta["edit"] = anchor
     if missing is not None and out.links:
         env["missing"] = missing(set(out.links))
-    out.html = nh3.clean(_md.renderer.render(tokens, _md.options, env), tags=_TAGS, attributes=_ATTRS,
-                         url_schemes={"http", "https", "mailto"}, link_rel=None)
+    first = next((i for i, t in enumerate(tokens) if t.type == "heading_open" and t.level == 0), 0)
+    out.lead, out.body = (
+        nh3.clean(_md.renderer.render(part, _md.options, env), tags=_TAGS, attributes=_ATTRS,
+                  url_schemes={"http", "https", "mailto"}, link_rel=None)
+        for part in (tokens[:first], tokens[first:]))
     return out
 
 
