@@ -309,6 +309,31 @@ def set_protected(db: Session, moderator: User, page: Page, protected: bool) -> 
         _finish(db)
 
 
+def rename(db: Session, moderator: User, page: Page, title: str, note: str = "") -> None:
+    """An ordinary edit that only changes the title, so it's in the history and reaches other servers as one."""
+    wikis.require_moderator(db, moderator, page.wiki)
+    note = clean_line(note, 300)
+    with LOCK:
+        db.refresh(page)
+        old = page.title
+        try:
+            title = clean_title(title)
+        except TitleError as e:
+            raise ServiceError(str(e)) from None
+        if title == old:
+            raise ServiceError("That's the title it already has.")
+        if page.title_key == title_key(HOME):
+            raise ServiceError("The front page can't be renamed.")
+        if title_taken(db, page.wiki, title, page):
+            raise ServiceError(REASONS["title-taken"])
+        current = db.get(Revision, page.revision_id)
+        edit = propose(db, moderator, page.wiki, page, title, current.source, note or f"Renamed from “{old}”", current)
+        if edit.status != "accepted":
+            raise ServiceError(REASONS.get(edit.reason or "", "The page couldn't be renamed."))
+        wikis.log(db, page.wiki, moderator, "renamed a page", f"{old} to {title}" + (f": {note}" if note else ""))
+        _finish(db)
+
+
 def set_deleted(db: Session, moderator: User, page: Page, deleted: bool, note: str = "") -> None:
     """A deleted page keeps its history, and moderators can bring it back."""
     from .ap import outbound

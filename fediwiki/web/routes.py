@@ -865,6 +865,20 @@ def protect(request: Request, page_id: int, on: str = Form(""), user: User = Dep
     return go(page.path)
 
 
+@router.post("/page/{page_id}/rename", dependencies=FORM)
+def rename_page(request: Request, page_id: int, title: str = Form(""), note: str = Form(""),
+                user: User = Depends(require_user), db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    wikis.require_moderator(db, user, page.wiki)
+    try:
+        editing.rename(db, user, page, title, note)
+        flash(request, f"Renamed to {page.title}. The old address leads here too.")
+    except ServiceError as e:
+        db.rollback()
+        flash(request, e.message, "error")
+    return go(page.path)
+
+
 @router.post("/page/{page_id}/delete", dependencies=FORM)
 def delete_page(request: Request, page_id: int, note: str = Form(""), undo: str = Form(""),
                 user: User = Depends(require_user), db: Session = Depends(get_db)):

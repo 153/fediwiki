@@ -28,6 +28,12 @@
   <details class="mod"><summary>Moderate this page</summary>
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
       {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button> Then only moderators can edit it.{% endif %}</form>
+    {% if not is_home %}<details class="rename"><summary class="button quiet small">Rename page</summary>
+      <form method="post" action="/page/{{ page.id }}/rename" class="card narrow">{{ token(csrf) }}
+        <label>New title <input name="title" value="{{ page.title }}" required maxlength="200"></label>
+        <label>Why? <input name="note" maxlength="300" placeholder="Shown in the log and the page's history"></label>
+        <p class="hint">The address changes with the title. The old address and links to it still work.</p>
+        <button>Rename</button></form></details>{% endif %}
     {% if not is_home %}<form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
       <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>{% endif %}
   </details>{% endif %}

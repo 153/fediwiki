@@ -272,6 +272,33 @@ def test_moderation(people):
     assert ann.post(f"/wiki/{w}/role", who=ann.name, role="").status_code == 400         # the last moderator
 
 
+def test_moderator_renames(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("renames")
+    ann.write(w, "Bred", "Dough.")
+    ann.write(w, "Cake", "Sweet.")
+    page = page_of(w, "Bred")
+    path = f"/page/{page.id}/rename"
+    assert "Rename page" in ann.get(f"/w/{w}/Bred") and "Rename page" not in bob.get(f"/w/{w}/Bred")
+    assert "Rename page" not in ann.get(f"/w/{w}")                                       # the front page
+    assert bob.post(path, title="Mine").status_code == 403
+    ann.post(f"/page/{page.id}/protect", on="1")                                        # locked pages too
+    for title, problem in (("cake", "already a page"), ("Bred", "already has"), (" ", "flash error")):
+        r = ann.post(path, title=title)
+        assert r.headers["location"] == f"/w/{w}/Bred" and problem in ann.get(r.headers["location"])
+    assert ann.post(f"/page/{page_of(w, 'Home').id}/rename", title="Front").status_code == 303
+    assert page_of(w, "Home").title == "Home"
+    r = ann.post(path, title="Bread", note="Spelling")
+    assert r.headers["location"] == f"/w/{w}/Bread"
+    assert "Dough." in bob.get(f"/w/{w}/Bread")
+    r = bob.c.get(f"/w/{w}/Bred")
+    assert r.status_code == 301 and r.headers["location"].startswith(f"/w/{w}/Bread")
+    assert "Spelling" in bob.get(f"/page/{page.id}/history")
+    log = bob.get(f"/wiki/{w}/log")
+    assert "renamed a page" in log and "Bred to Bread: Spelling" in log
+    assert page_of(w, "Bread").revision_number == 2
+
+
 def test_safety(people, make_client):
     ann = people("ann")
     w = ann.wiki("seven")

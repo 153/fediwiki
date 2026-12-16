@@ -134,8 +134,9 @@ Rules:
   with an explanation.
 - In a fork, `[[Bread]]` means the fork's own Bread; if there is none, the original's is offered.
   `[[!baking/Bread]]` is expanded to its full address when forked.
-- The original's moderators control the "Other versions" list on their own server. Other servers show
-  the forks they know about, under their own moderation.
+- The original's moderators control the "Other versions" list on their own server. Forks by people whose
+  edits there wouldn't need review are listed at once, newcomers' wait for approval, and moderators can hide any of them.
+  Other servers show the forks they know about, under their own moderation.
 - Forking a whole subwiki comes later (stage 5). Page forks must be stored so that it's possible.
 
 ## 7. ActivityPub (Proposed)
@@ -283,25 +284,33 @@ look for each wiki work, and that communities suffer when the host controls thei
 4. Atom feeds of a subwiki's changes and of a page's history
 5. A logo, accent colour and sidebar menu for each subwiki
 
-### Stage 3: forks and trust
+### Before stage 3
+
+Test following, and replies to talk pages, with real Mastodon and Lemmy servers. So far the tests only imitate them.
+
+### Stage 3: forks, trust and being found
 
 1. Page forks, comparing them with the original, and the "Other versions" list
 2. Trusted editors approve held edits
 3. Better moderation: hide a single revision, bans and locks that expire, hold every edit from one server,
    and simple spam filters
+4. The directory of subwikis
+5. Saved drafts
+6. The message that says a subwiki has moved, added to PROTOCOL.md and understood by servers that receive it. Moving
+   itself comes in stage 5, when more servers will know the message
 
 ### Stage 4: tools for growing wikis
 
 1. Infoboxes
-2. The directory of subwikis, and adopting abandoned ones
+2. Adopting abandoned subwikis
 3. Organizing: subcategories, text on category pages, and a list of pages nothing links to
 4. Pictures: replace one and keep its old versions, resize, and galleries
-5. Editing: saved drafts, "minor edit" marks, and a warning when someone else is editing the page
+5. Editing: "minor edit" marks, and a warning when someone else is editing the page
 6. Coloured code and maths
 
 ### Stage 5: freedom to move
 
-1. Automatic moves between servers
+1. Automatic moves between servers, using the message from stage 3
 2. Forks of whole subwikis
 3. MediaWiki import
 4. An API for bots
@@ -325,12 +334,11 @@ else.
 ## 13. Open questions
 
 1. Who is the first community? Its needs should shape the next stages.
-2. On the original's own server, are forks listed until a moderator hides them, or only once approved?
-3. Does the automatic move need to come before stage 5?
-4. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
+2. Does the automatic move need to come before stage 5?
+3. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
    Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
    pages and edits all arrive. Lemmy and Mastodon are untested.
-5. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
+4. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
 
 ## 14. What the code does differently
 
