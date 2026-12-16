@@ -212,7 +212,8 @@ Anything federated can be copied. A deletion asks other servers to remove their 
 ## 9. Leaving a server (Proposed)
 
 - **Stage 1:** moderators can download a whole subwiki (pages, history, images and credits) and restore it
-  on another server.
+  on another server. A server admin has to approve each import, because a file can claim anything, including who
+  wrote what. Nothing in it is opened until an admin looks inside.
 - **Stage 4:** automatic moves. The new server imports the subwiki, the old one marks it as moved, and
   followers and links switch over. This needs the old server's cooperation. If it's gone or hostile, the
   community restores from a download or other servers' copies, and followers choose the new address

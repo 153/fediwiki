@@ -20,6 +20,7 @@
     <nav aria-label="Your account">
       {% if user %}
         {% if waiting %}<a class="waiting" href="/review">{{ waiting }} to review</a>{% endif %}
+        {% if to_import %}<a class="waiting" href="/admin#imports">{{ to_import }} to import</a>{% endif %}
         <details class="menu">
           <summary>{{ user.username }}</summary>
           <div>

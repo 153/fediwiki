@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import accounts, archive, editing, pages, ratelimit, search, urls, wikis
+from .. import accounts, archive, editing, imports, pages, ratelimit, search, urls, wikis
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
@@ -145,7 +145,8 @@ def search_page(request: Request, q: str = "", wiki: str = "", user: User | None
 @router.get("/new-wiki")
 def new_wiki_page(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     wikis.check_can_create(db, user)
-    return render(request, "new_wiki.html", user, form={}, licenses=wikis.LICENSES, error="")
+    return render(request, "new_wiki.html", user, form={}, licenses=wikis.LICENSES, error="",
+                  asked=imports.of(db, user))
 
 
 @router.post("/new-wiki", dependencies=FORM)
@@ -158,7 +159,7 @@ def new_wiki(request: Request, name: str = Form(""), title: str = Form(""), desc
         db.rollback()
         form = {"name": name, "title": title, "description": description, "license": license, "policy": policy}
         return render(request, "new_wiki.html", user, status=e.status, form=form, licenses=wikis.LICENSES,
-                      error=e.message)
+                      error=e.message, asked=imports.of(db, user))
     flash(request, f"{wiki.title} is ready. This is its front page.")
     return go(wiki.path)
 
@@ -168,9 +169,20 @@ def restore(request: Request, name: str = Form(""), download: UploadFile = File(
             db: Session = Depends(get_db)):
     if (download.size or 0) > settings.restore_max_mb * 1_000_000:
         raise ServiceError(f"A download can be at most {settings.restore_max_mb} MB here.", 413)
+    if not user.is_admin:
+        imports.ask(db, user, download.file, download.size or 0, name)
+        flash(request, "Sent. An admin of this server will look at it before it's imported.")
+        return go("/new-wiki")
+    wikis.check_can_create(db, user)
     wiki = archive.restore(db, user, download.file, name)
-    flash(request, f"{wiki.title} is restored, with its history and credits.")
+    flash(request, f"{wiki.title} is imported, with its history and credits.")
     return go(wiki.path)
+
+
+@router.post("/restore/withdraw", dependencies=FORM)
+def withdraw_import(user: User = Depends(require_user), db: Session = Depends(get_db)):
+    imports.withdraw(db, user)
+    return go("/new-wiki")
 
 
 # ---- subwikis and their pages --------------------------------------------------------------------------------

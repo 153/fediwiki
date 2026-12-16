@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, captcha, pages, ratelimit, wikis
+from .. import accounts, captcha, imports, pages, ratelimit, wikis
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
@@ -185,9 +185,37 @@ def admin_page(request: Request, q: str = "", admin: User = Depends(require_admi
     counts = dict(db.execute(select(Delivery.status, func.count()).group_by(Delivery.status)).all())
     problems = db.scalars(select(Delivery).where(Delivery.last_error.is_not(None), Delivery.status != "done")
                           .order_by(Delivery.id.desc()).limit(20))
-    return render(request, "admin.html", admin, q=q, people=accounts.search(db, q), local_wikis=here,
+    return render(request, "admin.html", admin, q=q, imports=imports.waiting(db), people=accounts.search(db, q), local_wikis=here,
                   page_counts=wikis.page_counts(db), counts=counts, problems=list(problems),
                   blocked=list(db.scalars(select(BlockedServer).order_by(BlockedServer.domain))))
+
+
+@router.get("/admin/imports/{import_id}")
+def import_page(request: Request, import_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    row, inside, problem = imports.look(db, admin, import_id)
+    return render(request, "import.html", admin, row=row, inside=inside, problem=problem)
+
+
+@router.get("/admin/imports/{import_id}/file")
+def import_file(import_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    row = imports.get(db, admin, import_id)
+    if not imports.path(row).is_file():
+        raise ServiceError("The file is missing from this server.", 404)
+    return FileResponse(imports.path(row), media_type="application/zip", filename=f"{row.name}.zip")
+
+
+@router.post("/admin/imports/{import_id}", dependencies=FORM)
+def decide_import(request: Request, import_id: int, action: str = Form(""), reason: str = Form(""),
+                  admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if action == "approve":
+        wiki = imports.approve(db, admin, import_id)
+        flash(request, f"{wiki.title} is imported as !{wiki.name}.")
+        return go(wiki.path)
+    if action != "refuse":
+        raise ServiceError("That can't be done.")
+    row = imports.refuse(db, admin, import_id, reason)
+    flash(request, f"The import of !{row.name} is turned down, and its file is deleted.")
+    return go("/admin")
 
 
 @router.post("/admin/user", dependencies=FORM)

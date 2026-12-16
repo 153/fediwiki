@@ -19,8 +19,17 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 1
-MIGRATIONS: dict[int, Callable] = {}
+SCHEMA_VERSION = 2
+
+
+def _add_imports(conn) -> None:
+    conn.exec_driver_sql("""CREATE TABLE imports (
+        id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE REFERENCES users (id), name VARCHAR NOT NULL,
+        file VARCHAR NOT NULL, size INTEGER NOT NULL, status VARCHAR NOT NULL, reason VARCHAR NOT NULL,
+        created_at DATETIME NOT NULL)""")
+
+
+MIGRATIONS: dict[int, Callable] = {2: _add_imports}
 
 
 class Base(DeclarativeBase):

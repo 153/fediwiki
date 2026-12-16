@@ -12,7 +12,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from .. import __version__, editing, pages, urls, wikis
+from .. import __version__, editing, imports, pages, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..models import User, utcnow
@@ -124,12 +124,14 @@ templates.env.globals.update(static_url=static_url, settings=settings, version=_
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
-    waiting = 0
+    waiting = to_import = 0
     if user is not None:
         with SessionLocal() as db:
             waiting = wikis.held_count(db, user)
+            to_import = imports.waiting_count(db) if user.is_admin else 0
     theme = request.cookies.get("theme")
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), waiting=waiting,
+               to_import=to_import,
                theme=theme if theme in THEMES else "auto",
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

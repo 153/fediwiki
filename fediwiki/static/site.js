@@ -155,7 +155,8 @@ function setUpEditor(form) {
     else if (d.line) prefix(d.line);
     else if (d.char) insert(d.char, text.selectionStart, text.selectionEnd);
     else actions[d.do]();
-    if (d.char) b.closest("details").open = false;
+    const menu = b.closest("details");
+    if (menu) menu.open = false;
     if (d.end || d.do === "category") suggest();
   }
   text.addEventListener("keydown", (e) => {

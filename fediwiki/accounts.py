@@ -108,6 +108,7 @@ def update_profile(db: Session, user: User, display_name: str, bio: str) -> None
 
 def delete_account(db: Session, user: User, password: str) -> None:
     """What they wrote stays, credited to "deleted user"."""
+    from . import imports
     from .ap import outbound
     if not verify_password(password, user.password_hash):
         raise ServiceError("The password isn't right.")
@@ -116,6 +117,8 @@ def delete_account(db: Session, user: User, password: str) -> None:
         raise ServiceError("You're the only admin. Make someone else an admin first.")
     outbound.announce_account_deletion(db, user)
     forget(db, user)
+    if (wish := imports.of(db, user)) is not None:
+        imports.drop(db, wish)
     user.password_hash = None
     user.session_version += 1
     user.is_admin = False

@@ -27,12 +27,13 @@ from .wikitext import HOME, TitleError, clean_line, clean_title, digest, title_k
 
 FORMAT = "fediwiki-subwiki"
 VERSION = 1
+MAX_JSON = 100_000_000              # bytes in one unpacked page with its history, which is read in one go
 
 README = """This is a copy of the wiki {address}, "{title}", made on {date}.
 
 The folder "text" has the latest text of each page. "pages" has every version of each page with
 who wrote it, and "files" has the pictures. To put the wiki on a Fediwiki server, choose
-"Restore a download" where you'd start a new subwiki there.
+"Import a subwiki" where you'd start a new subwiki there.
 
 Licence of the text: {license}
 Its authors are named in the files in "pages". Keep their names with it when you share it.
@@ -122,7 +123,10 @@ class Download:
         for entry in self.files:
             if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
                 raise _bad("its list of pictures is damaged")
-            self._read(f"files/{entry['name']}")
+            try:
+                wikis.clean_image(self._read(f"files/{entry['name']}"))
+            except ServiceError:
+                raise _bad(f"the picture {entry['name']} is damaged") from None
 
     def _read(self, name: str) -> bytes:
         try:
@@ -137,8 +141,12 @@ class Download:
 
     def _json(self, name: str) -> dict:
         try:
+            if self.zip.getinfo(name).file_size > MAX_JSON:
+                raise _bad(f"{name} is too large")
             data = json.loads(self._read(name))
-        except ValueError:
+        except KeyError:
+            raise _bad(f"{name} is missing or damaged") from None
+        except (ValueError, RecursionError):
             raise _bad(f"{name} is damaged") from None
         if not isinstance(data, dict):
             raise _bad(f"{name} is damaged")
@@ -179,9 +187,8 @@ def _author(db: Session, who: dict) -> User:
 
 def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
     """A new subwiki with everything in the download. Its credits are the download's word for it,
-    and each revision says so."""
+    and each revision says so. Only for an admin's own import or one they approved: see imports.py."""
     from . import editing
-    wikis.check_can_create(db, user)
     d = Download(data)
     policy = d.wiki.get("editPolicy")
     wiki = wikis.new_wiki(db, user, name, text_of(d.wiki.get("name")), text_of(d.wiki.get("summary")), d.license,

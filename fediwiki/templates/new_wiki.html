@@ -13,10 +13,15 @@
   <label>Licence of the text <select name="license">{% for url, name in licenses.items() %}<option value="{{ url }}"{% if url == form.license %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
   <p class="hint">Everyone who writes here agrees to it, so it can't be changed later.</p>
   <button>Start it</button></form>
-<details class="card"><summary>Restore a download instead</summary>
+{% if asked %}<section class="card" id="import"><h2>Your import</h2>
+  {% if asked.status == 'refused' %}<p>An admin turned down importing <b>!{{ asked.name }}</b>{% if asked.reason %}: {{ asked.reason }}{% else %}.{% endif %}</p>
+  {% else %}<p><b>!{{ asked.name }}</b> is waiting for an admin of this server. It appears here as a subwiki once they approve it.</p>{% endif %}
+  {% if asked.status != 'working' %}<form method="post" action="/restore/withdraw">{{ token(csrf) }}<button class="quiet">{{ 'OK' if asked.status == 'refused' else 'Withdraw it' }}</button></form>{% endif %}</section>{% endif %}
+{% if not asked or asked.status == 'refused' %}<details class="card"><summary>Import a subwiki instead</summary>
   <form method="post" action="/restore" enctype="multipart/form-data">{{ token(csrf) }}
-    <p>If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits.</p>
+    <p>If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits.
+      {% if not user.is_admin %}An admin of this server looks at it first.{% endif %}</p>
     <label>Address for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
     <label>File <input type="file" name="download" required accept=".zip,application/zip"></label>
-    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>Restore it</button></form></details>
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>{% endif %}
 {% endblock %}

@@ -5,6 +5,7 @@ __pycache__/
 *.db-wal
 *.db-shm
 *.db.backup-*
+*.db.imports/
 .pytest_cache/
 dist/
 config.toml

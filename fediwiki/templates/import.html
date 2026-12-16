@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, when, person %}
+{% block title %}Import !{{ row.name }} · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Import !{{ row.name }}?</h1>
+<p>{{ person(row.user) }} asked {{ when(row.created_at) }}, and would be its moderator. <a href="/admin/imports/{{ row.id }}/file">Download the file</a> ({{ row.size|size }})</p>
+{% if problem %}<p class="flash error" role="alert">{{ problem }}</p>{% else %}
+<p class="notice">Everything below is only what the file says. Whoever made it could have changed any of it, including who wrote what.</p>
+<table class="list"><tbody>
+  <tr><th>Title</th><td>{{ inside.title or '(none)' }}</td></tr>
+  <tr><th>Said to be from</th><td>{{ inside.address or '(not given)' }}</td></tr>
+  <tr><th>About</th><td>{{ inside.description or '(nothing)' }}</td></tr>
+  <tr><th>Licence</th><td>{{ inside.license|license_name }}</td></tr>
+  <tr><th>Size</th><td>{{ inside.titles|length }} pages with {{ inside.versions }} versions, {{ inside.pictures|length }} pictures</td></tr></tbody></table>
+{% if inside.authors|selectattr('here')|list %}<p class="notice warn">It credits versions to accounts on this server, marked below. If they didn't write them, turn it down.</p>{% endif %}
+<h2>Credited authors</h2>
+<ul>{% for a in inside.authors[:50] %}<li>{{ a.id }}: {{ a.versions }} {{ 'version' if a.versions == 1 else 'versions' }}{% if a.here %} <span class="mark warn">on this server</span>{% endif %}</li>{% endfor %}</ul>
+{% if inside.authors|length > 50 %}<p class="hint">And {{ inside.authors|length - 50 }} more.</p>{% endif %}
+<details><summary>Pages</summary><ul>{% for t in inside.titles[:500] %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% if inside.titles|length > 500 %}<p class="hint">And {{ inside.titles|length - 500 }} more.</p>{% endif %}</details>
+{% if inside.pictures %}<details><summary>Pictures</summary><ul>{% for p in inside.pictures[:500] %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% if inside.pictures|length > 500 %}<p class="hint">And {{ inside.pictures|length - 500 }} more.</p>{% endif %}</details>{% endif %}
+<form method="post" action="/admin/imports/{{ row.id }}">{{ token(csrf) }}<p><button name="action" value="approve">Approve and import</button></p></form>
+{% endif %}
+<form class="row" method="post" action="/admin/imports/{{ row.id }}">{{ token(csrf) }}<input name="reason" maxlength="300" placeholder="Why (they'll see this, and so will the public log)" aria-label="Why"><button class="danger" name="action" value="refuse">Turn down</button></form>
+<p><a href="/admin">Back to Admin</a></p>
+{% endblock %}

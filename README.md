@@ -41,7 +41,8 @@ To let other servers connect, it needs a domain with HTTPS:
    ```
 
 Run one server process only. Everything is in one SQLite file, `fediwiki.db`. To back it up while the server
-runs, use `sqlite3 fediwiki.db ".backup copy.db"`, and keep `config.toml` with it.
+runs, use `sqlite3 fediwiki.db ".backup copy.db"`, and keep `config.toml` with it. Files people have sent to be imported wait
+for an admin in `fediwiki.db.imports`.
 
 Other commands, each starting with `python -m fediwiki`:
 

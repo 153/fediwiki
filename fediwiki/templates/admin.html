@@ -3,6 +3,11 @@
 {% block title %}Admin · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>Admin</h1>
+{% if imports %}<h2 id="imports">Subwikis to import</h2>
+<p>People sent these files to be imported here. Nothing in a file is opened until you look inside.</p>
+<div class="scroll"><table class="list"><tbody>{% for i in imports %}<tr><td>!{{ i.name }}</td><td>{{ person(i.user) }}</td><td>{{ i.size|size }}</td><td>{{ when(i.created_at) }}</td>
+  <td>{% if i.status == 'working' %}being imported{% else %}<a href="/admin/imports/{{ i.id }}">Look inside</a>
+    <form class="inline" method="post" action="/admin/imports/{{ i.id }}">{{ token(csrf) }}<button class="quiet small" name="action" value="refuse">Turn down</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 <h2>People</h2>
 <form class="row" action="/admin"><input type="search" name="q" value="{{ q }}" aria-label="Find someone"><button class="quiet">Find</button></form>
 <div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td>

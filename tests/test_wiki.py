@@ -291,8 +291,33 @@ def test_pictures_and_download(people):
     names = zipfile.ZipFile(io.BytesIO(data.content)).namelist()
     assert "README.txt" in names and "files/My_loaf.jpg" in names
 
-    r = bob.post("/restore", page="/new-wiki", name="ten", files={"download": ("w.zip", data.content, "application/zip")})
-    assert r.status_code == 303, r.text
+    def send(who, name, content):
+        return who.post("/restore", page="/new-wiki", name=name, files={"download": ("w.zip", content, "application/zip")})
+    from fediwiki import imports
+    from fediwiki.models import Import, User
+    with db() as s:
+        s.scalar(select(User).where(User.username == ann.name)).is_admin = True
+        s.commit()
+
+    # A member's import waits for an admin, and nobody else can look at it or approve it.
+    assert send(bob, "ten", data.content).headers["location"] == "/new-wiki"
+    assert bob.c.get("/w/ten").status_code == 404 and "waiting for an admin" in bob.get("/new-wiki")
+    assert "already have an import" in send(bob, "ten2", data.content).text
+    with db() as s:
+        row = s.scalar(select(Import))
+    assert imports.path(row).read_bytes() == data.content
+    assert bob.c.get(f"/admin/imports/{row.id}").status_code == 403
+    assert bob.c.get(f"/admin/imports/{row.id}/file").status_code == 403
+    assert bob.post(f"/admin/imports/{row.id}", action="approve").status_code == 403
+    assert "1 to import" in ann.get("/") and "to import" not in bob.get("/")
+    assert "Look inside" in ann.get("/admin") and ann.c.get(f"/admin/imports/{row.id}/file").content == data.content
+    html = ann.get(f"/admin/imports/{row.id}")
+    assert "Good loaf" in html and "on this server" in html and f"/u/{bob.name}" in html
+    r = ann.post(f"/admin/imports/{row.id}", page="/admin", action="approve")
+    assert r.headers["location"] == "/w/ten", r.text
+    assert not imports.path(row).exists() and "to import" not in ann.get("/")
+    assert ann.post(f"/admin/imports/{row.id}", page="/admin", action="approve").status_code == 404
+    assert "approved an import" in bob.get("/log")
     copy = page_of("ten", "Loaf")                 # by its old title
     assert copy.title == "Good loaf" and copy.revision_number == 2
     html = bob.get(f"/page/{copy.id}/history")
@@ -312,10 +337,25 @@ def test_pictures_and_download(people):
                         body = fn(body)
                 new.writestr(n, body)
         return out.getvalue()
-    for bad in (b"not a zip", changed(fediwiki=lambda b: b"{}"), changed(pages=lambda b: b.replace(b"Better", b"Worse"))):
-        r = bob.post("/restore", page="/new-wiki", name="eleven", files={"download": ("w.zip", bad, "application/zip")})
+    for bad in (b"not a zip", changed(fediwiki=lambda b: b"{}"), changed(pages=lambda b: b.replace(b"Better", b"Worse")),
+                changed(fediwiki=lambda b: b"[" * 200_000), changed(files=lambda b: b"not a picture")):
+        r = send(ann, "eleven", bad)
         assert r.status_code == 400 and "subwiki download" in r.text
-    assert bob.c.get("/w/eleven").status_code == 404
+    assert ann.c.get("/w/eleven").status_code == 404
+
+    # An admin sees what's wrong with a member's file, can't approve it, and can say why not.
+    assert send(bob, "eleven", b"not a zip").status_code == 303
+    with db() as s:
+        row = s.scalar(select(Import))
+    html = ann.get(f"/admin/imports/{row.id}")
+    assert "a zip file" in html and "Approve and import" not in html
+    assert ann.post(f"/admin/imports/{row.id}", page="/admin", action="approve").status_code == 400
+    assert "1 to import" in ann.get("/")
+    ann.post(f"/admin/imports/{row.id}", page="/admin", action="refuse", reason="It's broken")
+    assert "broken" in bob.get("/new-wiki") and not imports.path(row).exists()
+    assert send(bob, "eleven", data.content).status_code == 303          # they can try again
+    bob.post("/restore/withdraw", page="/new-wiki")
+    assert "Your import" not in bob.get("/new-wiki") and not list(imports.FOLDER.iterdir())
 
 
 def test_activitypub_views(people):

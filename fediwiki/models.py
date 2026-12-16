@@ -262,6 +262,21 @@ class File(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class Import(Base):
+    """Someone's wish to import a subwiki from a download, for an admin to decide on."""
+    __tablename__ = "imports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    name: Mapped[str]                                 # what it would be called here
+    file: Mapped[str]                                 # in the folder of imports
+    size: Mapped[int]
+    status: Mapped[str] = mapped_column(default="waiting")      # waiting, working or refused
+    reason: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship()
+
+
 class LogEntry(Base):
     """Public moderation log."""
     __tablename__ = "log"

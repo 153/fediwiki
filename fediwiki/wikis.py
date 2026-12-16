@@ -81,9 +81,8 @@ def check_can_create(db: Session, user: User) -> None:
 
 
 def new_wiki(db: Session, user: User, name: str, title: str, description: str, license: str, policy: str) -> Wiki:
-    """Make the subwiki, with no pages in it yet. Doesn't commit."""
+    """Make the subwiki, with no pages in it yet. Doesn't commit, or check that they may start one."""
     from .accounts import check_name_free
-    check_can_create(db, user)
     name = name.strip().lower().lstrip("!")
     if not valid_name(name):
         raise ServiceError("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _.")
@@ -109,6 +108,7 @@ def new_wiki(db: Session, user: User, name: str, title: str, description: str, l
 def create(db: Session, user: User, name: str, title: str, description: str = "", license: str = DEFAULT_LICENSE,
            policy: str = "reviewNewcomers") -> Wiki:
     from . import editing
+    check_can_create(db, user)
     if license not in LICENSES:
         raise ServiceError("Pick a licence for the text.")
     wiki = new_wiki(db, user, name, title, description, license, policy)
