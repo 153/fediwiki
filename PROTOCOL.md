@@ -81,7 +81,18 @@ later examples leave out:
       "wikiComment": "fw:wikiComment",
       "commentPolicy": "fw:commentPolicy",
       "accent": "fw:accent",
-      "menu": "fw:menu"
+      "menu": "fw:menu",
+      "hidden": "fw:hidden",
+      "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},
+      "forkedRevision": {"@id": "fw:forkedRevision", "@type": "@id"},
+      "forks": {"@id": "fw:forks", "@type": "@id"},
+      "wikiAddress": "fw:wikiAddress",
+      "credit": "fw:credit",
+      "uploader": "fw:uploader",
+      "directory": {"@id": "fw:directory", "@type": "@id"},
+      "pageCount": "fw:pageCount",
+      "movedTo": {"@id": "as:movedTo", "@type": "@id"},
+      "alsoKnownAs": {"@id": "as:alsoKnownAs", "@type": "@id"}
     }
   ]
 }
@@ -118,7 +129,8 @@ A `Group` actor, as in FEP-1b12, with:
   "commentPolicy": "wikis",
   "accent": "teal",
   "menu": {"content": "### Start here\n- [[Bread]]\n", "mediaType": "text/markdown"},
-  "icon": {"type": "Image", "mediaType": "image/png", "url": "https://a.net/logo/baking.png?v=5f0c"}
+  "icon": {"type": "Image", "mediaType": "image/png", "url": "https://a.net/logo/baking.png?v=5f0c"},
+  "directory": "https://a.net/ap/directory"
 }
 ```
 
@@ -130,7 +142,10 @@ A `Group` actor, as in FEP-1b12, with:
 - `pages` is an `OrderedCollection` of the subwiki's pages. Its items are short: `id`, `type`, `name`,
   `url`, `revisionNumber` and `updated`. With `?title=` added, it answers with the full page that has that
   title or used to have it, or with 404.
-- `files` is where its pictures are. `[[File:loaf.jpg]]` in a page is `files` followed by `loaf.jpg`.
+- `files` is where its pictures are. `[[File:loaf.jpg]]` in a page is `files` followed by `loaf.jpg`. It's also
+  an `OrderedCollection` of them, as `Image` objects with `name`, `url`, `mediaType`, `credit` (who made it
+  and its licence, in the uploader's words) and `uploader` (their name).
+- `directory` lists the server's subwikis (section 16). `movedTo` is there if the subwiki has moved (section 17).
 - `commentPolicy` says who may comment on talk pages (section 14). A subwiki without it has none.
 - `accent`, `menu` and `icon` are how the subwiki looks: the colour of its links, a menu in wiki text, and
   its logo. All are optional. `accent` is `red`, `orange`, `gold`, `green`, `teal`, `blue`, `violet`, `pink`
@@ -178,6 +193,7 @@ A `Group` actor, as in FEP-1b12, with:
   "revisions": "https://a.net/page/42/revisions",
   "protected": false,
   "replies": "https://a.net/page/42/comments",
+  "forks": "https://a.net/page/42/forks",
   "commentsEnabled": false,
   "published": "2026-11-02T09:00:00Z",
   "updated": "2026-12-10T18:30:00Z"
@@ -192,6 +208,7 @@ A `Group` actor, as in FEP-1b12, with:
   `id`.
 - `replies` is an `OrderedCollection` of the comments on its talk page (section 14). `commentsEnabled` is
   `true` only where replies from other software are shown there.
+- `forks`, and in a fork `forkedFrom` and `forkedRevision`, are explained in section 15.
 - `protected` is `true` if only moderators may edit the page. Like `editPolicy`, it's a hint.
 - `source` is the page's real text. Servers SHOULD render it themselves, and MUST sanitise `content` if
   they show that instead.
@@ -222,7 +239,8 @@ What someone proposes. It lives on its author's server.
 
 ### Revision
 
-What the home server accepted. It lives on the home server and never changes.
+What the home server accepted. It lives on the home server and never changes, except that a moderator can hide
+what it says.
 
 | Property | Meaning |
 |---|---|
@@ -235,7 +253,8 @@ What the home server accepted. It lives on the home server and never changes.
 | `edit` | The `id` of the author's `Edit` |
 | `merged` | `true` if the home server combined the edit with others' changes |
 | `name`, `source`, `sourceDigest`, `summary`, `license` | The resulting title and text, and the edit's summary and licence |
-| `restoredFrom` | If the subwiki was restored from a download: the original revision's `id`. Its credits are the download's word for it |
+| `restoredFrom` | If the subwiki was restored from a download, or the page is a fork: the original revision's `id`. Its credits are this server's word for it |
+| `hidden` | `true` if a moderator hid what it says. `source` and `summary` are then left out, and `name` is the page's title now |
 | `published` | When it was accepted |
 
 ## 4. Text and digests
@@ -496,6 +515,7 @@ subwiki is the actor of the `Announce`, and the page's `attributedTo` is the act
       "revisions": "https://a.net/page/42/revisions",
       "protected": false,
       "replies": "https://a.net/page/42/comments",
+      "forks": "https://a.net/page/42/forks",
       "commentsEnabled": false,
       "published": "2026-11-02T09:00:00Z",
       "updated": "2026-12-16T10:00:02Z"
@@ -509,6 +529,10 @@ subwiki is the actor of the `Announce`, and the page's `attributedTo` is the act
 - Protecting a page is an `Update` with the same `revisionNumber`. A rename is an `Update` with a new `name`.
 - A deleted page is an `Announce` of a `Delete` of its `id`. Servers that keep copies MUST stop showing it.
   If it's brought back, that's an `Update`.
+- When a moderator hides a revision, the subwiki announces a `Delete` of the revision's `id`, and also sends it
+  to its author's server. Servers with copies MUST erase its text and summary, and keep the rest. The author's
+  server MUST stop serving the `Edit` it came from. If it's shown again, that's an `Update` of the whole
+  `Revision`. The current revision can't be hidden. For both, the subwiki is the inner actor.
 - A change to the subwiki itself is an `Announce` of an `Update` of the `Group`, and its end an `Announce`
   of a `Delete` of it. For both, the subwiki is the inner actor too.
 - Held and refused edits are never announced.
@@ -571,8 +595,7 @@ don't know.
 
 - Moderating from another server. In version 1, moderators act on the subwiki's home server.
 - Adding pictures from another server.
-- Forks.
-- Moving a subwiki to another server.
+- How a subwiki is moved to another server. Section 17 only says how others are told.
 
 ## 12. Still to test or settle
 
@@ -614,6 +637,13 @@ don't know.
     shown.
 22. A comment removed by its author, or by a moderator, goes everywhere.
 23. A public reply from other software is shown only where the subwiki allows it. A private one never is.
+24. A page is forked on another server with its text, pictures, credits and history. A hidden revision's text
+    isn't copied.
+25. The original's moderator lists the fork, and every server then shows it. An `Offer` of a fork on someone
+    else's server is ignored.
+26. A hidden revision's text goes from every server that has it, and comes back if it's shown again.
+27. Servers show each other's directories.
+28. A `Move` is followed only if the new subwiki names the old one.
 
 ## 14. Talk pages
 
@@ -677,3 +707,97 @@ account is deleted, the subwiki removes it.
 
 **Who wrote it.** Servers with copies check a comment as they do a revision: they fetch it from its author's
 server and confirm the author, what it replies to, and, for comments made with wiki software, the text.
+
+## 15. Forks
+
+Anyone can copy a page into another subwiki, where it goes its own way. The copy is an ordinary page there, with
+its own `id` and revisions. In this example Bob forks Bread into `!pizza@b.org`. The fork has two more properties:
+
+```json
+{
+  "forkedFrom": {
+    "id": "https://a.net/page/42",
+    "type": "Article",
+    "name": "Bread",
+    "wikiAddress": "!baking@a.net",
+    "revisionNumber": 14
+  },
+  "forkedRevision": "https://a.net/rev/1014"
+}
+```
+
+- They MUST stay for as long as the fork exists, and servers MUST show where a fork came from.
+- The licence has to allow it. A fork into a subwiki with another licence MUST be refused, unless the original's
+  licence lets its text be shared under that one.
+- The fork SHOULD take the original's revisions along. Each copy gets a new `id`, keeps its author, date and
+  summary, and has `restoredFrom`. The fork itself is the next revision.
+- Links to a subwiki by its short name, such as `[[!baking/Yeast]]`, are given their full address in the copy,
+  since they'd mean something else there.
+
+**Telling the original.** The forker's server sends the original's subwiki an `Offer` of the fork:
+
+```json
+{
+  "id": "https://b.org/activities/offer/f0c2",
+  "type": "Offer",
+  "actor": "https://b.org/u/bob",
+  "to": ["https://a.net/w/baking"],
+  "target": "https://a.net/w/baking",
+  "object": {
+    "id": "https://b.org/page/7",
+    "type": "Article",
+    "name": "Bread",
+    "audience": "https://b.org/w/pizza",
+    "wikiAddress": "!pizza@b.org",
+    "forkedFrom": {"id": "https://a.net/page/42"}
+  }
+}
+```
+
+The fork MUST be on the same server as the person offering it. There's no answer. The subwiki decides whether to
+list it, and SHOULD let a moderator look first if it would hold that person's edits. A page's `forks` is an
+`OrderedCollection` of those it lists, each with `id`, `type`, `name` and `wikiAddress`.
+
+## 16. Directory
+
+A server's `directory` is an `OrderedCollection` of the subwikis it wants found. Each is short:
+
+```json
+{
+  "id": "https://a.net/w/baking",
+  "type": "Group",
+  "preferredUsername": "baking",
+  "name": "Baking",
+  "summary": "Bread and cakes",
+  "url": "https://a.net/w/baking",
+  "pageCount": 112,
+  "updated": "2026-12-16T10:00:02Z"
+}
+```
+
+It leaves out subwikis whose moderators don't want them listed, and SHOULD leave out those with nothing in them
+yet. Receivers MUST ignore items that aren't on the directory's own server. Once a day is often enough to ask.
+
+## 17. Moving
+
+When a subwiki has moved, the old one says so to its followers:
+
+```json
+{
+  "id": "https://a.net/activities/move/91d0",
+  "type": "Move",
+  "actor": "https://a.net/w/baking",
+  "object": "https://a.net/w/baking",
+  "target": "https://c.org/w/baking",
+  "to": ["https://a.net/ap/w/baking/followers"]
+}
+```
+
+- The old subwiki's `Group` then has `movedTo`, with the new one's `id`. The new one's has `alsoKnownAs`, with the
+  old one's.
+- A receiver MUST fetch the new `Group` and do nothing unless its `alsoKnownAs` names the old one. Otherwise
+  a subwiki could send its followers to one that never agreed.
+- It then SHOULD make its people who follow the old one follow the new one, and MUST stop sending edits to the
+  old one. It SHOULD keep showing the pages it has, with a link to the new place.
+- How the pages themselves get to the new server isn't settled yet. Fediwiki understands this message but
+  doesn't send it.

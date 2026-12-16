@@ -25,7 +25,7 @@ from .. import alerts, pages, urls, wikis
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
-from ..models import BlockedServer, Comment, Edit, Page, Revision, User, Wiki, utcnow
+from ..models import BlockedServer, Comment, Edit, Follow, Page, Revision, User, Wiki, utcnow
 from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_title, digest,
                         parse_wiki_address, plain_text, title_key)
 from . import ACCEPT, as_list, id_of, parse_time, text_of
@@ -115,8 +115,8 @@ def heard_from(url: str) -> None:
     _down.pop(urls.host_of(url), None)
 
 
-def _get(url: str, headers: dict, params: dict | None = None) -> tuple[httpx.Response, bytes]:
-    """GET, reading no more than MAX_RESPONSE."""
+def _get(url: str, headers: dict, params: dict | None = None, limit: int = MAX_RESPONSE) -> tuple[httpx.Response, bytes]:
+    """GET, reading no more than `limit` bytes."""
     try:
         with client().stream("GET", url, headers=headers, params=params) as resp:
             heard_from(url)
@@ -125,7 +125,7 @@ def _get(url: str, headers: dict, params: dict | None = None) -> tuple[httpx.Res
             body = b""
             for chunk in resp.iter_bytes():
                 body += chunk
-                if len(body) > MAX_RESPONSE:
+                if len(body) > limit:
                     raise FetchError(f"{url}: the answer is too large")
             return resp, body
     except (httpx.HTTPError, httpx.InvalidURL) as e:
@@ -242,7 +242,9 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         wiki.max_source_bytes = min(size, MAX_SOURCE) if isinstance(size, int) and size > 0 else 500_000
         wiki.inbox, wiki.shared_inbox = data["inbox"], _shared_inbox(data)
         wiki.followers_url, wiki.pages_url = id_of(data.get("followers")), _same_host(data, data.get("pages"))
-        wiki.files_url = _same_host(data, data.get("files"))
+        wiki.files_url, wiki.directory_url = _same_host(data, data.get("files")), _same_host(data, data.get("directory"))
+        if not data.get("movedTo"):
+            wiki.moved_to = None                     # where it has moved is only believed once checked: see note_move
         wiki.comment_policy = {"wikis": "wikis", "anyone": "anyone"}.get(text_of(data.get("commentPolicy")))
         accent, menu, icon = text_of(data.get("accent")), _source({"source": data.get("menu")}) or "", data.get("icon")
         wiki.accent = accent if accent in wikis.ACCENTS else ""
@@ -284,11 +286,38 @@ def get_actor(db: Session, ap_id: str, refresh: bool = False) -> User | Wiki:
     if actor is not None and not refresh and actor.fetched_at and utcnow() - actor.fetched_at < ACTOR_REFRESH:
         return actor
     try:
-        return store_actor(db, fetch(db, ap_id))
+        data = fetch(db, ap_id)
+        actor = store_actor(db, data)
+        if isinstance(actor, Wiki) and (target := id_of(data.get("movedTo"))):
+            try:
+                note_move(db, actor, target)
+            except FetchError as e:
+                log.info("%s says it moved to %s, but %s", ap_id, target, e)
+        return actor
     except FetchError:
         if actor is not None and not refresh:
             return actor                  # their server may just be down
         raise
+
+
+def note_move(db: Session, old: Wiki, target: str) -> None:
+    """A subwiki says another one replaces it. If that one agrees, people here who follow the old one follow it instead."""
+    if old.local or old.moved_to == target or target == old.ap_id:
+        return
+    db.commit()
+    data = fetch(db, target)
+    if data.get("id") != target or old.ap_id not in [id_of(a) for a in as_list(data.get("alsoKnownAs"))]:
+        raise FetchError("that subwiki doesn't say it replaces this one")
+    new = store_actor(db, data)
+    if not isinstance(new, Wiki):
+        raise FetchError("that isn't a subwiki")
+    if data.get("movedTo"):
+        raise FetchError("that one has moved on itself")
+    old.moved_to = new.ap_id
+    db.commit()
+    for row in list(db.scalars(select(Follow).join(User, Follow.user_id == User.id).where(Follow.wiki_id == old.id, User.local))):
+        wikis.follow(db, row.user, new)
+        wikis.unfollow(db, row.user, old)
 
 
 def user_or_stub(db: Session, ap_id: str) -> User:
@@ -382,8 +411,10 @@ def store_revision(db: Session, wiki: Wiki, data: dict, page: Page | None = None
     claimed = text_of(data.get("sourceDigest"))
     if source is not None and digest(source) != claimed:
         raise FetchError("the revision's text doesn't match its digest")
-    revision = db.scalar(select(Revision).where(Revision.ap_id == data["id"]))
+    revision, hidden = db.scalar(select(Revision).where(Revision.ap_id == data["id"])), data.get("hidden") is True
     if revision is not None:
+        if hidden != revision.hidden:
+            hide(revision, hidden)
         if revision.source is None and source is not None and revision.digest == claimed:
             revision.source = source
         return revision
@@ -409,7 +440,7 @@ def store_revision(db: Session, wiki: Wiki, data: dict, page: Page | None = None
                         edit_ap_id=edit_id, merged=data.get("merged") is True, title=title, source=source,
                         digest=claimed, summary=clean_line(text_of(data.get("summary")), 300),
                         license=text_of(data.get("license"), wiki.license), restored_from=restored,
-                        published_at=min(published, utcnow()),
+                        published_at=min(published, utcnow()), hidden=hidden,
                         # Its own people are the subwiki's server's to speak for. Others are asked about later.
                         confirmed=True if urls.host_of(author.ap_id) == urls.host_of(wiki.ap_id) else
                         False if restored else None)
@@ -417,6 +448,13 @@ def store_revision(db: Session, wiki: Wiki, data: dict, page: Page | None = None
     db.add(revision)
     db.flush()
     return revision
+
+
+def hide(revision: Revision, hidden: bool) -> None:
+    """Its server hid what it says, or stopped hiding it. While it's hidden, no copy is kept."""
+    revision.hidden = hidden
+    if hidden:
+        revision.source, revision.summary = None, ""
 
 
 def _title(data: dict) -> str:
@@ -442,6 +480,7 @@ def set_current(db: Session, page: Page, revision: Revision) -> None:
 
 def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
     """Keep a page that came from the subwiki's server."""
+    from .. import forks
     if not _owned(wiki, data) or data.get("type") != "Article":
         raise FetchError("that isn't one of the subwiki's pages")
     source, current = _source(data), data.get("currentRevision")
@@ -461,6 +500,9 @@ def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
     if revision.number >= page.revision_number:
         page.url, page.protected = _web_url(data, data.get("url")), data.get("protected") is True
         page.comments_url = _same_host(data, data.get("replies"))
+        if page.fork_of is None:
+            for column, value in forks.origin_of(data).items():
+                setattr(page, column, value)
         if page.deleted:                    # brought back without a new revision
             page.deleted = False
             pages.index(db, page, source)
@@ -537,12 +579,56 @@ def fetch_history(db: Session, page: Page) -> None:
 
 @_retried
 def fetch_source(db: Session, revision: Revision) -> None:
-    if revision.source is None:
+    if revision.source is None and not revision.hidden:
         data = fetch(db, revision.ap_id or "")
         if data.get("id") != revision.ap_id:
             raise FetchError("the server sent another revision")
         store_revision(db, revision.page.wiki, data, revision.page)
         db.commit()
+
+
+def fetch_copied_text(db: Session, revision: Revision) -> None:
+    """The text of an old version in a fork here, from the page it was forked from."""
+    if revision.source is not None or revision.hidden or not revision.restored_from or urls.is_local(revision.restored_from):
+        return
+    data = fetch(db, revision.restored_from)
+    source = _source(data)
+    if data.get("id") != revision.restored_from or source is None or digest(source) != revision.digest:
+        raise FetchError("the original's server doesn't have it any more")
+    revision.source = source
+    db.commit()
+
+
+def fetch_forks(db: Session, page: Page) -> list[tuple[str, str, str]]:
+    """The forks of a page that its own server lists: their ids, subwikis (name@domain) and titles."""
+    out = []
+    for item in list(_walk(db, f"{page.ap_id}/forks", 200)):
+        ap_id, address = id_of(item), parse_wiki_address(text_of(item.get("wikiAddress"))) if isinstance(item, dict) else None
+        if ap_id and address and urls.host_of(ap_id) == address[1]:
+            try:
+                out.append((ap_id, "@".join(address), clean_title(text_of(item.get("name")))))
+            except TitleError:
+                continue
+    return out
+
+
+def picture_credits(db: Session, wiki: Wiki) -> dict[str, tuple[str, str]]:
+    """Who made each of a subwiki's pictures and who added it, by file name. Older servers don't say."""
+    try:
+        return {text_of(i.get("name")).lower(): (clean_line(text_of(i.get("credit")), 300), clean_line(text_of(i.get("uploader")), 200))
+                for i in list(_walk(db, wiki.files_url, 5000)) if isinstance(i, dict)}
+    except FetchError:
+        return {}
+
+
+def fetch_picture(db: Session, wiki: Wiki, name: str) -> bytes:
+    url = f"{wiki.files_url}{quote(name, safe='')}"
+    if is_blocked(db, url):
+        raise FetchError(f"{urls.host_of(url)} is blocked here")
+    db.commit()
+    if not settings.upload_max_mb:
+        raise FetchError("this server doesn't take pictures")
+    return _get(url, {"Accept": "image/*"}, limit=settings.upload_max_mb * 1_000_000)[1]
 
 
 def backfill(wiki_id: int) -> None:

@@ -42,6 +42,17 @@ CONTEXT = [
         "commentPolicy": "fw:commentPolicy",
         "accent": "fw:accent",
         "menu": "fw:menu",
+        "hidden": "fw:hidden",
+        "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},
+        "forkedRevision": {"@id": "fw:forkedRevision", "@type": "@id"},
+        "forks": {"@id": "fw:forks", "@type": "@id"},
+        "wikiAddress": "fw:wikiAddress",
+        "credit": "fw:credit",
+        "uploader": "fw:uploader",
+        "directory": {"@id": "fw:directory", "@type": "@id"},
+        "pageCount": "fw:pageCount",
+        "movedTo": {"@id": "as:movedTo", "@type": "@id"},
+        "alsoKnownAs": {"@id": "as:alsoKnownAs", "@type": "@id"},
     },
 ]
 

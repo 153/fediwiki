@@ -8,6 +8,11 @@
   {% if revision.number > 1 %}<a href="/page/{{ page.id }}/diff?new={{ revision.number }}">What it changed</a>.{% endif %}</p>
 {% if user and revision.number != page.revision_number and not page.deleted %}
 <form method="post" action="/page/{{ page.id }}/revert">{{ token(csrf) }}<input type="hidden" name="number" value="{{ revision.number }}"><button class="quiet small">Put this version back</button></form>{% endif %}
+{% if moderator and revision.number != page.revision_number %}
+{% if revision.hidden %}<form method="post" action="/rev/{{ revision.id }}/hide" class="notice warn">{{ token(csrf) }}This version is hidden: only moderators can read it. <button class="quiet small" name="undo" value="1">Stop hiding it</button></form>
+{% else %}<details class="mod"><summary>Hide this version</summary><form method="post" action="/rev/{{ revision.id }}/hide" class="row">{{ token(csrf) }}
+  <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being hidden"><button class="danger small">Hide it</button></form>
+  <p class="hint spaced">For private details, abuse and the like. What it says and its note can then only be read by moderators. Who wrote it and when stays.</p></details>{% endif %}{% endif %}
 <article><h1>{{ revision.title }}</h1><div class="text">{{ out.html|safe }}</div></article>
 <details><summary>Its wiki text</summary><pre class="source">{{ source }}</pre></details>
 {% endblock %}

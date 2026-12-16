@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def _add_imports(conn) -> None:
@@ -81,7 +81,48 @@ def _find_category_lines(conn) -> None:
                                  (page_id, wiki_id, title_key(category), category))
 
 
-MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines}
+def _add_forks_and_trust(conn) -> None:
+    for sql in (
+        "ALTER TABLE wikis ADD COLUMN listed BOOLEAN NOT NULL DEFAULT 1",
+        "ALTER TABLE wikis ADD COLUMN directory_url VARCHAR",
+        "ALTER TABLE wikis ADD COLUMN filters TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE wikis ADD COLUMN link_limit INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE wikis ADD COLUMN moved_to VARCHAR",
+        "UPDATE wikis SET fetched_at='2000-01-01 00:00:00.000000' WHERE NOT local",     # ask where their directory is
+        "ALTER TABLE roles ADD COLUMN until DATETIME",
+        "ALTER TABLE pages ADD COLUMN locked_until DATETIME",
+        "ALTER TABLE pages ADD COLUMN fork_of VARCHAR",
+        "ALTER TABLE pages ADD COLUMN fork_revision VARCHAR",
+        "ALTER TABLE pages ADD COLUMN fork_number INTEGER",
+        "ALTER TABLE pages ADD COLUMN fork_title VARCHAR",
+        "ALTER TABLE pages ADD COLUMN fork_wiki VARCHAR",
+        "CREATE INDEX ix_pages_fork_of ON pages (fork_of)",
+        "ALTER TABLE revisions ADD COLUMN hidden BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE edits ADD COLUMN flag VARCHAR NOT NULL DEFAULT ''",
+        "ALTER TABLE comments ADD COLUMN flag VARCHAR NOT NULL DEFAULT ''",
+        """CREATE TABLE server_rules (
+            wiki_id INTEGER NOT NULL REFERENCES wikis (id), domain VARCHAR NOT NULL, rule VARCHAR NOT NULL,
+            note VARCHAR NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (wiki_id, domain))""",
+        """CREATE TABLE listings (
+            name VARCHAR NOT NULL, domain VARCHAR NOT NULL, title VARCHAR NOT NULL, description TEXT NOT NULL,
+            pages INTEGER NOT NULL, updated_at DATETIME, fetched_at DATETIME NOT NULL, PRIMARY KEY (name, domain))""",
+        """CREATE TABLE versions (
+            id INTEGER NOT NULL PRIMARY KEY, page_id INTEGER NOT NULL REFERENCES pages (id), ap_id VARCHAR NOT NULL,
+            wiki VARCHAR NOT NULL, title VARCHAR NOT NULL, author_id INTEGER NOT NULL REFERENCES users (id),
+            status VARCHAR NOT NULL, created_at DATETIME NOT NULL, UNIQUE (page_id, ap_id))""",
+        "CREATE INDEX ix_versions_page_id ON versions (page_id)",
+        """CREATE TABLE drafts (
+            id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id),
+            wiki_id INTEGER NOT NULL REFERENCES wikis (id), page_id INTEGER REFERENCES pages (id),
+            base_id INTEGER REFERENCES revisions (id), section VARCHAR NOT NULL, title VARCHAR NOT NULL,
+            source TEXT NOT NULL, summary VARCHAR NOT NULL, updated_at DATETIME NOT NULL)""",
+        "CREATE INDEX ix_drafts_user_id ON drafts (user_id)",
+    ):
+        conn.exec_driver_sql(sql)
+
+
+MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
+                                   5: _add_forks_and_trust}
 
 
 class Base(DeclarativeBase):

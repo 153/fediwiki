@@ -3,21 +3,27 @@
 {% block title %}Review · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>To review</h1>
-{% if not moderates %}<p>You don't moderate any subwikis. Edits and comments to review would show here if you did.</p>
-{% elif not edits and not comments %}<p>Nothing is waiting.</p>{% endif %}
+{% if not moderates %}<p>You don't review edits in any subwiki. If you're made a moderator or a trusted editor of one, what's waiting there shows here.</p>
+{% elif not edits and not comments and not forks %}<p>Nothing is waiting.</p>{% endif %}
 <ul class="changes">
 {% for e in edits %}
   <li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% if not e.page_ap_id %} <span class="mark new">new page</span>{% endif %}</div>
     <div class="meta">{{ person(e.author) }}, {{ when(e.published_at) }}. {{ known[e.id] }} accepted before.
-      {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}</div></li>
+      {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}{% if e.flag %} <span class="mark warn">spam filter</span> {{ e.flag }}{% endif %}</div></li>
 {% endfor %}
 </ul>
 {% if comments %}<h2>Comments</h2>
 {% for c, html in comments %}<div class="card">
-  <p class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}, about <a href="/page/{{ c.page_id }}/talk">{{ c.page.title }}</a> <a class="in" href="{{ c.page.wiki.path }}">!{{ c.page.wiki.name }}</a>{% if c.outside %} <span class="mark">from the Fediverse</span>{% endif %}</p>
+  <p class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}, about <a href="/page/{{ c.page_id }}/talk">{{ c.page.title }}</a> <a class="in" href="{{ c.page.wiki.path }}">!{{ c.page.wiki.name }}</a>{% if c.outside %} <span class="mark">from the Fediverse</span>{% endif %}{% if c.flag %} <span class="mark warn">spam filter</span> {{ c.flag }}{% endif %}</p>
   {% if c.title or c.topic %}<p><strong>{{ c.title or 'Re: ' ~ (c.topic.title or 'a comment') }}</strong></p>{% endif %}
   <div class="text">{{ html|safe }}</div>
   <div class="decide"><form method="post" action="/comments/{{ c.id }}/approve">{{ token(csrf) }}<button>Approve</button></form>
   <form method="post" action="/comments/{{ c.id }}/reject" class="row">{{ token(csrf) }}<input name="note" maxlength="500" placeholder="Why not? (they'll see this)" aria-label="Why the comment is turned down"><button class="quiet">Turn down</button></form></div>
 </div>{% endfor %}{% endif %}
+{% if forks %}<h2>Forks to list</h2>
+<p>People forked these pages. If you list a fork, it shows under “Other versions” of the page. The fork itself exists either way.</p>
+<ul class="changes">{% for v in forks %}<li>
+  <div><a class="what" href="/page/{{ v.page_id }}/compare?to={{ v.ap_id|urlencode }}">{{ v.title }}</a> <span class="in">!{{ v.wiki }}</span></div>
+  <div class="meta">{{ person(v.author) }}, {{ when(v.created_at) }}. Forked from <a href="{{ v.page.path }}">{{ v.page.title }}</a> !{{ v.page.wiki.name }}</div>
+  <form class="inline" method="post" action="/versions/{{ v.id }}">{{ token(csrf) }}<input type="hidden" name="back" value="/review"><button class="small" name="show" value="1">List it</button><button class="quiet small">Don't list it</button></form></li>{% endfor %}</ul>{% endif %}
 {% endblock %}

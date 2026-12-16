@@ -163,8 +163,9 @@ def delete_account(db: Session, user: User, password: str) -> None:
 
 def forget(db: Session, user: User) -> None:
     """Remove what we know about someone who deleted their account."""
-    from . import alerts
+    from . import alerts, drafts
     alerts.forget(db, user)
+    drafts.forget(db, user)
     if (reset := db.get(PasswordReset, user.id)) is not None:
         db.delete(reset)
     user.deleted, user.display_name, user.bio = True, None, ""

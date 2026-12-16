@@ -51,12 +51,14 @@
 {% block side %}{% endblock %}
 <main id="content">
   {% for kind, message in flashes %}<p class="flash {{ kind }}" role="status">{{ message }}</p>{% endfor %}
+  {% block notices %}{% endblock %}
   {% block content %}{% endblock %}
 </main>
 </div>
 <footer class="site">
   <span>{{ settings.domain }}</span>
   <a href="/about">About</a>
+  <a href="/directory">Directory</a>
   <a href="/help">Writing help</a>
   <a href="/log">Moderation log</a>
   <span>fediwiki {{ version }}</span>

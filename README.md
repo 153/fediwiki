@@ -9,6 +9,9 @@ with the account they already have.
   come back to be sorted out, and nothing is lost.
 - **Link to any page on the network:** `[[Bread]]`, or `[[!baking@example.org/Bread]]`.
 - **Talk about each page** with people on every server, and watch pages to hear about changes and replies.
+- **Fork a page** when people disagree. The copy keeps its history and says where it came from, and changes can be
+  compared and brought over in both directions.
+- **Find subwikis** in a directory of those on every server yours knows.
 - **Give a subwiki its own look:** a logo, a colour and a menu, which it keeps wherever it's read.
 - **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
 - **Leave when you like.** Moderators can download a whole subwiki, with its history and credits, and
@@ -68,6 +71,8 @@ Other commands, each starting with `python -m fediwiki`:
 | `wikitext.py`, `merge.py` | Wiki text, links, merging and comparing. No database |
 | `editing.py` | The one path every edit takes |
 | `wikis.py`, `pages.py`, `accounts.py` | Subwikis, pages and people |
+| `forks.py`, `drafts.py` | Forks and other versions of a page, and saved drafts |
+| `directory.py` | The directory of subwikis |
 | `comments.py`, `alerts.py` | Talk pages, watching and alerts |
 | `archive.py` | Downloading and restoring |
 | `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |

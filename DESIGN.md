@@ -1,6 +1,6 @@
 # Fediwiki design
 
-Status: 2026-12-17. Stages 1 and 2 are built (section 12). Section 14 lists where they differ from
+Status: 2026-12-17. Stages 1, 2 and 3 are built (section 12). Section 14 lists where they differ from
 this document.
 
 Fediwiki is a wiki server that federates over ActivityPub, as [Fedibbs](https://fedibbs.net) is a
@@ -122,9 +122,9 @@ Rules:
 
 **Decided:** when people disagree, they can manually fork a page from another server's subwiki.
 
-**Proposed**
+**Built in stage 3**
 
-- A page can be forked into any subwiki where you can create pages, on the same server or another.
+- A page from any server can be forked into a subwiki on your own server where your edits aren't held for review.
 - The fork takes the text, images and history or, if the history isn't available, at least the list of
   contributors. Talk pages stay behind.
 - It permanently shows the page and revision it came from.
@@ -209,7 +209,13 @@ until a moderator approves or rejects them. This is in stage 1.
 - Moderators, edit rights, bans and licence belong to each subwiki. Server admins stand above them.
 - Each subwiki chooses who can edit: **open**, **review newcomers** (the first few edits are held) or
   **approved editors only**. Review applies to local and remote people alike.
-- From stage 3, trusted editors can approve held edits too, so queues don't depend on moderators alone.
+- Trusted editors can approve held edits too, so queues don't depend on moderators alone. On a locked page only
+  moderators can.
+- Bans and locks can have an end.
+- Moderators can hide what an old version says, for private details or abuse. Who wrote it and when stays, and
+  other servers are told to erase their copies.
+- Moderators can list words and web addresses that make an edit wait for them, and limit the links a newcomer can add.
+- Each server has a directory of its subwikis and those on the servers it knows. A subwiki can stay out of it.
 - Moderators and server admins can lock (protect) pages, so that only they can edit them. A new subwiki's
   front page starts locked.
 - Each section of a page has its own edit link, which opens only that section and those inside it. It's sent as an
@@ -284,11 +290,11 @@ look for each wiki work, and that communities suffer when the host controls thei
 4. Atom feeds of a subwiki's changes and of a page's history
 5. A logo, accent colour and sidebar menu for each subwiki
 
-### Before stage 3
+### Still to do from before stage 3
 
 Test following, and replies to talk pages, with real Mastodon and Lemmy servers. So far the tests only imitate them.
 
-### Stage 3: forks, trust and being found
+### Stage 3: forks, trust and being found (built)
 
 1. Page forks, comparing them with the original, and the "Other versions" list
 2. Trusted editors approve held edits
@@ -349,9 +355,11 @@ else.
 | Each subwiki has a front page (3) | It's an ordinary page called Home, which can't be renamed or deleted |
 | Alerts about watched pages | At once for subwikis here, and for others that someone here follows. Otherwise the server looks about every half hour |
 | A missing page's links are marked | Only for subwikis on the reader's own server. For others, the server can't tell |
-| People on other servers get roles (8) | They can be approved editors or be banned. A moderator needs an account on the subwiki's server |
+| People on other servers get roles (8) | They can be approved editors or be banned. A moderator or trusted editor needs an account on the subwiki's server |
 | "Approved editors only" (8) | Other people's edits are held for review, not refused |
-| Always hold a whole server (8) | Admins can block a server entirely. There's no way to only hold its edits |
+| Forks into another server's subwiki (6) | Only into one on your own server. Elsewhere you can propose a new page as usual |
+| Bringing changes between forks (6) | The text only. New pictures have to be added by hand |
+| Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
 | Pictures | Added only on the subwiki's own server, once someone is past review |
 | Digests for Mastodon-style followers (7) | They get a plain boost of each new page, and no edits |

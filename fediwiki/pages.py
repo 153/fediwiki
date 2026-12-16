@@ -166,7 +166,9 @@ def contributors(db: Session, page: Page) -> list[tuple[User, int]]:
 def recent(db: Session, wiki_ids: list[int] | None = None, limit: int = 50, author_id: int | None = None) -> list[Revision]:
     """Newest revisions: in these subwikis, or in all those on this server."""
     query = (select(Revision).join(Page, Revision.page_id == Page.id).join(Wiki, Page.wiki_id == Wiki.id)
-             .where(Page.deleted.is_(False), Wiki.deleted.is_(False)))
+             .where(Page.deleted.is_(False), Wiki.deleted.is_(False),
+                    # A fork's history from before the fork isn't news, and nobody's edit twice.
+                    Page.fork_of.is_(None) | Revision.restored_from.is_(None)))
     if author_id is not None:
         query = query.where(Revision.author_id == author_id)
     elif wiki_ids is None:

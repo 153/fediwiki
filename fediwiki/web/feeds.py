@@ -30,6 +30,8 @@ def atom(request: Request, title: str, path: str, revisions: list[Revision]) -> 
     add(root, "link", rel="alternate", type="text/html", href=settings.base_url + path)
     add(root, "updated", iso(revisions[0].published_at if revisions else utcnow()))
     for r in revisions:
+        if r.hidden:
+            continue
         entry = add(root, "entry")
         add(entry, "id", r.ap_id)
         add(entry, "title", f"{r.title} (new page)" if r.number == 1 else r.title)

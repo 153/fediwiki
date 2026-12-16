@@ -1,0 +1,16 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import diff_table %}
+{% macro name(p) %}<a href="{{ p.path }}">{{ p.title }}</a> <span class="in">!{{ p.wiki.handle }}</span>{% endmacro %}
+{% block title %}Two versions of {{ page.title }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% include "page_tabs.html" %}
+<h1>Two versions compared</h1>
+<p>Lines only in {{ name(other) }} are marked −. Lines only in {{ name(page) }} are marked +.
+  <a href="/page/{{ other.id }}/compare?to={{ page.ap_id|urlencode }}">Swap them</a></p>
+{% if related %}{% set fork = page if page.fork_of == other.ap_id else other %}{% set original = other if fork is sameas page else page %}
+{% if fork.fork_number and original.revision_number != fork.fork_number %}<p>Since the fork, the original has changed {{ original.revision_number - fork.fork_number }} time{{ '' if original.revision_number - fork.fork_number == 1 else 's' }}: <a href="/page/{{ original.id }}/diff?old={{ fork.fork_number }}&amp;new={{ original.revision_number }}">see what changed</a>.</p>{% endif %}
+<p class="buttons"><a class="button quiet" href="/page/{{ page.id }}/bring?to={{ other.ap_id|urlencode }}">Bring its changes into {{ page.title }} in !{{ page.wiki.handle }}</a>
+  <a class="button quiet" href="/page/{{ other.id }}/bring?to={{ page.ap_id|urlencode }}">Bring these changes into {{ other.title }} in !{{ other.wiki.handle }}</a></p>
+<p class="hint spaced">Either opens the editor with the changes combined. Nothing is saved until you save it there, and it's then an edit like any other.</p>{% endif %}
+{{ diff_table(rows) }}
+{% endblock %}

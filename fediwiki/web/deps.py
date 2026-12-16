@@ -123,7 +123,8 @@ templates.env.filters.update(ago=ago, full_time=full_time, day=day, size=size, l
 templates.env.globals.update(static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
                              page_path=urls.page_path, title_path=urls.title_path, accepted_by=accepted_by,
                              REASONS=editing.REASONS, POLICIES=wikis.POLICIES,
-                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, ACCENTS=wikis.ACCENTS)
+                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, ACCENTS=wikis.ACCENTS,
+                             ROLES=wikis.ROLES, SERVER_RULES=wikis.SERVER_RULES, DURATIONS=wikis.DURATIONS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):

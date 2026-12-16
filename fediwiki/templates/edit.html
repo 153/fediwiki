@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token %}
+{% from "macros.html" import token, when %}
 {% from "icons.html" import icon %}
 {% block title %}{{ 'Edit ' ~ page.title if page else 'New page' }} · {{ wiki.title }}{% endblock %}
 {% block content %}
@@ -13,12 +13,19 @@
 <h1>{{ 'Edit “' ~ section.title ~ '”' if section else 'Edit “' ~ page.title ~ '”' if page else 'New page in ' ~ wiki.title }}</h1>
 {% if section %}<p>This is one section of “{{ page.title }}”. <a href="/page/{{ page.id }}/edit">Edit the whole page</a></p>{% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
-{% if fixing %}<p class="notice warn">Where you and someone else changed the same lines, both versions are below, between
+{% for d in other_drafts[:3] %}<p class="notice">You have a draft{% if page %} of {{ 'a section of ' if d.section else '' }}this page{% else %} of a new page{% if d.title %}, “{{ d.title }}”{% endif %}{% endif %}, from {{ when(d.updated_at) }}. <a href="/drafts/{{ d.id }}">Open it</a></p>{% endfor %}
+{% if draft and base and base.number < page.revision_number %}<p class="notice">This page has changed since you started this draft. Your changes are combined with the others' when you save.</p>{% endif %}
+{% if bringing %}<p class="notice">Changes from <a href="{{ bringing.path }}">{{ bringing.title }}</a> in !{{ bringing.wiki.handle }} are combined into the text below. Look through it, then save. Pictures aren't brought along.</p>{% endif %}
+{% if fixing and bringing %}<p class="notice warn">Where both changed the same lines, both versions are below, between
+  <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. The second one is from {{ bringing.title }}. Keep what the page should say, delete the marks, and save.</p>
+{% elif fixing %}<p class="notice warn">Where you and someone else changed the same lines, both versions are below, between
   <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Keep what the page should say, delete the marks, and save.</p>{% endif %}
 {% if locked %}<p class="notice warn">This page is locked, so only moderators' edits are accepted.</p>{% endif %}
 {% if review %}<p class="notice">{% if wiki.edit_policy == 'approvedEditors' %}Only approved editors' changes go live at once here. A moderator will look at yours.{% else %}Your first few edits here wait for a moderator. After that they go live at once.{% endif %}</p>{% endif %}
 <form class="editor" method="post" action="{{ '/page/' ~ page.id ~ '/edit' if page else '/wiki/' ~ wiki.handle ~ '/new' }}" data-wiki="{{ wiki.handle }}"{% if section %} data-notes="{{ notes|join(' ') }}"{% endif %}>
   {{ token(csrf) }}
+  <input type="hidden" name="handle" value="{{ wiki.handle }}">{% if page %}<input type="hidden" name="page" value="{{ page.id }}">{% endif %}
+  <input type="hidden" name="draft" value="{{ draft.id if draft else '' }}">
   {% if base %}<input type="hidden" name="base" value="{{ base.id }}">{% endif %}
   {% if replaces %}<input type="hidden" name="replaces" value="{{ replaces.id }}">{% endif %}
   {% if section %}<input type="hidden" name="section" value="{{ section.anchor }}">{% endif %}
@@ -87,7 +94,9 @@
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
   <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>
-    <a href="{{ page.path if page else wiki.path }}{% if section %}#{{ section.anchor|urlencode }}{% endif %}">Cancel</a></p>
+    <button class="quiet" formaction="/drafts" formnovalidate>Save draft</button>
+    <a href="{{ page.path if page else wiki.path }}{% if section %}#{{ section.anchor|urlencode }}{% endif %}">Cancel</a> <span class="draft-note meta" role="status"></span></p>
 </form>
+{% if draft %}<form method="post" action="/drafts/{{ draft.id }}/delete">{{ token(csrf) }}<input type="hidden" name="back" value="{{ page.path if page else wiki.path }}"><button class="plain">Throw this draft away</button></form>{% endif %}
 {% endif %}
 {% endblock %}

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import alerts, pages, urls, wikis
 from .config import settings
+from .db import SessionLocal
 from .errors import ServiceError
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
@@ -58,6 +59,7 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         raise ServiceError("This account is suspended.", 403)
     if wiki.deleted:
         raise ServiceError("This subwiki has been deleted.", 410)
+    wikis.check_not_moved(wiki)
     if wiki.protocol != wikis.PROTOCOL:
         raise ServiceError("This subwiki's server uses a version of the edit protocol that this one doesn't know.")
     try:
@@ -93,6 +95,16 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
     return edit
 
 
+def fork_edit(author: User, wiki: Wiki, title: str, summary: str) -> Edit:
+    """The edit that a fork counts as. forks.py gives it its text."""
+    ap_id = urls.new_edit()
+    edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
+                wiki_id=wiki.id, title=title, source="", digest="", summary=clean_line(summary, 300),
+                license=wiki.license, status="sending", published_at=utcnow())
+    edit.author, edit.wiki = author, wiki
+    return edit
+
+
 def withdraw(db: Session, author: User, edit: Edit) -> None:
     from .ap import outbound
     if edit.author_id != author.id:
@@ -123,8 +135,12 @@ def decide(db: Session, edit: Edit) -> None:
         db.flush()
         try:
             _check(db, edit)
-            if wikis.needs_review(db, edit.wiki, edit.author):
-                _hold(db, edit)
+            base = _base(db, edit) if edit.page is not None else None
+            found = wikis.spam_found(db, edit.wiki, edit.author, f"{edit.title}\n{edit.summary}\n{edit.source}",
+                                     f"{base.title}\n{base.source}" if base else "")
+            if why := wikis.why_review(db, edit.wiki, edit.author) or (found and "The subwiki's spam filter stopped this edit."):
+                edit.flag = found
+                _hold(db, edit, why)
             else:
                 _apply(db, edit, edit.wiki.ap_id)
         except Refused as e:
@@ -133,12 +149,14 @@ def decide(db: Session, edit: Edit) -> None:
 
 
 def approve(db: Session, moderator: User, edit: Edit) -> None:
-    """Accept a held edit, onto the page as it is now."""
-    wikis.require_moderator(db, moderator, edit.wiki)
+    """Accept a held edit, onto the page as it is now. Trusted editors can too, except on a locked page."""
+    wikis.require_reviewer(db, moderator, edit.wiki)
     with LOCK:
         _reload_held(db, edit)
         try:
             _check(db, edit, again=True)
+            if edit.page is not None and edit.page.protected:
+                wikis.require_moderator(db, moderator, edit.wiki)
             _apply(db, edit, moderator.ap_id)
             wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.author.handle}")
         except Refused as e:
@@ -147,7 +165,7 @@ def approve(db: Session, moderator: User, edit: Edit) -> None:
 
 
 def reject(db: Session, moderator: User, edit: Edit, note: str = "") -> None:
-    wikis.require_moderator(db, moderator, edit.wiki)
+    wikis.require_reviewer(db, moderator, edit.wiki)
     with LOCK:
         _reload_held(db, edit)
         _refuse(db, edit, Refused("rejected-by-moderator"), clean_line(note, 500))
@@ -181,7 +199,7 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
     moderator = wikis.can_moderate(db, author, wiki)
     if wiki.deleted or author.deleted:
         raise Refused("not-permitted")
-    if author.suspended or wikis.role_of(db, wiki, author) == "banned":
+    if author.suspended or wikis.is_banned(db, wiki, author):
         raise Refused("banned")
     if len(edit.source.encode()) > wiki.max_source_bytes:
         raise Refused("too-large")
@@ -194,7 +212,7 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
         if page is None or page.deleted:
             raise Refused("page-deleted")
         edit.page = page
-        if page.protected and not (moderator or again):
+        if page.protected and not (moderator or again) and not (page.locked_until and page.locked_until <= utcnow()):
             raise Refused("protected")
         if _base(db, edit) is None:
             raise Refused("unknown-base")
@@ -210,14 +228,12 @@ def _base(db: Session, edit: Edit) -> Revision | None:
     return db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id, Revision.page_id == edit.page.id))
 
 
-def _hold(db: Session, edit: Edit) -> None:
+def _hold(db: Session, edit: Edit, why: str) -> None:
     waiting = db.scalar(select(func.count()).select_from(Edit).where(
         Edit.wiki_id == edit.wiki_id, Edit.author_id == edit.author_id, Edit.status == "held")) or 0
     if waiting >= MAX_HELD:
         raise Refused("rate-limited")
-    edit.status = "held"
-    edit.note = ("Only approved editors' changes go live at once here." if edit.wiki.edit_policy == "approvedEditors"
-                 else "A moderator looks at people's first few edits here.")
+    edit.status, edit.note = "held", why
     _answer(db, edit)
 
 
@@ -240,8 +256,10 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
         page.ap_id = urls.page(page.id)
         if old := db.get(Alias, (wiki.id, page.title_key)):     # it led to a page that's been deleted
             db.delete(old)
+        previous = None
     else:
         current, base = db.get(Revision, page.revision_id), _base(db, edit)
+        previous = current
         if base.id != current.id:
             result = merge3(base.source, current.source, source)
             merged_title = merge_title(base.title, current.title, title)
@@ -258,8 +276,18 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
             if title_taken(db, wiki, title, page):
                 raise Refused("title-taken")
         pages.set_title(db, page, title)
-    revision = Revision(page_id=page.id, number=page.revision_number + 1,
-                        previous_ap_id=None if is_new else current.ap_id, author_id=edit.author_id,
+    revision = _add_revision(db, edit, page, previous, title, source, accepted_by, merged)
+    if not is_new:
+        alerts.page_changed(db, page, revision, revision.number - 1)
+    _accept(db, edit, page, revision)
+    outbound.announce_page(db, page, created=is_new)
+
+
+def _add_revision(db: Session, edit: Edit, page: Page, previous: Revision | None, title: str, source: str,
+                  accepted_by: str, merged: bool = False) -> Revision:
+    """Make the edit's text the page's."""
+    revision = Revision(page_id=page.id, number=(previous.number if previous else 0) + 1,
+                        previous_ap_id=previous.ap_id if previous else None, author_id=edit.author_id,
                         accepted_by=accepted_by, edit_ap_id=edit.ap_id, merged=merged, title=title, source=source,
                         digest=digest(source), summary=edit.summary, license=edit.license, confirmed=True,
                         published_at=utcnow())
@@ -270,10 +298,7 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
     page.revision, page.revision_number, page.updated_at = revision, revision.number, revision.published_at
     db.flush()
     pages.index(db, page, source)
-    if not is_new:
-        alerts.page_changed(db, page, revision, revision.number - 1)
-    _accept(db, edit, page, revision)
-    outbound.announce_page(db, page, created=is_new)
+    return revision
 
 
 def _accept(db: Session, edit: Edit, page: Page, revision: Revision) -> None:
@@ -297,15 +322,56 @@ def _answer(db: Session, edit: Edit) -> None:
 # ---- moderating pages ---------------------------------------------------------------------------------
 
 
-def set_protected(db: Session, moderator: User, page: Page, protected: bool) -> None:
+def set_protected(db: Session, moderator: User, page: Page, protected: bool, days: str = "") -> None:
+    """`days`: how long the lock lasts."""
     from .ap import outbound
     wikis.require_moderator(db, moderator, page.wiki)
     with LOCK:
+        until = wikis.end_of(days) if protected else None
         db.refresh(page)
-        page.protected = protected
-        wikis.log(db, page.wiki, moderator, "locked a page" if protected else "unlocked a page", page.title)
+        page.protected, page.locked_until = protected, until
+        wikis.log(db, page.wiki, moderator, "unlocked a page" if not protected else
+                  f"locked a page {wikis.DURATIONS[days]}" if until else "locked a page", page.title)
         db.flush()
         outbound.announce_page(db, page)
+        _finish(db)
+
+
+def unlock_expired() -> None:
+    """Open the pages whose lock has run out."""
+    from .ap import outbound
+    due = select(Page).where(Page.protected, Page.locked_until <= utcnow())
+    with SessionLocal() as db:
+        if db.scalar(due.limit(1)) is None:
+            return
+        db.rollback()
+        with LOCK:
+            for page in db.scalars(due):
+                page.protected, page.locked_until = False, None
+                db.flush()
+                if not page.deleted and not page.wiki.deleted:
+                    outbound.announce_page(db, page)
+            _finish(db)
+
+
+def set_hidden(db: Session, moderator: User, revision: Revision, hidden: bool, note: str = "") -> None:
+    """Hide what one version of a page said, here and in copies. Who made it, and when, can still be seen."""
+    from .ap import outbound
+    page = revision.page
+    wikis.require_moderator(db, moderator, page.wiki)
+    note = clean_line(note, 300)
+    with LOCK:
+        db.refresh(page)
+        db.refresh(revision)
+        if revision.hidden == hidden:
+            return
+        if hidden and revision.id == page.revision_id:
+            raise ServiceError("This is what the page says now. Put another version back first, then hide this one.")
+        revision.hidden = hidden
+        wikis.log(db, page.wiki, moderator, "hid a version" if hidden else "stopped hiding a version",
+                  f"{page.title}, version {revision.number}" + (f": {note}" if note else ""))
+        db.flush()
+        outbound.announce_revision(db, revision)
         _finish(db)
 
 

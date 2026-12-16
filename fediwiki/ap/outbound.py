@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import urls
 from ..accounts import wikibot
-from ..models import Comment, Delivery, Edit, Follow, Page, User, Wiki, utcnow
+from ..models import Comment, Delivery, Edit, Follow, Page, Revision, User, Wiki, utcnow
 from . import PUBLIC, iso, serialize
 
 
@@ -89,6 +89,13 @@ def announce_account_deletion(db: Session, user: User) -> None:
     enqueue(db, _activity("Delete", user.ap_id, [PUBLIC], user.ap_id), user, sorted(inboxes))
 
 
+def send_fork(db: Session, author: User, fork: Page, original: Wiki) -> None:
+    """Tell the original's subwiki that a page of its was forked, for its list of other versions."""
+    obj = {"id": fork.ap_id, "type": "Article", "name": fork.title, "audience": fork.wiki.ap_id, "url": fork.wiki.url and
+           urls.base() + fork.path, "wikiAddress": fork.wiki.address, **serialize.origin(fork)}
+    enqueue(db, _activity("Offer", author.ap_id, [original.ap_id], obj, target=original.ap_id), author, [original.inbox])
+
+
 # ---- from subwikis here --------------------------------------------------------------------------
 
 
@@ -158,6 +165,14 @@ def announce_page(db: Session, page: Page, created: bool = False) -> None:
 def announce_page_deletion(db: Session, page: Page) -> None:
     wiki = page.wiki
     _announce(db, wiki, _activity("Delete", wikibot(db).ap_id, [wiki.ap_id, PUBLIC], page.ap_id, audience=wiki.ap_id))
+
+
+def announce_revision(db: Session, revision: Revision) -> None:
+    """A moderator hid what it says, or stopped hiding it. Its author's server has a copy too."""
+    wiki, author = revision.page.wiki, revision.author
+    obj = revision.ap_id if revision.hidden else serialize.revision_object(revision)
+    _announce(db, wiki, _activity("Delete" if revision.hidden else "Update", wiki.ap_id, [wiki.ap_id, PUBLIC], obj,
+                                  audience=wiki.ap_id), [] if author.local else [author.shared_inbox or author.inbox])
 
 
 def announce_comment(db: Session, comment: Comment) -> None:

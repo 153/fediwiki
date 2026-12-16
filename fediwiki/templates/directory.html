@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import address, when %}
+{% block title %}Directory of subwikis · {{ settings.name }}{% endblock %}
+{% block content %}
+<div class="head"><h1>Directory of subwikis</h1>{% if user %}<a class="button small" href="/new-wiki">Start one</a>{% endif %}</div>
+<p>Those on this server, and on the others it knows. You can read and edit them all from here.</p>
+<form class="row find" action="/directory"><input type="search" name="find" value="{{ find }}" placeholder="What about?" aria-label="Find subwikis">
+  <select name="order" aria-label="Order">{% for key, text in ORDERS.items() %}<option value="{{ key }}"{% if key == order %} selected{% endif %}>{{ text }}</option>{% endfor %}</select><button class="quiet">Show</button></form>
+{% if entries %}<ul class="wikis">{% for e in entries %}<li><a class="what" href="{{ e.path }}">{{ e.title }}</a> {{ address(e) }}
+  {% if e.description %}<p>{{ e.description }}</p>{% endif %}
+  {% if e.pages %}<span class="meta">{{ e.pages }} pages{% if e.updated_at %}, last changed {{ when(e.updated_at) }}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
+{% if count > entries|length %}<p>And {{ count - entries|length }} more. Search to find them.</p>{% endif %}
+{% else %}<p>{{ 'None match that.' if find else 'None yet. A subwiki is listed once it has two pages.' }}</p>{% endif %}
+<p class="hint spaced">To open a subwiki that isn't listed, put its address, like <code>!baking@example.org</code>, in the search box at the top. Its server's other subwikis are then listed here too.</p>
+{% endblock %}

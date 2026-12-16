@@ -12,6 +12,7 @@ from datetime import timedelta
 import httpx
 from sqlalchemy import delete, select
 
+from .. import directory, editing
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
@@ -171,6 +172,33 @@ def refresh_watched(limit: int = 20) -> None:
                 db.commit()
 
 
+def fill_copied_texts(limit: int = 10) -> None:
+    """A fork starts with the original's history. The texts this server didn't have follow a few at a time."""
+    with SessionLocal() as db:
+        here = select(Page.id).join(Wiki, Page.wiki_id == Wiki.id).where(Wiki.local, Page.fork_of.is_not(None))
+        ids = db.scalars(select(Revision.id).where(
+            Revision.source.is_(None), Revision.hidden.is_(False), Revision.page_id.in_(here),
+            Revision.confirm_tries < CONFIRM_TRIES, (Revision.confirm_at.is_(None)) | (Revision.confirm_at <= utcnow()))
+            .order_by(Revision.page_id, Revision.number.desc()).limit(limit)).all()
+        for i in ids:
+            row = db.get(Revision, i)
+            try:
+                remote.fetch_copied_text(db, row)
+            except FetchError as e:
+                db.rollback()
+                log.info("couldn't copy an old version for a fork: %s", e)
+                row = db.get(Revision, i)
+                row.confirm_tries += 1
+                row.confirm_at = utcnow() + timedelta(seconds=30 * 6 ** row.confirm_tries)
+                db.commit()
+
+
+def refresh_directories() -> None:
+    with SessionLocal() as db:
+        for url in directory.due(db):
+            directory.refresh(db, url)
+
+
 def tidy() -> None:
     with SessionLocal() as db:
         now = utcnow()
@@ -221,9 +249,12 @@ class Worker:
             self._wake.wait(1.0)
 
     def _jobs(self) -> None:
-        tidied, looked = 0.0, time.monotonic()
+        tidied, looked, turn = 0.0, time.monotonic(), 0
         while not self._stop.wait(2.0):
-            jobs = [resend_unanswered, confirm_authors]
+            jobs = [resend_unanswered, confirm_authors, editing.unlock_expired]
+            if turn % 5 == 0:
+                jobs += [fill_copied_texts, refresh_directories]
+            turn += 1
             if time.monotonic() - tidied > 6 * 3600 or not tidied:
                 jobs.append(tidy)
                 tidied = time.monotonic()

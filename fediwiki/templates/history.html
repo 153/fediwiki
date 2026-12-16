@@ -16,7 +16,7 @@
     <td><input type="radio" name="new" value="{{ r.number }}" aria-label="Compare to version {{ r.number }}"{% if loop.first %} checked{% endif %}></td>
     <td><a href="/rev/{{ r.id }}">{{ r.number }}</a></td>
     <td>{{ credit(r) }}<br><span class="meta">{{ when(r.published_at) }}{% if accepted_by(r) %}, approved by {{ accepted_by(r) }}{% endif %}</span></td>
-    <td>{% if r.summary %}{{ r.summary }}{% endif %}{% if r.number > 1 %} <a href="/page/{{ page.id }}/diff?new={{ r.number }}">See changes</a>{% endif %}</td>
+    <td>{% if r.hidden %}<span class="mark">hidden by a moderator</span>{% endif %}{% if r.summary and (moderator or not r.hidden) %} {{ r.summary }}{% endif %}{% if r.number > 1 and (moderator or not r.hidden) %} <a href="/page/{{ page.id }}/diff?new={{ r.number }}">See changes</a>{% endif %}</td>
   </tr>{% endfor %}
   </tbody>
 </table></div>

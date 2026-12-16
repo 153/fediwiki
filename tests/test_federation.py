@@ -670,3 +670,198 @@ def test_looks_travel(ann, bob):
     assert r.status_code == 303, r.text
     html = bob.get(f"/w/{w}")
     assert 'data-accent="violet"' in html and 'class="side-menu"' in html and f"/w/{w}" in html
+
+
+def editor_text(html):
+    import html as h
+    return h.unescape(re.search(r'<textarea id="source"[^>]*>(.*?)</textarea>', html, re.S)[1])
+
+
+def test_24_25_forks(servers, ann, bob, eve):
+    from io import BytesIO
+    from PIL import Image
+    w = ann.wiki("source", policy="reviewNewcomers")
+    png = BytesIO()
+    Image.new("RGB", (6, 6), "red").save(png, "PNG")
+    data = {"csrf": csrf_of(ann.get("/about")), "credit": "Taken by Ann"}
+    assert ann.c.post("/wiki/source/files", data=data, files={"picture": ("loaf.png", png.getvalue())}).status_code == 303
+    ann.write("source", "Bread", "one\n\ntwo [[!source/Yeast]]\n\nthree\n\n[[File:loaf.png]]")
+    page = ann.edit("source", "Bread", "ONE\n\ntwo [[!source/Yeast]]\n\nthree\n\n[[File:loaf.png]]", summary="Louder")
+    hidden = ann.edit("source", "Bread", "PRIVATE")
+    ann.post(f"/page/{page['id']}/revert", number="2")
+    ann.post(f"/rev/{ann.server.sql('SELECT id FROM revisions WHERE page_id=? AND number=3', page['id'])[0][0]}/hide")
+    assert hidden
+
+    # 24: Bob forks it, having seen only its newest version. The texts of the older ones follow.
+    mine = bob.wiki("bobs")
+    copy = bob.page(w, "Bread")
+    r = bob.post(f"/page/{copy['id']}/fork", into="bobs", title="Bread")
+    assert r.status_code == 303, r.text
+    html = bob.get("/w/bobs/Bread")
+    assert "Forked from" in html and "couldn't be copied" not in html
+    fork = bob.page("bobs", "Bread")
+    assert fork["revision_number"] == 5 and fork["fork_of"] == f"{ann.server.base}/page/{page['id']}"
+    assert f"[[!source@{ann.server.domain}/Yeast]]" in fork["source"]
+    assert bob.server.sql("SELECT credit FROM files")[0][0] == "Taken by Ann"
+    assert bob.c.get("/files/bobs/loaf.png").status_code == 200
+
+    def texts():
+        return [r["source"] for r in bob.server.sql("SELECT source FROM revisions WHERE page_id=? ORDER BY number", fork["id"])]
+    wait_for(lambda: texts()[0] and texts()[1], "the older texts", 40)
+    assert texts()[0].startswith("one") and texts()[2] is None                     # what was hidden isn't copied
+    history = bob.get(f"/page/{fork['id']}/history")
+    assert "Louder" in history and "ann" in history and "from the original" in history
+
+    # Others see the fork as a fork.
+    eve.get(f"/w/{mine}/Bread")
+    assert "Forked from" in eve.get(f"/w/{mine}/Bread")
+
+    # 25: Bob is new at Ann's, so she decides whether it's listed. Then everyone can find it.
+    wait_for(lambda: ann.server.sql("SELECT 1 FROM versions WHERE status='held'"), "Ann to hear of the fork")
+    their_copy = eve.page(w, "Bread")
+    assert mine in ann.get("/review")
+    v = ann.server.sql("SELECT id FROM versions")[0][0]
+    ann.post(f"/versions/{v}", show="1")
+    assert f"!{mine}" in eve.get(f"/page/{their_copy['id']}/versions") and f"!{mine}" in ann.get(f"/page/{page['id']}/versions")
+
+    # Comparing, and bringing changes over, both ways.
+    ann.edit("source", "Bread", "ONE\n\nTWO [[!source/Yeast]]\n\nthree\n\n[[File:loaf.png]]")
+    bob.edit("bobs", "Bread", fork["source"].replace("three", "THREE"))
+    assert "Bring its changes" in bob.get(f"/page/{fork['id']}/compare?to={fork['fork_of']}")
+    text = editor_text(bob.get(f"/page/{fork['id']}/bring?to={fork['fork_of']}"))
+    assert "TWO" in text and "THREE" in text and "<<<<" not in text
+    text = editor_text(ann.get(f"/page/{page['id']}/bring?to={fork['ap_id']}"))
+    assert "TWO" in text and "THREE" in text and "[[!source/Yeast]]" in text
+    # Offered back, it's an ordinary edit, and waits like one.
+    text = editor_text(bob.get(f"/page/{copy['id']}/bring?to={fork['ap_id']}"))
+    bob.edit(w, "Bread", text, summary="From my fork")
+    assert bob.settled("held")["status"] == "held"
+
+    # Nobody can list a page on another server as a fork, or speak for another person.
+    note = {"id": f"{eve.server.base}/activities/offer/f1", "type": "Offer", "actor": eve.id, "target": f"{ann.server.base}/w/source",
+            "object": {"id": f"{bob.server.base}/page/1", "type": "Article", "name": "Fake", "wikiAddress": f"!bobs@{bob.server.domain}",
+                       "forkedFrom": {"id": fork["fork_of"]}}}
+    assert signed(eve, note, f"{ann.server.base}/inbox") == 403
+    note["object"].update(id=f"{eve.server.base}/page/1")
+    assert signed(eve, note, f"{ann.server.base}/inbox") == 403
+    assert len(ann.server.sql("SELECT 1 FROM versions")) == 1
+
+
+def test_26_hiding_travels(ann, bob, eve):
+    w = ann.wiki("secrets")
+    ann.write("secrets", "Bread", "one")
+    bob.get(f"/w/{w}")
+    bob.post(f"/wiki/{w}/follow")
+    copy = bob.page(w, "Bread")
+    eve.edit(w, "Bread", "PRIVATE", summary="PRIVATE too")                       # her server doesn't follow the subwiki
+    edit = eve.settled("accepted")
+    page = ann.page("secrets", "Bread")
+    wait_for(lambda: bob.page(w, "Bread")["source"] == "PRIVATE\n", "Eve's edit at Bob's")
+    ann.post(f"/page/{page['id']}/revert", number="1")
+    wait_for(lambda: bob.page(w, "Bread")["revision_number"] == 3, "the revert at Bob's")
+    eve.get(f"/w/{w}/Bread")
+    eve.server.sql("UPDATE pages SET fetched_at='2020-01-01 00:00:00.000000'")
+    assert eve.page(w, "Bread")["revision_number"] == 3
+    rev = ann.server.sql("SELECT id FROM revisions WHERE page_id=? AND number=2", page["id"])[0][0]
+    assert ann.post(f"/rev/{rev}/hide", note="Private").status_code == 303
+
+    def gone(person):
+        rows = person.server.sql("SELECT source, summary, hidden FROM revisions WHERE ap_id=?", f"{ann.server.base}/rev/{rev}")
+        return tuple(rows[0]) == (None, "", 1)
+    wait_for(lambda: gone(bob), "Bob's server to drop it")
+    wait_for(lambda: gone(eve), "Eve's server to drop it")
+    assert httpx.get(edit["ap_id"], headers=AP).status_code == 410
+    bob.get(f"/page/{copy['id']}/diff?new=2", 403)
+    assert "PRIVATE" not in bob.get(f"/page/{copy['id']}/history")
+    ann.post(f"/rev/{rev}/hide", undo="1")
+    wait_for(lambda: bob.server.sql("SELECT source FROM revisions WHERE ap_id=?", f"{ann.server.base}/rev/{rev}")[0][0]
+             == "PRIVATE\n", "it to come back")
+
+
+def test_rules_for_a_server(ann, bob, eve):
+    w = ann.wiki("gates")
+    ann.write("gates", "Bread", "one")
+    host = bob.server.domain.split(":")[0]
+    # The test servers share a host, so this is for both of the others.
+    assert ann.post("/wiki/gates/server", domain=host, rule="hold").status_code == 400            # it's also this one's
+    ann.server.sql("INSERT INTO server_rules (wiki_id, domain, rule, note, created_at) SELECT id, ?, 'hold', '', "
+                   "'2026-01-01 00:00:00.000000' FROM wikis WHERE name='gates'", host)
+    bob.edit(w, "Bread", "two")
+    assert "waits for a moderator" in bob.settled("held")["note"]
+    assert "Always reviewed" in ann.get("/wiki/gates/settings")
+    ann.post("/wiki/gates/role", who=f"bob@{bob.server.domain}", role="editor")                   # he's known to be fine
+    bob.edit(w, "Bread", "three")
+    assert bob.settled("accepted")["status"] == "accepted"
+    assert "account on this server" in ann.post("/wiki/gates/role", who=f"bob@{bob.server.domain}", role="reviewer").text
+    ann.server.sql("UPDATE server_rules SET rule='ban'")
+    eve.edit(w, "Bread", "four")
+    assert eve.settled("refused")["reason"] == "banned"
+    ann.server.sql("DELETE FROM server_rules")
+
+
+def test_27_directory(ann, bob):
+    w = ann.wiki("findme")
+    ann.write("findme", "Bread", "one")
+    ann.wiki("emptyone")
+    ann.wiki("unseen")                                      # nobody at Bob's has ever opened this one
+    ann.write("unseen", "Bread", "one")
+    bob.get(f"/w/{w}")
+    bob.server.sql("DELETE FROM key_values WHERE key LIKE 'directory %'")
+    wait_for(lambda: bob.server.sql("SELECT 1 FROM listings WHERE name='unseen'"), "Ann's directory at Bob's", 40)
+    html = bob.get("/directory")
+    assert f'href="/w/{w}"' in html and f'href="/w/unseen@{ann.server.domain}"' in html and "emptyone" not in html
+
+
+def test_28_moved(ann, bob, eve):
+    """Moving itself comes later. Here Ann's server is made to say what one that can would say."""
+    old, new = ann.wiki("leaving"), eve.wiki("arrived")
+    ann.write("leaving", "Bread", "one")
+    eve.write("arrived", "Bread", "one")
+    old_id, new_id = f"{ann.server.base}/w/leaving", f"{eve.server.base}/w/arrived"
+    bob.get(f"/w/{old}/Bread")
+    bob.post(f"/wiki/{old}/follow")
+    follows = ("SELECT w.name, f.accepted FROM follows f JOIN wikis w ON w.id=f.wiki_id JOIN users u ON u.id=f.user_id "
+               "WHERE u.username='bob' AND w.name IN ('leaving', 'arrived')")
+    wait_for(lambda: [tuple(r) for r in bob.server.sql(follows)] == [("leaving", 1)], "the follow")
+    subwiki = type("W", (), {"server": ann.server, "id": old_id})
+    move = {"id": f"{old_id}#move", "type": "Move", "actor": old_id, "object": old_id, "target": new_id, "to": [f"{old_id}/followers"]}
+    signed(subwiki, move, f"{bob.server.base}/inbox", 202)
+    assert [tuple(r) for r in bob.server.sql(follows)] == [("leaving", 1)]             # the new one doesn't agree
+
+    # A stand-in that does agree: Eve's subwiki, as its own server would describe it.
+    import http.server
+    import threading
+    actor = httpx.get(new_id, headers=AP).json()
+
+    class Agreeing(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            base = f"http://{self.headers['Host']}"
+            obj = {**json.loads(json.dumps(actor).replace(eve.server.base, base)), "alsoKnownAs": [old_id]}
+            body = json.dumps(obj).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/activity+json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.send_response(202)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+    stand_in = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Agreeing)
+    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
+    try:
+        there = f"127.0.0.1:{stand_in.server_port}"
+        move.update(id=f"{old_id}#move2", target=f"http://{there}/w/arrived")
+        assert signed(bob, {**move, "actor": bob.id}, f"{ann.server.base}/inbox") == 202             # not his to say
+        signed(subwiki, move, f"{bob.server.base}/inbox", 202)
+        wait_for(lambda: [r["name"] for r in bob.server.sql(follows)] == ["arrived"], "the follow to switch over")
+        html = bob.get(f"/w/{old}/Bread")
+        assert "has moved to" in html and f"/w/arrived@{there}" in html
+        page = bob.page(old, "Bread")
+        r = bob.post(f"/page/{page['id']}/edit", source="two", base=page["revision_id"], title="Bread")
+        assert r.status_code == 410 and "has moved" in r.text and "two" in r.text
+        assert f'href="/w/{old}"' not in bob.get("/directory")
+    finally:
+        stand_in.shutdown()

@@ -89,8 +89,11 @@ def accepted(db: Session, wiki: Wiki, user: User) -> int:
 
 def needs_review(db: Session, wiki: Wiki, user: User) -> bool:
     """Newcomers' comments wait, as their edits do. Where only approved editors may edit, others can still talk."""
-    if wiki.edit_policy == "open" or wikis.role_of(db, wiki, user) in ("moderator", "editor") \
-            or wikis.can_moderate(db, user, wiki):
+    if wikis.is_trusted(db, wiki, user):
+        return False
+    if wikis.server_rule(db, wiki, user) == "hold":
+        return True
+    if wiki.edit_policy == "open":
         return False
     return max(wikis.accepted_edits(db, wiki, user), accepted(db, wiki, user)) < settings.newcomer_edits
 
@@ -106,6 +109,7 @@ def post(db: Session, author: User, page: Page, source: str, title: str = "", to
         raise ServiceError("This account is suspended.", 403)
     if page.deleted or wiki.deleted:
         raise ServiceError("This page has been deleted.", 410)
+    wikis.check_not_moved(wiki)
     if not wiki.comment_policy:
         raise ServiceError(f"{wiki.domain} doesn't have talk pages yet.")
     if topic is not None and (topic.page_id != page.id or topic.topic_id is not None or topic.status != "shown"):
@@ -151,7 +155,7 @@ def problem_with(db: Session, comment: Comment, again: bool = False) -> str | No
     page, wiki, author = comment.page, comment.page.wiki, comment.author
     if wiki.deleted or author.deleted or (comment.outside and wiki.comment_policy != "anyone"):
         return "not-permitted"
-    if author.suspended or wikis.role_of(db, wiki, author) == "banned":
+    if author.suspended or wikis.is_banned(db, wiki, author):
         return "banned"
     if page.deleted:
         return "page-deleted"
@@ -175,16 +179,25 @@ def decide(db: Session, comment: Comment) -> None:
         db.flush()
         if reason := problem_with(db, comment):
             _refuse(db, comment, reason)
-        elif needs_review(db, comment.page.wiki, comment.author):
-            comment.status, comment.note = "held", "A moderator looks at people's first few comments here."
+        elif why := _why_held(db, comment):
+            comment.status, comment.note = "held", why
             _answer(db, comment)
         else:
             _show(db, comment)
         _finish(db)
 
 
+def _why_held(db: Session, comment: Comment) -> str:
+    wiki, author = comment.page.wiki, comment.author
+    comment.flag = wikis.spam_found(db, wiki, author, f"{comment.title}\n{comment.source}")
+    if needs_review(db, wiki, author):
+        return (f"Every comment from {author.domain} waits for a moderator here." if wikis.server_rule(db, wiki, author)
+                else "A moderator looks at people's first few comments here.")
+    return "The subwiki's spam filter stopped this comment." if comment.flag else ""
+
+
 def approve(db: Session, moderator: User, comment: Comment) -> None:
-    wikis.require_moderator(db, moderator, comment.page.wiki)
+    wikis.require_reviewer(db, moderator, comment.page.wiki)
     with LOCK:
         _reload_held(db, comment)
         if reason := problem_with(db, comment, again=True):
@@ -196,7 +209,7 @@ def approve(db: Session, moderator: User, comment: Comment) -> None:
 
 
 def reject(db: Session, moderator: User, comment: Comment, note: str = "") -> None:
-    wikis.require_moderator(db, moderator, comment.page.wiki)
+    wikis.require_reviewer(db, moderator, comment.page.wiki)
     with LOCK:
         _reload_held(db, comment)
         wikis.log(db, comment.page.wiki, moderator, "turned down a comment", _about(comment))

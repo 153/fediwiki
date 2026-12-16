@@ -24,10 +24,11 @@ from .ap.remote import stub_user
 from .config import settings
 from .errors import ServiceError
 from .models import Alias, Comment, File, Logo, Page, Revision, User, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, parse_wiki_address, title_key
 
 FORMAT = "fediwiki-subwiki"
 VERSION = 1
+FORK = ("fork_of", "fork_revision", "fork_number", "fork_title", "fork_wiki")      # what a page says about its original
 MAX_JSON = 100_000_000              # bytes in one unpacked page with its history, which is read in one go
 
 README = """This is a copy of the wiki {address}, "{title}", made on {date}.
@@ -50,8 +51,8 @@ def _person(user: User) -> dict:
 
 
 def _revision(r: Revision) -> dict:
-    return {"id": r.ap_id, "revisionNumber": r.number, "name": r.title, "source": r.source, "sourceDigest": r.digest,
-            "summary": r.summary, "attributedTo": _person(r.author), "acceptedBy": r.accepted_by,
+    return {"id": r.ap_id, "revisionNumber": r.number, "name": r.title, "source": None if r.hidden else r.source,
+            "sourceDigest": r.digest, "hidden": r.hidden, "summary": "" if r.hidden else r.summary, "attributedTo": _person(r.author), "acceptedBy": r.accepted_by,
             "edit": r.edit_ap_id, "merged": r.merged, "license": r.license, "restoredFrom": r.restored_from,
             "published": iso(r.published_at)}
 
@@ -72,7 +73,8 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
             revisions = db.scalars(select(Revision).where(Revision.page_id == page.id).order_by(Revision.number))
             talk = db.scalars(select(Comment).where(Comment.page_id == page.id, Comment.status == "shown")
                               .order_by(Comment.published_at, Comment.id))
-            put(path, {"title": page.title, "revisions": [_revision(r) for r in revisions],
+            put(path, {"title": page.title, "forkedFrom": {k: getattr(page, k) for k in FORK} if page.fork_of else None,
+                       "revisions": [_revision(r) for r in revisions],
                        "comments": [_comment(c) for c in talk]})
             aliases = list(db.scalars(select(Alias.title).where(Alias.page_id == page.id)))
             page_list.append({"title": page.title, "id": page.ap_id, "path": path, "protected": page.protected,
@@ -178,12 +180,16 @@ class Download:
             whole = self._json(entry["path"])
             revisions = whole.get("revisions")
             entry["comments"] = self._comments(whole.get("comments"), entry["path"])
+            entry["fork"] = self._origin(whole.get("forkedFrom"))
             if not isinstance(revisions, list) or not revisions:
                 raise _bad(f"{entry['path']} has no revisions")
             for n, r in enumerate(revisions, 1):
                 who = r.get("attributedTo") if isinstance(r, dict) else None
-                if not isinstance(who, dict) or not isinstance(who.get("id"), str) or not isinstance(r.get("source"), str) \
-                        or r.get("revisionNumber") != n or digest(r["source"]) != r.get("sourceDigest") \
+                # An older version's text may be missing: a moderator hid it, or it couldn't be copied to a fork.
+                no_text = isinstance(r, dict) and r.get("source", "") is None and n < len(revisions)
+                if not isinstance(who, dict) or not isinstance(who.get("id"), str) \
+                        or not (no_text or isinstance(r.get("source"), str)) or not isinstance(r.get("sourceDigest"), str) \
+                        or r.get("revisionNumber") != n or not (no_text or digest(r["source"]) == r["sourceDigest"]) \
                         or parse_time(r.get("published")) is None or not isinstance(r.get("id"), str):
                     raise _bad(f"version {n} in {entry['path']} is damaged")
                 try:
@@ -192,6 +198,12 @@ class Download:
                     raise _bad(f"version {n} in {entry['path']} has a title that can't be used") from None
             yield entry, revisions
 
+    def _origin(self, row) -> dict:
+        if not isinstance(row, dict) or not isinstance(row.get("fork_number"), int) \
+                or any(not isinstance(row.get(k), str) or len(row[k]) > 1000 for k in FORK if k != "fork_number") \
+                or not row["fork_of"].startswith(("https://", "http://")) or parse_wiki_address(row["fork_wiki"]) is None:
+            return {}
+        return {k: row[k] for k in FORK}
 
     def _comments(self, rows, path: str) -> list[dict]:
         """Downloads from before there were talk pages have none."""
@@ -237,7 +249,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
     for n, (entry, revisions) in enumerate(d.each_page(), 1):
         title = revisions[-1]["name"]
         page = Page(wiki_id=wiki.id, title=title, title_key=title_key(title), protected=entry.get("protected") is True,
-                    created_at=parse_time(revisions[0]["published"]))
+                    created_at=parse_time(revisions[0]["published"]), **entry["fork"])
         page.wiki = wiki
         db.add(page)
         db.flush()
@@ -251,7 +263,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
                                 title=r["name"], source=r["source"], digest=r["sourceDigest"],
                                 summary=clean_line(text_of(r.get("summary")), 300),
                                 license=clean_line(text_of(r.get("license")), 300) or wiki.license,
-                                restored_from=clean_line(r["id"], 500), confirmed=False,
+                                restored_from=clean_line(r["id"], 500), confirmed=False, hidden=r.get("hidden") is True,
                                 published_at=min(parse_time(r["published"]) or utcnow(), utcnow()))
             revision.page = page
             db.add(revision)

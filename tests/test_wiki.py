@@ -52,7 +52,8 @@ def db():
 def page_of(wiki, title):
     from fediwiki import pages, wikis
     with db() as s:
-        return pages.find(s, wikis.find(s, wiki), title)
+        page = pages.find(s, wikis.find(s, wiki), title)
+        return page if page is None or page.revision else None       # its text is read now, while it can be
 
 
 @pytest.fixture
@@ -781,14 +782,298 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 4
+    assert SCHEMA_VERSION == 5
     with old.begin() as conn:
-        for table in ("alerts", "watches", "comments", "password_resets", "logos"):
+        for table in ("server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
-        for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu")),
-                               ("pages", ("comments_url", "talk_fetched_at"))):
+        conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
+        for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
+                                          "link_limit", "moved_to")),
+                               ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
+                                          "fork_number", "fork_title", "fork_wiki")),
+                               ("roles", ("until",)), ("revisions", ("hidden",)), ("edits", ("flag",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
         for step in range(3, SCHEMA_VERSION + 1):
             MIGRATIONS[step](conn)
     assert shape(old) == shape(new)
+
+
+# ---- stage 3 ------------------------------------------------------------------------------------
+
+
+def set_db(sql, *args):
+    from fediwiki.db import engine
+    with engine.begin() as conn:
+        conn.exec_driver_sql(sql, args)
+
+
+def newest_edit(person):
+    from fediwiki.models import Edit, User
+    with db() as s:
+        return s.scalar(select(Edit).join(User, Edit.author_id == User.id).where(User.username == person.name)
+                        .order_by(Edit.id.desc()).limit(1))
+
+
+def test_trusted_editors_settle_edits(people):
+    people("first")                                              # whoever comes first is an admin
+    ann, bob, cid = people("ann"), people("bob"), people("cid")
+    w = ann.wiki("trust", policy="reviewNewcomers")
+    cid.write(w, "Bread", "Flour.")
+    edit = newest_edit(cid)
+    assert edit.status == "held"
+    for url in (f"/edits/{edit.id}/approve", f"/edits/{edit.id}/reject"):
+        assert bob.post(url).status_code == 404                  # he can't even see it
+    ann.post(f"/wiki/{w}/role", who=bob.name, role="reviewer")
+    assert "Trusted editor" in ann.get(f"/wiki/{w}/settings") and "to review" in bob.get("/")
+    assert "Bread" in bob.get("/review") and "Approve" in bob.get(f"/edits/{edit.id}")
+    assert bob.post(f"/edits/{edit.id}/approve").status_code == 303
+    page = page_of(w, "Bread")
+    assert "Flour." in cid.get(f"/w/{w}/Bread") and "approved by " + bob.name in cid.get(f"/page/{page.id}/history")
+    # His own go live at once, but he isn't a moderator.
+    bob.edit(page.id, "Rye.")
+    assert newest_edit(bob).status == "accepted"
+    assert bob.post(f"/page/{page.id}/protect", on="1").status_code == 403
+    # Once a page is locked, an edit of it is for moderators to decide on.
+    cid.edit(page.id, "Wheat.")
+    edit = newest_edit(cid)
+    ann.post(f"/page/{page.id}/protect", on="1")
+    assert bob.post(f"/edits/{edit.id}/approve").status_code == 403 and newest_edit(cid).status == "held"
+    ann.post(f"/edits/{edit.id}/approve")
+    assert newest_edit(cid).status == "accepted"
+    # Comments too.
+    dan = people("dan")
+    dan.post(f"/page/{page.id}/talk", title="Why", source="No salt?")
+    c = re.search(r"/comments/(\d+)/approve", bob.get("/review"))[1]
+    assert bob.post(f"/comments/{c}/approve").status_code == 303 and "No salt?" in cid.get(f"/page/{page.id}/talk")
+
+
+def test_bans_and_locks_end(people):
+    from fediwiki import editing
+    people("first")
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("ends")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+    ann.post(f"/wiki/{w}/role", who=bob.name, role="banned", days="7")
+    assert "Banned until" in ann.get(f"/wiki/{w}/settings") and "banned for a week" in ann.get(f"/wiki/{w}/log")
+    bob.edit(page.id, "Mine.")
+    assert newest_edit(bob).reason == "banned"
+    set_db("UPDATE roles SET until='2020-01-01 00:00:00.000000' WHERE role='banned'")
+    assert "Banned until" not in ann.get(f"/wiki/{w}/settings")
+    bob.edit(page.id, "Mine.")
+    assert newest_edit(bob).status == "accepted"
+    ann.post(f"/wiki/{w}/role", who=bob.name, role="banned")           # after one that ended
+    bob.edit(page.id, "Again.", base=page_of(w, "Bread").revision_id)
+    assert newest_edit(bob).reason == "banned"
+    ann.post(f"/wiki/{w}/role", who=bob.name, role="")
+
+    ann.post(f"/page/{page.id}/protect", on="1", days="1")
+    assert "locked until" in ann.get(f"/w/{w}/Bread") and "is locked" in bob.get(f"/page/{page.id}/edit")
+    base = page_of(w, "Bread").revision_id
+    bob.edit(page.id, "No.", base=base)
+    assert newest_edit(bob).reason == "protected"
+    editing.unlock_expired()
+    assert page_of(w, "Bread").protected
+    set_db("UPDATE pages SET locked_until='2020-01-01 00:00:00.000000' WHERE id=?", page.id)
+    bob.edit(page.id, "Yes.", base=base)                                # even before the worker gets to it
+    assert newest_edit(bob).status == "accepted"
+    editing.unlock_expired()
+    assert not page_of(w, "Bread").protected
+    assert ann.post(f"/page/{page.id}/protect", on="1", days="999").status_code == 400
+
+
+def test_hiding_a_version(people, make_client):
+    people("first")
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("hide")
+    ann.write(w, "Bread", "Flour.")
+    page = page_of(w, "Bread")
+    bob.edit(page.id, "SECRETNUMBER 555", summary="SECRETNOTE")
+    bad = page_of(w, "Bread").revision_id
+    edit = newest_edit(bob)
+    assert "Put another version back first" in ann.post(f"/rev/{bad}/hide").text
+    ann.post(f"/page/{page.id}/revert", number="1")
+    assert bob.post(f"/rev/{bad}/hide").status_code == 403
+    assert ann.post(f"/rev/{bad}/hide", note="Private").status_code == 303
+    guest = make_client()
+    for path in (f"/rev/{bad}", f"/page/{page.id}/diff?new=2", f"/page/{page.id}/diff?new=3"):
+        r = guest.get(path)
+        assert r.status_code == 403 and "SECRET" not in r.text
+        assert "SECRET" in ann.get(path)
+        assert "SECRET" not in bob.get(path, 403)
+    history = guest.get(f"/page/{page.id}/history").text
+    assert "hidden by a moderator" in history and "SECRET" not in history and bob.name in history
+    for path in (f"/wiki/{w}/recent", f"/u/{bob.name}", f"/wiki/{w}/feed", f"/page/{page.id}/feed"):
+        assert "SECRET" not in guest.get(path).text
+    assert "Private" in guest.get(f"/wiki/{w}/log").text
+    data = guest.get(f"/rev/{bad}", headers=AP)
+    assert data.json()["hidden"] is True and "SECRET" not in data.text
+    assert "SECRET" not in guest.get(f"/page/{page.id}/revisions?page=1", headers=AP).text
+    assert guest.get(edit.ap_id, headers=AP).status_code == 410
+    assert bob.post(f"/page/{page.id}/revert", number="2").status_code == 403
+    cid = people("cid")                                  # nor by starting an edit from it
+    cid.edit(page.id, "Anything", base=bad)
+    assert "SECRETNUMBER" not in cid.get(f"/edits/{newest_edit(cid).id}")
+    # A download doesn't have it, and can still be restored.
+    from fediwiki import archive, wikis
+    with db() as s:
+        out = io.BytesIO()
+        archive.download(s, wikis.find(s, w), out)
+        assert b"SECRET" not in b"".join(zipfile.ZipFile(out).read(n) for n in zipfile.ZipFile(out).namelist())
+        me = wikis.find(s, w).creator_id
+        from fediwiki.models import User
+        archive.restore(s, s.get(User, me), out, f"{w}2")
+    again = page_of(f"{w}2", "Bread")
+    assert "hidden by a moderator" in guest.get(f"/page/{again.id}/history").text
+    ann.post(f"/rev/{bad}/hide", undo="1")
+    assert "SECRET" in guest.get(f"/rev/{bad}").text
+
+
+def test_spam_filter(people):
+    people("first")
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("spam")
+    r = ann.post(f"/wiki/{w}/filters", filters="cheap watches\ncasino.example\n\n", link_limit="2")
+    assert r.status_code == 303 and bob.post(f"/wiki/{w}/filters", filters="").status_code == 403
+    assert ann.post(f"/wiki/{w}/filters", filters="ab").status_code == 400
+    ann.write(w, "Bread", "We say cheap watches here.")                   # moderators can
+    assert newest_edit(ann).status == "accepted"
+    page = page_of(w, "Bread")
+    bob.edit(page.id, "We say cheap watches here. And more.")              # it was there already
+    assert newest_edit(bob).status == "accepted"
+    for text in ("Buy Cheap Watches!", "See https://casino.example/win"):
+        bob.write(w, "Other", text)
+        edit = newest_edit(bob)
+        assert edit.status == "held" and "spam filter" in edit.note
+        assert "It adds “" not in bob.get(f"/edits/{edit.id}") and "It adds “" in ann.get(f"/edits/{edit.id}")
+    bob.write(w, "Fine", "notacasino.example.org")
+    assert newest_edit(bob).status == "accepted"
+    cid = people("cid")
+    cid.write(w, "Links", "https://a.example https://b.example https://c.example")
+    assert newest_edit(cid).status == "held" and "3 web links" in ann.get("/review")
+    cid.write(w, "Links", "https://a.example https://b.example")
+    assert newest_edit(cid).status == "accepted"
+    cid.post(f"/page/{page.id}/talk", title="Hello", source="Get cheap watches")
+    assert "cheap watches”" in ann.get("/review") and "spam filter stopped" in cid.get(f"/page/{page.id}/talk")
+
+
+def test_forking_here(people):
+    people("first")
+    ann, bob, cid = people("ann"), people("bob"), people("cid")
+    w, mine = ann.wiki("orig", policy="reviewNewcomers"), bob.wiki("forks")
+    png = io.BytesIO()
+    from PIL import Image
+    Image.new("RGB", (5, 5), "red").save(png, "PNG")
+    ann.post(f"/wiki/{w}/files", page=f"/wiki/{w}/files", files={"picture": ("loaf.png", png.getvalue())}, credit="Ann")
+    ann.write(w, "Bread", f"one\n\ntwo [[!{w}/Yeast]]\n\nthree\n\n[[File:loaf.png|Loaf]] [[Salt]]")
+    page = page_of(w, "Bread")
+    ann.edit(page.id, page.revision.source.replace("one", "ONE"), summary="Louder")
+    other = io.BytesIO()
+    Image.new("RGB", (5, 5), "blue").save(other, "PNG")
+    bob.post(f"/wiki/{mine}/files", page=f"/wiki/{mine}/files", files={"picture": ("loaf.png", other.getvalue())}, credit="Bob")
+
+    assert "Fork this page" in bob.get(f"/w/{w}/Bread") and mine in bob.get(f"/page/{page.id}/fork")
+    assert bob.post(f"/page/{page.id}/fork", into=mine, title="Home").status_code == 400      # taken
+    assert cid.post(f"/page/{page.id}/fork", into=w, title="X").status_code == 400            # the same subwiki
+    r = bob.post(f"/page/{page.id}/fork", into=mine, title="Better bread")
+    assert r.status_code == 303, r.text
+    html = bob.get(f"/w/{mine}/Better_bread")
+    assert "Forked from" in html and "version 2" in html and "ONE" in html
+    fork = page_of(mine, "Better bread")
+    assert fork.revision_number == 3 and fork.fork_of == page.ap_id
+    assert f"[[!{w}@testserver/Yeast]]" in fork.revision.source and "[[File:loaf_2.png|Loaf]]" in fork.revision.source
+    assert "[[Salt]]" in fork.revision.source and "loaf_2.png" in bob.get(f"/wiki/{mine}/files")
+    history = bob.get(f"/page/{fork.id}/history")
+    assert "Louder" in history and ann.name in history and "from the original" in history
+    assert bob.get(f"/wiki/{mine}/recent").count("Better bread") == 1                          # only the fork itself is news
+    assert "Better bread" not in ann.get(f"/u/{ann.name}")
+
+    # He's new to the original's subwiki, so its moderators decide whether to list the fork.
+    assert "Better bread" not in cid.get(f"/page/{page.id}/versions")
+    assert "Better bread" in ann.get("/review") and "1 to review" in ann.get("/")
+    v = re.search(r'action="/versions/(\d+)"', ann.get("/review"))[1]
+    assert bob.post(f"/versions/{v}", show="1").status_code == 403
+    ann.post(f"/versions/{v}", show="1")
+    assert "Better bread" in cid.get(f"/page/{page.id}/versions") and "Other versions (1)" in cid.get(f"/w/{w}/Bread")
+    items = cid.c.get(f"/page/{page.id}/forks?page=1", headers=AP).json()["orderedItems"]
+    assert items == [{"id": fork.ap_id, "type": "Article", "name": "Better bread", "wikiAddress": f"!{mine}@testserver"}]
+
+    # Both change. The fork takes the original's changes over, and the other way round.
+    bob.edit(fork.id, fork.revision.source.replace("three", "THREE"))
+    ann.edit(page.id, page_of(w, "Bread").revision.source.replace("two", "TWO"))
+    compare = bob.get(f"/page/{fork.id}/compare?to={page.ap_id}")
+    assert "has changed 1 time" in compare and "Bring its changes" in compare
+    html = bob.get(f"/page/{fork.id}/bring?to={page.ap_id}")
+    text = re.search(r'<textarea id="source"[^>]*>(.*?)</textarea>', html, re.S)[1]
+    assert "TWO" in text and "THREE" in text and f"!{w}@testserver/Yeast" in text and "&lt;&lt;" not in text
+    html = ann.get(f"/page/{page.id}/bring?to={fork.ap_id}")
+    text = re.search(r'<textarea id="source"[^>]*>(.*?)</textarea>', html, re.S)[1]
+    assert "TWO" in text and "THREE" in text and f"[[!{w}/Yeast]]" in text
+    ann.post(f"/versions/{v}", page="/about")
+    assert "Better bread" not in cid.get(f"/page/{page.id}/versions")
+    # A page that's missing from the fork's subwiki may be in the original's.
+    assert f"!{w}@testserver" in bob.get(f"/w/{mine}/Salt", 404)
+
+
+def test_fork_licences(people):
+    from fediwiki import forks, wikis
+    by_sa, by, cc0 = wikis.LICENSES
+    assert forks.fits(cc0, by_sa) and forks.fits(by, by_sa) and forks.fits(by_sa, by_sa)
+    assert not forks.fits(by_sa, by) and not forks.fits(by, cc0) and not forks.fits("https://x.example/", by_sa)
+    ann = people("ann")
+    w = ann.wiki("strict")
+    ann.write(w, "Bread", "Flour.")
+    free = f"{w}free"
+    ann.post("/new-wiki", page="/new-wiki", name=free, title="Free", policy="open", license=cc0)
+    page = page_of(w, "Bread")
+    assert free not in re.search(r"<select name=\"into\".*?</select>|$", ann.get(f"/page/{page.id}/fork"), re.S)[0]
+    r = ann.post(f"/page/{page.id}/fork", into=free, title="Bread")
+    assert r.status_code == 400 and "CC0" in r.text
+
+
+def test_directory(people):
+    ann = people("ann")
+    w = ann.wiki("listme")
+    link = f'href="/w/{w}"'
+    assert link not in ann.get("/directory?find=listme")                     # only its front page so far
+    ann.write(w, "Bread", "Flour.")
+    html = ann.get("/directory?find=LISTME")
+    assert link in html and "2 pages" in html
+    items = ann.c.get("/ap/directory?page=1").json()["orderedItems"]
+    assert next(i for i in items if i["preferredUsername"] == w)["pageCount"] == 2
+    ann.post(f"/wiki/{w}/settings", title="Listme", policy="open", talk="wikis", unlisted="1")
+    assert link not in ann.get("/directory?find=listme") and f'class="what" {link}' not in ann.get("/")
+    assert w not in ann.c.get("/ap/directory?page=1").text
+
+
+def test_drafts(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("drafts")
+    r = ann.post("/drafts", handle=w, title="Bread", source="Half a thou")
+    assert r.status_code == 303 and page_of(w, "Bread") is None
+    draft = r.headers["location"]
+    html = ann.get(draft)
+    assert "Half a thou" in html and "Half a thou" not in ann.get(f"/wiki/{w}/new")
+    assert "You have a draft" in ann.get(f"/wiki/{w}/new") and "Bread" in ann.get("/edits")
+    bob.get(draft, 404)
+    n = draft.rsplit("/", 1)[1]
+    assert bob.post(f"{draft}/delete").status_code == 303 and "Half a thou" in ann.get(draft)
+    # The script's way: the same draft again.
+    body = {"csrf": csrf_of(ann.get("/about")), "handle": w, "title": "Bread", "source": "A whole thought", "draft": n}
+    assert ann.c.post("/drafts", data=body, headers={"Accept": "application/json"}).json() == {"draft": int(n)}
+    ann.write(w, "Bread", "A whole thought.", draft=n)
+    ann.get(draft, 404)
+    page = page_of(w, "Bread")
+    # Of a page that then changes.
+    ann.edit(page.id, "one\n\ntwo\n\nthree")
+    base = page_of(w, "Bread").revision_id
+    body = {"csrf": csrf_of(ann.get("/about")), "handle": w, "page": page.id, "base": base, "title": "Bread",
+            "source": "one\n\ntwo\n\nTHREE"}
+    n = ann.c.post("/drafts", data=body, headers={"Accept": "application/json"}).json()["draft"]
+    bob.edit(page.id, "ONE\n\ntwo\n\nthree")
+    assert "has changed since you started" in ann.get(f"/drafts/{n}")
+    ann.edit(page.id, "one\n\ntwo\n\nTHREE", base=base, draft=n)
+    assert page_of(w, "Bread").revision.source == "ONE\n\ntwo\n\nTHREE\n"
+    ann.get(f"/drafts/{n}", 404)
+    assert "nothing to save" in ann.post("/drafts", handle=w).text

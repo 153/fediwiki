@@ -1,0 +1,22 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, person %}
+{% block title %}Other versions of {{ page.title }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% include "page_tabs.html" %}
+<h1>Other versions of “{{ page.title }}”</h1>
+{% if page.fork_of %}<h2>Forked from</h2>
+<ul class="changes"><li><div><a class="what" href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> <span class="in">!{{ page.fork_wiki }}</span></div>
+  <div class="meta">Version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></div></li></ul>{% endif %}
+<h2>Forks of it</h2>
+{% if others %}<ul class="changes">{% for o in others %}<li>
+  <div><a class="what" href="{{ o.path }}">{{ o.title }}</a> <span class="in">!{{ o.wiki }}</span>
+    {% if o.row and o.row.status == 'held' %} <span class="mark warn">waiting for a moderator</span>{% elif o.row and o.row.status == 'hidden' %} <span class="mark">not listed</span>{% endif %}</div>
+  <div class="meta">{% if o.row %}By {{ person(o.row.author) }}. {% endif %}<a href="/page/{{ page.id }}/compare?to={{ o.ap_id|urlencode }}">Compare</a></div>
+  {% if o.row and moderator %}<form class="inline" method="post" action="/versions/{{ o.row.id }}">{{ token(csrf) }}
+    {% if o.row.status != 'shown' %}<button class="quiet small" name="show" value="1">List it</button>{% endif %}
+    {% if o.row.status != 'hidden' %}<button class="quiet small">{{ "Don't list it" if o.row.status == 'held' else 'Take it off the list' }}</button>{% endif %}</form>{% endif %}
+</li>{% endfor %}</ul>
+{% else %}<p>None that this server knows of.</p>{% endif %}
+{% if wiki.local %}<p class="hint">This subwiki's moderators decide which forks are listed here.</p>{% endif %}
+<p><a class="button quiet" href="/page/{{ page.id }}/fork">Fork this page</a></p>
+{% endblock %}

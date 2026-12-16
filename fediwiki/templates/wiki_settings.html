@@ -10,7 +10,8 @@
     {% for key, text in POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ key }}"{% if key == wiki.edit_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
   <fieldset><legend>Who can comment on talk pages</legend>
     {% for key, text in TALK_POLICIES.items() %}<label class="choice"><input type="radio" name="talk" value="{{ key }}"{% if key == wiki.comment_policy %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
-  <p class="hint">Licence: {{ wiki.license|license_name }}. It can't be changed, because people agreed to it when they wrote.</p>
+  <label class="choice"><input type="checkbox" name="unlisted" value="1"{% if not wiki.listed %} checked{% endif %}> Leave it out of the directory, and of the list on the front page</label>
+  <p class="hint spaced">Licence: {{ wiki.license|license_name }}. It can't be changed, because people agreed to it when they wrote.</p>
   <button>Save</button></form>
 <h2 id="look">How it looks</h2>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/look" enctype="multipart/form-data">{{ token(csrf) }}
@@ -22,13 +23,29 @@
   <label>Menu <textarea name="menu" rows="7" maxlength="5000" class="source" placeholder="### Start here&#10;- [[About this wiki]]&#10;- [[Recipes]]">{{ wiki.menu }}</textarea></label>
   <p class="hint">Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]].</p>
   <button>Save</button></form>
-<h2>People</h2>
-<div class="scroll"><table class="list"><tbody>{% for r in roles %}<tr><td>{{ person(r.user) }}</td><td>{{ {'moderator': 'Moderator', 'editor': 'Approved editor', 'banned': 'Banned'}[r.role] }}{% if r.note %}<br><span class="meta">{{ r.note }}</span>{% endif %}</td><td>{{ when(r.created_at) }}</td>
+<h2 id="people">People</h2>
+<div class="scroll"><table class="list"><tbody>{% for r in roles %}<tr><td>{{ person(r.user) }}</td><td>{{ ROLES[r.role] }}{% if r.until %} until {{ r.until|day }}{% endif %}{% if r.note %}<br><span class="meta">{{ r.note }}</span>{% endif %}</td><td>{{ when(r.created_at) }}</td>
   <td><form method="post" action="/wiki/{{ wiki.handle }}/role">{{ token(csrf) }}<input type="hidden" name="who" value="{{ r.user.handle }}"><button class="quiet small" name="role" value="">{{ 'Unban' if r.role == 'banned' else 'Remove' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/role">{{ token(csrf) }}
   <label>Who <input name="who" required placeholder="name, or name@server"></label>
-  <label>Make them <select name="role"><option value="editor">an approved editor: never reviewed</option><option value="moderator">a moderator</option><option value="banned">banned from editing</option></select></label>
+  <label>Make them <select name="role"><option value="editor">an approved editor: never reviewed</option><option value="reviewer">a trusted editor: also approves others' edits</option><option value="moderator">a moderator</option><option value="banned">banned from editing</option></select></label>
+  <label>For a ban, how long <select name="days">{% for key, text in DURATIONS.items() %}<option value="{{ key }}">{{ text }}</option>{% endfor %}</select></label>
   <label>Why <input name="note" maxlength="300" placeholder="Shown in the public log"></label>
+  <button>Save</button></form>
+<h2 id="servers">Other servers</h2>
+<p>A rule for everyone from one server. It doesn't apply to people who have a role above.</p>
+{% if rules %}<div class="scroll"><table class="list"><tbody>{% for r in rules %}<tr><td>{{ r.domain }}</td><td>{{ {'hold': 'Always reviewed', 'ban': 'Refused'}[r.rule] }}{% if r.note %}<br><span class="meta">{{ r.note }}</span>{% endif %}</td><td>{{ when(r.created_at) }}</td>
+  <td><form method="post" action="/wiki/{{ wiki.handle }}/server">{{ token(csrf) }}<input type="hidden" name="domain" value="{{ r.domain }}"><button class="quiet small" name="rule" value="">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/server">{{ token(csrf) }}
+  <label>Server <input name="domain" required placeholder="example.com"></label>
+  <label>What to do <select name="rule">{% for key, text in SERVER_RULES.items() %}<option value="{{ key }}">{{ text }}</option>{% endfor %}</select></label>
+  <label>Why <input name="note" maxlength="300" placeholder="Shown in the public log"></label>
+  <button>Save</button></form>
+<h2 id="spam">Spam filter</h2>
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/filters">{{ token(csrf) }}
+  <label>Words, phrases and web addresses to stop <textarea name="filters" rows="6" class="source" placeholder="cheap watches&#10;casino.example">{{ wiki.filters }}</textarea></label>
+  <p class="hint">One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list.</p>
+  <label>Most web links a newcomer can add at once <input name="link_limit" inputmode="numeric" maxlength="4" value="{{ wiki.link_limit or '' }}" placeholder="Any number"></label>
   <button>Save</button></form>
 <h2>Download everything</h2>
 <p>A file with every page, version, picture and credit. It can be restored on this server or any other that runs Fediwiki.</p>

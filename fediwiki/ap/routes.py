@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import __version__, pages, urls
+from .. import __version__, directory, forks, pages, urls, wikis
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
@@ -90,6 +90,15 @@ def nodeinfo():
 def server_actor():
     with SessionLocal() as db:
         return ap(serialize.instance_actor(instance_keys(db)[1]))
+
+
+@router.get("/ap/directory")
+def server_directory(page: int | None = None):
+    """The subwikis here that may be listed."""
+    with SessionLocal() as db:
+        rows, start = directory.here(db), PAGE_SIZE * (max(page or 1, 1) - 1)
+        items = [serialize.listing(*row) for row in rows[start:start + PAGE_SIZE]] if page else []
+        return APResponse(serialize.collection(f"{urls.base()}/ap/directory", items, len(rows), page, PAGE_SIZE))
 
 
 # ---- subwikis -----------------------------------------------------------------------------------------------
@@ -205,6 +214,31 @@ def page_comments(page_id: int, page: int | None = None):
         return APResponse(serialize.collection(f"{found.ap_id}/comments", items, total, page, PAGE_SIZE))
 
 
+@router.get("/page/{page_id}/forks")
+def page_forks(page_id: int, page: int | None = None):
+    """The forks of a page that its moderators let it list."""
+    with SessionLocal() as db:
+        found = db.get(Page, page_id)
+        if found is None or not found.wiki.local:
+            raise HTTPException(404, "There's no such page")
+        if found.deleted or found.wiki.deleted:
+            return tombstone(f"{found.ap_id}/forks")
+        rows = forks.shown(db, found)
+        start = PAGE_SIZE * (max(page or 1, 1) - 1)
+        items = [serialize.fork_item(v) for v in rows[start:start + PAGE_SIZE]] if page else []
+        return APResponse(serialize.collection(f"{found.ap_id}/forks", items, len(rows), page, PAGE_SIZE))
+
+
+@router.get("/files/{name}/")
+def wiki_files(name: str, page: int | None = None):
+    """A subwiki's pictures, with their credits."""
+    with SessionLocal() as db:
+        wiki = _wiki(db, name)
+        rows, start = wikis.files(db, wiki), PAGE_SIZE * (max(page or 1, 1) - 1)
+        items = [serialize.picture_object(wiki, f) for f in rows[start:start + PAGE_SIZE]] if page else []
+        return APResponse(serialize.collection(wiki.files_url, items, len(rows), page, PAGE_SIZE))
+
+
 def comment_response(db, comment: Comment | None) -> Response:
     """A comment with its address here. Public once the subwiki shows it."""
     if comment is None or comment.status not in ("shown", "removed"):
@@ -219,6 +253,8 @@ def edit_response(db, token: str) -> Response:
     edit = db.scalar(select(Edit).where(Edit.ap_id == f"{urls.base()}/edit/{token}"))
     if edit is None or edit.status != "accepted":
         raise HTTPException(404, "There's no such edit")
+    if edit.revision is not None and edit.revision.hidden:
+        return tombstone(edit.ap_id)
     return ap(serialize.edit_object(edit))
 
 

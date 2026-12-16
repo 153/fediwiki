@@ -7,6 +7,7 @@
       <a class="brand" href="{{ wiki.path }}" title="{{ wiki.title }}"><span aria-hidden="true">[[</span>{{ wiki.title }}<span aria-hidden="true">]]</span></a>
       <a class="server" href="/">on {{ settings.name }}</a>
     </div>{% endblock %}
+{% block notices %}{% if moved %}<p class="notice warn">This subwiki has moved to <a href="{{ moved.path }}">{{ moved.title }}</a> {{ address(moved) }}. This is an old copy, which can't be edited.</p>{% endif %}{% endblock %}
 {% block side %}
 <aside class="side" aria-label="{{ wiki.title }}">
   {{ address(wiki) }}

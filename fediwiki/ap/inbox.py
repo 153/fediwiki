@@ -13,9 +13,9 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import accounts, comments, editing, urls, wikis
-from ..models import Comment, Edit, Follow, Page, SeenActivity, User, Wiki, utcnow
-from ..wikitext import TitleError, clean_line, clean_title, digest
+from .. import accounts, comments, editing, forks, urls, wikis
+from ..models import Comment, Edit, Follow, Page, Revision, SeenActivity, User, Wiki, utcnow
+from ..wikitext import TitleError, clean_line, clean_title, digest, parse_wiki_address
 from . import PUBLIC, as_list, id_of, outbound, parse_time, remote, text_of
 from .remote import FetchError
 
@@ -48,6 +48,9 @@ def handle(db: Session, activity: dict, signer: User | Wiki) -> None:
         _on_undo(db, activity, signer)
     elif kind == "Announce":
         _on_announce(db, activity, signer)
+    elif kind == "Move":
+        if isinstance(signer, Wiki) and id_of(activity.get("object")) == signer.ap_id and id_of(activity.get("target")):
+            remote.note_move(db, signer, id_of(activity.get("target")))
     elif kind == "Delete" and isinstance(signer, User) and id_of(activity.get("object")) == signer.ap_id:
         comments.remove_outside(db, signer)
         accounts.forget(db, signer)
@@ -67,6 +70,8 @@ def _wiki_here(db: Session, ap_id: str | None) -> Wiki | None:
 
 def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
     data = activity.get("object")
+    if isinstance(signer, User) and isinstance(data, dict) and data.get("type") == "Article":
+        return _on_fork(db, data, signer)
     if not isinstance(signer, User) or not isinstance(data, dict) or data.get("type") != "Edit":
         raise Ignored("not an edit")
     edit_id, offer_id, host = data.get("id"), activity.get("id"), urls.host_of(signer.ap_id)
@@ -119,6 +124,24 @@ def _on_offer(db: Session, activity: dict, signer: User | Wiki) -> None:
         editing.refuse_unread(db, edit, problem)
     else:
         editing.decide(db, edit)
+
+
+def _on_fork(db: Session, data: dict, signer: User) -> None:
+    """Someone forked a page here into a subwiki on their own server."""
+    ap_id, address = id_of(data), parse_wiki_address(text_of(data.get("wikiAddress")))
+    host = urls.host_of(signer.ap_id)
+    if not ap_id or len(ap_id) > 1000 or address is None or urls.host_of(ap_id) != host or address[1] != host:
+        raise Ignored("the fork isn't on its author's server", 403)
+    page = db.scalar(select(Page).where(Page.ap_id == id_of(data.get("forkedFrom"))))
+    if page is None or not page.wiki.local or page.wiki.deleted or page.deleted:
+        raise Ignored("there's no such page here", 404)
+    try:
+        title = clean_title(text_of(data.get("name")))
+    except TitleError:
+        raise Ignored("the fork's title can't be used") from None
+    with editing.LOCK:
+        forks.note(db, page, ap_id, "@".join(address), title, signer)
+        db.commit()
 
 
 # ---- comments on pages here -----------------------------------------------------------------------------
@@ -332,6 +355,16 @@ def _on_announce(db: Session, activity: dict, signer: User | Wiki) -> None:
         comment = db.scalar(select(Comment).where(Comment.ap_id == id_of(obj)))
         if comment is not None and comment.page.wiki_id == signer.id:
             comments.erase(comment)
+            return
+    if kind in ("Delete", "Update"):
+        revision = db.scalar(select(Revision).where(Revision.ap_id == id_of(obj)))
+        if revision is not None:
+            if revision.page.wiki_id == signer.id and revision.id != revision.page.revision_id:
+                if kind == "Delete":
+                    remote.hide(revision, True)
+                elif isinstance(obj, dict):
+                    remote.store_revision(db, signer, obj)
+                    revision.summary = clean_line(text_of(obj.get("summary")), 300)
             return
     page = db.scalar(select(Page).where(Page.ap_id == id_of(obj), Page.wiki_id == signer.id))
     if kind == "Delete" and page is not None:

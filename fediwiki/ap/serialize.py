@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import html
+from datetime import datetime
+from urllib.parse import quote
 
 from sqlalchemy.orm import Session
 
 from .. import pages, urls
 from ..accounts import wikibot
-from ..models import Comment, Edit, Page, Revision, User, Wiki
+from ..models import Comment, Edit, File, Page, Revision, User, Version, Wiki
 from . import CONTEXT, PUBLIC, iso
 
 MARKDOWN = "text/markdown"
@@ -68,9 +70,17 @@ def wiki_actor(wiki: Wiki) -> dict:
         "commentPolicy": wiki.comment_policy,
         "accent": wiki.accent or None,
         "menu": source_of(wiki.menu) if wiki.menu else None,
+        "directory": f"{urls.base()}/ap/directory",
+        "movedTo": wiki.moved_to,
         "icon": {"type": "Image", "mediaType": "image/png", "url": wiki.logo_url} if wiki.logo_url else None,
     }
     return {k: v for k, v in actor.items() if v is not None}
+
+
+def listing(wiki: Wiki, count: int, updated: datetime) -> dict:
+    """A subwiki in the directory."""
+    return {"id": wiki.ap_id, "type": "Group", "preferredUsername": wiki.name, "name": wiki.title,
+            "summary": html.escape(wiki.description), "url": wiki.url, "pageCount": count, "updated": iso(updated)}
 
 
 def source_of(text: str | None) -> dict:
@@ -90,10 +100,11 @@ def revision_object(revision: Revision, with_source: bool = True) -> dict:
         "acceptedBy": revision.accepted_by,
         "edit": revision.edit_ap_id,
         "merged": revision.merged,
-        "name": revision.title,
-        "source": source_of(revision.source) if with_source else None,
+        "name": page.title if revision.hidden else revision.title,
+        "source": source_of(revision.source) if with_source and revision.source is not None and not revision.hidden else None,
         "sourceDigest": revision.digest,
-        "summary": revision.summary or None,
+        "summary": None if revision.hidden else revision.summary or None,
+        "hidden": revision.hidden or None,
         "license": revision.license,
         "restoredFrom": revision.restored_from,
         "published": iso(revision.published_at),
@@ -101,9 +112,28 @@ def revision_object(revision: Revision, with_source: bool = True) -> dict:
     return {k: v for k, v in obj.items() if v is not None}
 
 
+def origin(page: Page) -> dict:
+    """What a fork says about the page it was made from."""
+    if not page.fork_of:
+        return {}
+    return {"forkedFrom": {"id": page.fork_of, "type": "Article", "name": page.fork_title,
+                           "wikiAddress": f"!{page.fork_wiki}", "revisionNumber": page.fork_number},
+            "forkedRevision": page.fork_revision}
+
+
+def fork_item(version: Version) -> dict:
+    return {"id": version.ap_id, "type": "Article", "name": version.title, "wikiAddress": f"!{version.wiki}"}
+
+
+def picture_object(wiki: Wiki, file: File) -> dict:
+    return {"type": "Image", "name": file.name, "url": f"{wiki.files_url}{quote(file.name)}", "mediaType": file.media_type,
+            "credit": file.credit, "uploader": file.uploader}
+
+
 def page_object(db: Session, page: Page) -> dict:
     wiki, revision = page.wiki, page.revision
     return {
+        **origin(page),
         "id": page.ap_id,
         "type": "Article",
         "name": page.title,
@@ -122,6 +152,7 @@ def page_object(db: Session, page: Page) -> dict:
         "revisions": f"{page.ap_id}/revisions",
         "protected": page.protected,
         "replies": f"{page.ap_id}/comments",
+        "forks": f"{page.ap_id}/forks",
         "commentsEnabled": wiki.comment_policy == "anyone",
         "published": iso(page.created_at),
         "updated": iso(page.updated_at),

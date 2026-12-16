@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import re
 import warnings
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from PIL import Image, ImageOps
 from sqlalchemy import func, select
@@ -14,9 +14,10 @@ from sqlalchemy.orm import Session
 from . import urls
 from .config import settings
 from .errors import ServiceError
-from .models import Comment, Edit, File, Follow, LogEntry, Logo, Page, Revision, Role, User, Wiki, utcnow
+from .models import (Comment, Edit, File, Follow, LogEntry, Logo, Page, Revision, Role, ServerRule, User, Version, Wiki,
+                     utcnow)
 from .security import generate_keypair, valid_name
-from .wikitext import HOME, clean_line, digest, normalize_text
+from .wikitext import DOMAIN_RE, HOME, clean_line, digest, normalize_text
 
 LICENSES = {
     "https://creativecommons.org/licenses/by-sa/4.0/": "CC BY-SA 4.0",
@@ -33,6 +34,11 @@ PROTOCOL = 1
 ACCENTS = {"": "Each reader's own", "red": "Red", "orange": "Orange", "gold": "Gold", "green": "Green", "teal": "Teal",
            "blue": "Blue", "violet": "Violet", "pink": "Pink", "grey": "Grey"}      # the colours are in style.css
 MAX_MENU = 5000
+ROLES = {"moderator": "Moderator", "reviewer": "Trusted editor", "editor": "Approved editor", "banned": "Banned"}
+SERVER_RULES = {"hold": "always review their edits", "ban": "refuse their edits"}
+DURATIONS = {"": "until someone changes it", "1": "for a day", "7": "for a week", "30": "for a month", "90": "for three months",
+             "365": "for a year"}
+MAX_FILTERS = 300
 LOGO_SIZE = 256
 
 
@@ -128,7 +134,8 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
     return wiki
 
 
-def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str) -> None:
+def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str,
+           listed: bool = True) -> None:
     from .ap import outbound
     from .comments import POLICIES as TALK
     require_moderator(db, user, wiki)
@@ -142,6 +149,7 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
         log(db, wiki, user, "changed who can edit", POLICIES[policy].split(":")[0])
     wiki.title = clean_line(title, 100) or wiki.name
     wiki.description, wiki.edit_policy, wiki.comment_policy = clean_line(description, 500), policy, talk
+    wiki.listed = listed
     outbound.announce_wiki(db, wiki)
     db.commit()
     outbound.wake()
@@ -203,7 +211,14 @@ def role_of(db: Session, wiki: Wiki, user: User | None) -> str | None:
     if user is None:
         return None
     role = db.get(Role, (wiki.id, user.id))
-    return role.role if role else None
+    return role.role if role and not (role.until and role.until <= utcnow()) else None
+
+
+def end_of(days: str) -> datetime | None:
+    """When something that lasts this long ends. None: never."""
+    if days not in DURATIONS:
+        raise ServiceError("Pick how long it lasts.")
+    return utcnow() + timedelta(days=int(days)) if days else None
 
 
 def can_moderate(db: Session, user: User | None, wiki: Wiki) -> bool:
@@ -217,6 +232,29 @@ def require_moderator(db: Session, user: User, wiki: Wiki) -> None:
         raise ServiceError("Only this subwiki's moderators can do that.", 403)
 
 
+def can_review(db: Session, user: User | None, wiki: Wiki) -> bool:
+    """Settle held edits and comments: moderators, and trusted editors."""
+    if can_moderate(db, user, wiki):
+        return True
+    return user is not None and wiki.local and user.local and not user.suspended and not user.deleted \
+        and role_of(db, wiki, user) == "reviewer"
+
+
+def require_reviewer(db: Session, user: User, wiki: Wiki) -> None:
+    if not can_review(db, user, wiki):
+        raise ServiceError("Only this subwiki's moderators and trusted editors can do that.", 403)
+
+
+def check_not_moved(wiki: Wiki) -> None:
+    if wiki.moved_to:
+        raise ServiceError("This subwiki has moved. Open its new address, which is at the top of its pages.", 410)
+
+
+def replacement(db: Session, wiki: Wiki) -> Wiki | None:
+    """Where it moved to."""
+    return db.scalar(select(Wiki).where(Wiki.ap_id == wiki.moved_to)) if wiki.moved_to else None
+
+
 def moderators(db: Session, wiki: Wiki) -> list[User]:
     return list(db.scalars(select(User).join(Role, Role.user_id == User.id)
                            .where(Role.wiki_id == wiki.id, Role.role == "moderator").order_by(Role.created_at)))
@@ -227,21 +265,117 @@ def accepted_edits(db: Session, wiki: Wiki, user: User) -> int:
         Page.wiki_id == wiki.id, Revision.author_id == user.id, Revision.restored_from.is_(None))) or 0
 
 
+def is_trusted(db: Session, wiki: Wiki, user: User) -> bool:
+    """Never reviewed, whatever the subwiki's rules."""
+    return role_of(db, wiki, user) in ("moderator", "reviewer", "editor") or can_moderate(db, user, wiki)
+
+
+def server_rule(db: Session, wiki: Wiki, user: User) -> str | None:
+    """hold or ban, if the subwiki has a rule for the server they're on."""
+    if user.local:
+        return None
+    host, found = user.domain.split(":")[0], None
+    for rule in db.scalars(select(ServerRule).where(ServerRule.wiki_id == wiki.id)):
+        if host == rule.domain or host.endswith("." + rule.domain):
+            if rule.rule == "ban":
+                return "ban"
+            found = rule.rule
+    return found
+
+
+def is_banned(db: Session, wiki: Wiki, user: User) -> bool:
+    role = role_of(db, wiki, user)
+    return role == "banned" or (role is None and server_rule(db, wiki, user) == "ban")
+
+
+def why_review(db: Session, wiki: Wiki, user: User) -> str:
+    """Why this person's edits wait for a moderator, in words for them. Empty if they don't."""
+    if is_trusted(db, wiki, user):
+        return ""
+    if server_rule(db, wiki, user) == "hold":
+        return f"Every edit from {user.domain} waits for a moderator here."
+    if wiki.edit_policy == "approvedEditors":
+        return "Only approved editors' changes go live at once here."
+    if wiki.edit_policy != "open" and accepted_edits(db, wiki, user) < settings.newcomer_edits:
+        return "A moderator looks at people's first few edits here."
+    return ""
+
+
 def needs_review(db: Session, wiki: Wiki, user: User) -> bool:
-    if wiki.edit_policy == "open" or role_of(db, wiki, user) in ("moderator", "editor") or can_moderate(db, user, wiki):
-        return False
-    return wiki.edit_policy == "approvedEditors" or accepted_edits(db, wiki, user) < settings.newcomer_edits
+    return bool(why_review(db, wiki, user))
 
 
-def set_role(db: Session, moderator: User, wiki: Wiki, target: User, role: str, note: str = "") -> None:
-    """`role`: moderator, editor, banned or "" for none."""
+# ---- the spam filter -----------------------------------------------------------------------------
+
+_WEB_LINK_RE = re.compile(r"https?://[^\s<>()\[\]]+", re.I)
+
+
+def spam_found(db: Session, wiki: Wiki, user: User, new: str, old: str = "") -> str:
+    """What the subwiki's filter finds in what someone adds, in words for its moderators. `old`: what was there before."""
+    if is_trusted(db, wiki, user):
+        return ""
+    new, old = new.casefold(), old.casefold()
+    for phrase in wiki.filters.split("\n"):
+        if phrase:
+            at = re.compile(rf"(?<!\w){re.escape(phrase.casefold())}(?!\w)")
+            if len(at.findall(new)) > len(at.findall(old)):
+                return f"It adds “{phrase}”."
+    if wiki.link_limit and accepted_edits(db, wiki, user) < settings.newcomer_edits:
+        added = len(_WEB_LINK_RE.findall(new)) - len(_WEB_LINK_RE.findall(old))
+        if added > wiki.link_limit:
+            return f"It adds {added} web links."
+    return ""
+
+
+def set_filters(db: Session, moderator: User, wiki: Wiki, filters: str, link_limit: int) -> None:
     require_moderator(db, moderator, wiki)
-    if role not in ("moderator", "editor", "banned", ""):
+    phrases = list(dict.fromkeys(p for line in filters.splitlines() if (p := clean_line(line, 100))))
+    if len(phrases) > MAX_FILTERS:
+        raise ServiceError(f"That's too many: at most {MAX_FILTERS}.")
+    if any(len(p) < 3 or not re.search(r"\w", p) for p in phrases):
+        raise ServiceError("Each line needs at least 3 characters, or it would catch nearly everything.")
+    wiki.filters, wiki.link_limit = "\n".join(phrases), max(0, min(link_limit, 1000))
+    log(db, wiki, moderator, "changed the spam filter")
+    db.commit()
+
+
+def set_server_rule(db: Session, moderator: User, wiki: Wiki, domain: str, rule: str, note: str = "") -> None:
+    """`rule`: hold, ban or "" for none."""
+    require_moderator(db, moderator, wiki)
+    domain = domain.strip().lower().removeprefix("https://").removeprefix("http://").strip("/@").split(":")[0]
+    if not domain or not DOMAIN_RE.fullmatch(domain):
+        raise ServiceError("Give the server's domain, like example.com.")
+    if rule and rule not in SERVER_RULES:
+        raise ServiceError("Pick what to do with their edits.")
+    if rule and domain == settings.domain.split(":")[0]:
+        raise ServiceError("That's this server.")
+    current, note = db.get(ServerRule, (wiki.id, domain)), clean_line(note, 300)
+    if current:
+        db.delete(current)
+        db.flush()
+    elif not rule:
+        return
+    if rule:
+        db.add(ServerRule(wiki_id=wiki.id, domain=domain, rule=rule, note=note))
+    action = {"hold": "started reviewing every edit from", "ban": "banned everyone from"}.get(rule, "lifted the rule for")
+    log(db, wiki, moderator, action, domain + (f": {note}" if note else ""))
+    db.commit()
+
+
+def server_rules(db: Session, wiki: Wiki) -> list[ServerRule]:
+    return list(db.scalars(select(ServerRule).where(ServerRule.wiki_id == wiki.id).order_by(ServerRule.domain)))
+
+
+def set_role(db: Session, moderator: User, wiki: Wiki, target: User, role: str, note: str = "", days: str = "") -> None:
+    """`role`: one of ROLES or "" for none. `days`: how long a ban lasts."""
+    require_moderator(db, moderator, wiki)
+    if role and role not in ROLES:
         raise ServiceError("There's no such role.")
+    until = end_of(days) if role == "banned" else None
     if target.deleted or target.is_bot:
         raise ServiceError("That account can't have a role.")
-    if role == "moderator" and not target.local:
-        raise ServiceError("A moderator needs an account on this server.")
+    if role in ("moderator", "reviewer") and not target.local:
+        raise ServiceError(f"A {ROLES[role].lower()} needs an account on this server.")
     if role == "banned" and target.is_admin and target.local:
         raise ServiceError("An admin can't be banned.")
     current = db.get(Role, (wiki.id, target.id))
@@ -251,21 +385,25 @@ def set_role(db: Session, moderator: User, wiki: Wiki, target: User, role: str, 
         raise ServiceError("A subwiki needs a moderator. Add another one first.")
     note = clean_line(note, 300)
     if role:
-        action = {"moderator": "made a moderator", "editor": "made an approved editor", "banned": "banned"}[role]
+        action = {"moderator": "made a moderator", "reviewer": "made a trusted editor", "editor": "made an approved editor",
+                  "banned": f"banned {DURATIONS[days]}" if until else "banned"}[role]
     else:
-        action = {"moderator": "removed as moderator", "editor": "removed as approved editor",
-                  "banned": "unbanned"}[current.role]
+        action = {"moderator": "removed as moderator", "reviewer": "removed as trusted editor",
+                  "editor": "removed as approved editor", "banned": "unbanned"}[current.role]
     log(db, wiki, moderator, action, target.handle + (f": {note}" if note else ""))
     if current:
         db.delete(current)
         db.flush()
     if role:
-        db.add(Role(wiki_id=wiki.id, user_id=target.id, role=role, note=note))
+        db.add(Role(wiki_id=wiki.id, user_id=target.id, role=role, note=note, until=until))
     db.commit()
 
 
 def roles(db: Session, wiki: Wiki) -> list[Role]:
-    return list(db.scalars(select(Role).where(Role.wiki_id == wiki.id).order_by(Role.role.desc(), Role.created_at)))
+    order = list(ROLES)
+    rows = db.scalars(select(Role).where(Role.wiki_id == wiki.id, Role.until.is_(None) | (Role.until > utcnow()))
+                      .order_by(Role.created_at))
+    return sorted(rows, key=lambda r: order.index(r.role))
 
 
 def moderated_by(db: Session, user: User) -> list[Wiki]:
@@ -275,18 +413,30 @@ def moderated_by(db: Session, user: User) -> list[Wiki]:
     return list(db.scalars(query.order_by(Wiki.name)))
 
 
+def reviewed_by(db: Session, user: User) -> list[Wiki]:
+    """The subwikis whose held edits this person may settle."""
+    query = select(Wiki).where(Wiki.local, Wiki.deleted.is_(False))
+    if not user.is_admin:
+        query = query.join(Role, Role.wiki_id == Wiki.id).where(Role.user_id == user.id,
+                                                                Role.role.in_(("moderator", "reviewer")))
+    return list(db.scalars(query.order_by(Wiki.name)))
+
+
 def held_edits(db: Session, wiki_list: list[Wiki]) -> list[Edit]:
     return list(db.scalars(select(Edit).where(Edit.wiki_id.in_([w.id for w in wiki_list]), Edit.status == "held")
                            .order_by(Edit.id)))
 
 
 def held_count(db: Session, user: User) -> int:
-    """Edits and comments waiting in the subwikis this person moderates."""
-    ids = [w.id for w in moderated_by(db, user)]
+    """Edits and comments that this person may settle, and forks waiting to be listed."""
+    ids = [w.id for w in reviewed_by(db, user)]
     if not ids:
         return 0
+    mine = [w.id for w in moderated_by(db, user)]
+    forks = db.scalar(select(func.count()).select_from(Version).join(Page, Version.page_id == Page.id)
+                      .where(Page.wiki_id.in_(mine), Page.deleted.is_(False), Version.status == "held")) or 0
     edits = db.scalar(select(func.count()).select_from(Edit).where(Edit.wiki_id.in_(ids), Edit.status == "held")) or 0
-    return edits + (db.scalar(select(func.count()).select_from(Comment).join(Page, Comment.page_id == Page.id)
+    return forks + edits + (db.scalar(select(func.count()).select_from(Comment).join(Page, Comment.page_id == Page.id)
                               .where(Page.wiki_id.in_(ids), Comment.status == "held")) or 0)
 
 
@@ -317,6 +467,7 @@ def follow(db: Session, user: User, wiki: Wiki) -> None:
     from .ap import outbound
     if wiki.deleted:
         raise ServiceError("This subwiki has been deleted.", 410)
+    check_not_moved(wiki)
     if follow_of(db, wiki, user):
         return
     row = Follow(wiki_id=wiki.id, user_id=user.id, accepted=wiki.local)
@@ -381,7 +532,7 @@ def file_name(name: str, ext: str) -> str:
 def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str) -> File:
     if not wiki.local or wiki.deleted:
         raise ServiceError("Pictures can only be added on the subwiki's own server.", 403)
-    if user.suspended or role_of(db, wiki, user) == "banned":
+    if user.suspended or is_banned(db, wiki, user):
         raise ServiceError("You're banned from this subwiki.", 403)
     if needs_review(db, wiki, user):
         raise ServiceError("You can add pictures once your first edits here have been approved.", 403)

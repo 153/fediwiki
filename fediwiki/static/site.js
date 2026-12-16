@@ -304,6 +304,39 @@ function setUpEditor(form) {
     e.preventDefault();
   });
 
+  // ---- drafts: keep the text on the server once typing stops for a moment
+
+  const said = form.querySelector(".draft-note"), button = form.querySelector("[formaction='/drafts']");
+  let kept = null, keeping = null, sending = false, soon;
+  const written = () => ["title", "source", "summary"].map((n) => form.elements[n].value).join("\0");
+  async function send() {
+    const now = written();
+    try {
+      const answer = await fetch("/drafts", { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+      if (!answer.ok || answer.redirected) throw new Error();
+      form.elements.draft.value = (await answer.json()).draft;
+      kept = now;
+      said.textContent = "Draft saved";
+    } catch { said.textContent = "Draft not saved"; }
+    keeping = null;
+    if (kept === now && written() !== now) keepSoon();
+  }
+  function keepSoon() {
+    clearTimeout(soon);
+    soon = setTimeout(() => { if (!keeping && !sending && written() !== kept) keeping = send(); }, 4000);
+  }
+  if (button) {
+    kept = written();
+    form.addEventListener("input", (e) => { if (e.target.name) { said.textContent = ""; keepSoon(); } });
+    // A draft that's on its way has to arrive first, or it would be left behind once the page is saved.
+    form.addEventListener("submit", (e) => {
+      clearTimeout(soon);
+      sending = true;
+      if (keeping) { e.preventDefault(); const by = e.submitter; keeping.then(() => form.requestSubmit(by)); }
+    });
+    window.addEventListener("pageshow", () => { sending = false; });
+  }
+
   // ---- the preview
 
   const panes = form.querySelector(".panes"), preview = form.querySelector(".preview"), sheet = form.querySelector(".sheet");

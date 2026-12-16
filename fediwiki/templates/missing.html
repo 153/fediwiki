@@ -5,6 +5,8 @@
 {% if unreachable %}<p>{{ wiki.domain }} can't be reached right now, and this server has no copy of this page. Try again in a minute.</p>
 {% else %}<p>Nobody has written this page yet.</p>
 <p><a class="button" href="/wiki/{{ wiki.handle }}/new?title={{ title|urlencode }}">Write it</a></p>{% endif %}
+{% if origins %}<h2>Where else it may be</h2><p>Some pages here are forks. The subwikis they came from may have this page:</p>
+<ul>{% for a in origins %}<li><a href="{{ page_path(a.split('@')[0] if a.endswith('@' ~ settings.domain) else a, title) }}">{{ title }}</a> <span class="in">!{{ a }}</span></li>{% endfor %}</ul>{% endif %}
 {% if close %}<h2>Pages with a similar title</h2><ul>{% for t in close %}<li><a href="{{ page_path(wiki.handle, t) }}">{{ t }}</a></li>{% endfor %}</ul>{% endif %}
 <p><a href="/search?q={{ title|urlencode }}&amp;wiki={{ wiki.handle }}">Search {{ wiki.title }} for “{{ title }}”</a></p>
 {% endblock %}

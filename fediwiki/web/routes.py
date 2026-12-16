@@ -12,7 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import accounts, alerts, archive, comments, editing, imports, pages, ratelimit, search, urls, wikis
+from .. import (accounts, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, ratelimit, search,
+                urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
@@ -20,7 +21,7 @@ from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
 from ..merge import diff_rows
-from ..models import Comment, Edit, LogEntry, Logo, Page, Revision, User, Wiki, utcnow
+from ..models import Comment, Draft, Edit, LogEntry, Logo, Page, Revision, User, Version, Wiki, utcnow
 from ..wikitext import (HOME, Section, TitleError, clean_title, find_section, footnote_names, normalize_text, title_key,
                         with_definitions)
 from ..wikitext import render as render_text
@@ -64,7 +65,8 @@ def find_wiki(request: Request, db: Session, handle: str, user: User | None) -> 
 
 def wiki_context(db: Session, wiki: Wiki, user: User | None, page: Page | None = None) -> dict:
     """What the frame around a subwiki's pages needs, and with a `page`, its tabs."""
-    ctx = {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "follow": wikis.follow_of(db, wiki, user),
+    ctx = {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "moved": wikis.replacement(db, wiki),
+           "follow": wikis.follow_of(db, wiki, user),
            "indexable": wiki.local and wikis.established(db, wiki),
            "menu_html": pages.rendered(db, wiki, wiki.menu, category_lines=False).html if wiki.menu else ""}
     if page is not None:
@@ -96,7 +98,7 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
     follows = wikis.following(db, user) if user else []
     followed = [f.wiki_id for f in follows]
     known = db.scalars(select(Wiki).where(Wiki.local.is_(False), Wiki.deleted.is_(False)).order_by(Wiki.name).limit(50))
-    return render(request, "front.html", user, here_wikis=wikis.local_wikis(db), counts=wikis.page_counts(db),
+    return render(request, "front.html", user, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
                   known=[w for w in known if not remote.is_blocked(db, w.domain)], follows=follows, main=main, home=home,
                   home_html=pages.rendered(db, main, home.revision.source).html if home else "",
                   followed=pages.recent(db, followed, limit=15) if followed else [],
@@ -107,6 +109,15 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
 def about(request: Request, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     admins = db.scalars(select(User).where(User.local, User.is_admin, User.deleted.is_(False)).order_by(User.id))
     return render(request, "about.html", user, admins=list(admins))
+
+
+@router.get("/directory")
+def directory_page(request: Request, find: str = "", order: str = "recent", user: User | None = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    find, order = find.strip()[:200], order if order in directory.ORDERS else "recent"
+    found = directory.entries(db, find, order)
+    return render(request, "directory.html", user, entries=found[:500], count=len(found), find=find, order=order,
+                  ORDERS=directory.ORDERS)
 
 
 @router.get("/help")
@@ -242,7 +253,9 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
     ctx = wiki_context(db, wiki, user)
     if page is None:
         return render(request, "missing.html", user, status=502 if unreachable else 404, title=title,
-                      unreachable=unreachable, close=pages.suggest(db, wiki, title[:20]), **ctx)
+                      unreachable=unreachable, close=pages.suggest(db, wiki, title[:20]),
+                      origins=[a for a in (forks.origins(db, wiki) if wiki.local else [])
+                               if not remote.is_blocked(db, a.partition("@")[2])], **ctx)
     ctx = wiki_context(db, wiki, user, page)
     may_edit = ctx["moderator"] or not page.protected
     out = pages.rendered(db, wiki, page.revision.source, section_links=True,
@@ -257,7 +270,7 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
         mine = list(db.scalars(select(Edit).where(Edit.author_id == user.id, Edit.page_id == page.id,
                                                   Edit.status.in_(("sending", "held")))))
     return render(request, "page.html", user, page=page, out=out, unreachable=unreachable, came_from=came_from,
-                  categories=pages.categories_of(db, page), writers=pages.contributors(db, page)[:6], mine=mine,
+                  version_count=len(forks.shown(db, page)), categories=pages.categories_of(db, page), writers=pages.contributors(db, page)[:6], mine=mine,
                   is_home=page.title_key == title_key(HOME), **ctx)
 
 
@@ -369,15 +382,17 @@ def delete_file(request: Request, handle: str, name: str = Form(""), user: User 
 def wiki_settings(request: Request, handle: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     wikis.require_moderator(db, user, wiki)
-    return render(request, "wiki_settings.html", user, roles=wikis.roles(db, wiki), **wiki_context(db, wiki, user))
+    return render(request, "wiki_settings.html", user, roles=wikis.roles(db, wiki), rules=wikis.server_rules(db, wiki),
+                  **wiki_context(db, wiki, user))
 
 
 @router.post("/wiki/{handle}/settings", dependencies=FORM)
 def save_wiki_settings(request: Request, handle: str, title: str = Form(""), description: str = Form(""),
-                       policy: str = Form(""), talk: str = Form("wikis"), user: User = Depends(require_user),
+                       policy: str = Form(""), talk: str = Form("wikis"), unlisted: str = Form(""),
+                       user: User = Depends(require_user),
                        db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    wikis.update(db, user, wiki, title, description, policy, talk)
+    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted)
     flash(request, "Saved.")
     return go(f"/wiki/{wiki.handle}/settings")
 
@@ -403,15 +418,36 @@ def logo(name: str, db: Session = Depends(get_db)):
 
 @router.post("/wiki/{handle}/role", dependencies=FORM)
 def set_role(request: Request, handle: str, who: str = Form(""), role: str = Form(""), note: str = Form(""),
-             user: User = Depends(require_user), db: Session = Depends(get_db)):
+             days: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     target = accounts.find_handle(db, who)
     if target is None:
         raise ServiceError(f"Nobody called {who} is known here. For someone on another server, use name@server; "
                            "they're known once they've edited something here.", 404)
-    wikis.set_role(db, user, wiki, target, role, note)
+    wikis.set_role(db, user, wiki, target, role, note, days)
     flash(request, "Saved.")
-    return go(f"/wiki/{wiki.handle}/settings")
+    return go(f"/wiki/{wiki.handle}/settings#people")
+
+
+@router.post("/wiki/{handle}/server", dependencies=FORM)
+def set_server_rule(request: Request, handle: str, domain: str = Form(""), rule: str = Form(""), note: str = Form(""),
+                    user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    wikis.set_server_rule(db, user, wiki, domain, rule, note)
+    flash(request, "Saved.")
+    return go(f"/wiki/{wiki.handle}/settings#servers")
+
+
+@router.post("/wiki/{handle}/filters", dependencies=FORM)
+def set_filters(request: Request, handle: str, filters: str = Form(""), link_limit: str = Form(""),
+                user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    limit = link_limit.strip()[:6] or "0"
+    if not limit.isdecimal():
+        raise ServiceError("Give the number of links as a number.")
+    wikis.set_filters(db, user, wiki, filters[:100_000], int(limit))
+    flash(request, "Saved.")
+    return go(f"/wiki/{wiki.handle}/settings#spam")
 
 
 @router.get("/wiki/{handle}/download")
@@ -466,12 +502,20 @@ def what_links_here(request: Request, page_id: int, user: User | None = Depends(
 
 
 def _source(db: Session, revision: Revision) -> str:
-    if revision.source is None:
+    if revision.source is None and not revision.hidden:
         try:
-            remote.fetch_source(db, revision)
+            if revision.page.wiki.local:            # a fork's old version, whose text hasn't come yet
+                remote.fetch_copied_text(db, revision)
+            else:
+                remote.fetch_source(db, revision)
         except remote.FetchError as e:
             raise ServiceError(f"That version's text couldn't be fetched: {e}.", 502) from None
     return revision.source or ""
+
+
+def _may_see(revision: Revision | None, moderator: bool) -> None:
+    if revision is not None and revision.hidden and not (moderator and revision.source is not None):
+        raise ServiceError(f"A moderator has hidden what version {revision.number} of this page said.", 403)
 
 
 @router.get("/rev/{revision_id}")
@@ -486,6 +530,7 @@ def revision_page(request: Request, revision_id: int, user: User | None = Depend
     ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
         raise HTTPException(410, "This page has been deleted.")
+    _may_see(revision, ctx["moderator"])
     source = _source(db, revision)
     return render(request, "revision.html", user, page=page, revision=revision, source=source,
                   out=pages.rendered(db, page.wiki, source), **ctx)
@@ -514,6 +559,8 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
         after, before = get(new), get(old) if old else None
     if after is None or (old and before is None):
         raise HTTPException(404, "There's no such version.")
+    _may_see(before, ctx["moderator"])
+    _may_see(after, ctx["moderator"])
     rows = diff_rows(_source(db, before) if before else "", _source(db, after))
     return render(request, "diff.html", user, page=page, before=before, after=after, rows=rows, **ctx)
 
@@ -523,20 +570,22 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
 
 def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, *, title: str, source: str,
             summary: str = "", base: Revision | None = None, replaces: Edit | None = None, error: str = "",
-            status: int = 200, fixing: bool = False, section: Section | None = None):
-    """With a `section`, `source` is only that section's text."""
+            status: int = 200, fixing: bool = False, section: Section | None = None, draft: Draft | None = None,
+            bringing: Page | None = None):
+    """With a `section`, `source` is only that section's text. `draft`: the one being written, if it's saved."""
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
                   section=section, notes=footnote_names(section.rest) if section else [],
-                  keep_title=page is not None and page.title_key == title_key(HOME),
+                  keep_title=page is not None and page.title_key == title_key(HOME), draft=draft, bringing=bringing,
+                  other_drafts=[d for d in drafts.of(db, user, wiki, page) if draft is None or d.id != draft.id],
                   **wiki_context(db, wiki, user, page))
 
 
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
             summary: str, base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
-            section: Section | None = None):
+            section: Section | None = None, draft: Draft | None = None):
     whole, note = source, summary
     if section:
         whole = section.replaced(source)
@@ -546,7 +595,8 @@ def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     except ServiceError as e:
         db.rollback()
         return _editor(request, db, user, wiki, page, title=title, source=source, summary=summary, base=base,
-                       replaces=replaces, error=e.message, status=e.status, section=section)
+                       replaces=replaces, error=e.message, status=e.status, section=section, draft=draft)
+    drafts.drop(db, draft)
     if edit.status == "accepted":
         flash(request, "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
               if edit.revision.merged else "Saved.")
@@ -579,9 +629,11 @@ def new_page_form(request: Request, handle: str, title: str = "", user: User = D
 
 @router.post("/wiki/{handle}/new", dependencies=FORM)
 def new_page(request: Request, handle: str, title: str = Form(""), source: str = Form(""), summary: str = Form(""),
-             replaces: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
+             replaces: str = Form(""), draft: str = Form(""), user: User = Depends(require_user),
+             db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    return _submit(request, db, user, wiki, None, title, source, summary, replaces=_replaced(db, user, replaces))
+    return _submit(request, db, user, wiki, None, title, source, summary, replaces=_replaced(db, user, replaces),
+                   draft=drafts.behind(db, user, draft, wiki, None))
 
 
 @router.get("/page/{page_id}/edit")
@@ -604,7 +656,7 @@ def edit_form(request: Request, page_id: int, section: str = "", user: User = De
 
 @router.post("/page/{page_id}/edit", dependencies=FORM)
 def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = Form(""), source: str = Form(""),
-              summary: str = Form(""), replaces: str = Form(""), section: str = Form(""),
+              summary: str = Form(""), replaces: str = Form(""), section: str = Form(""), draft: str = Form(""),
               user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
     start = db.get(Revision, base)
@@ -614,7 +666,162 @@ def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = 
     if section and part is None:                # never take a section's text for the whole page
         raise ServiceError("The section this edit was for can't be found. Go back, copy your text, and edit the page again.")
     return _submit(request, db, user, page.wiki, page, title or page.title, source, summary, base=start,
-                   replaces=_replaced(db, user, replaces), section=part)
+                   replaces=_replaced(db, user, replaces), section=part,
+                   draft=drafts.behind(db, user, draft, page.wiki, page))
+
+
+# ---- drafts ---------------------------------------------------------------------------------------------------------------
+
+
+@router.post("/drafts", dependencies=FORM)
+def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), draft: str = Form(""), base: int = Form(0),
+               title: str = Form(""), source: str = Form(""), summary: str = Form(""), section: str = Form(""),
+               user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """From the editor's button, or every now and then from its script, which wants to know the draft's number."""
+    wiki = wikis.find(db, handle)
+    about = db.get(Page, int(page)) if page.isdecimal() else None
+    start = db.get(Revision, base) if base and about else None
+    if wiki is None or (page and (about is None or about.wiki_id != wiki.id)) or (start and start.page_id != about.id):
+        raise ServiceError("This can't be kept as a draft.")
+    kept = drafts.save(db, user, wiki, about, title, source, summary, start, section,
+                       drafts.behind(db, user, draft, wiki, about))
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"draft": kept.id})
+    flash(request, "Your draft is saved. Only you can see it, and you'll find it under Your edits.")
+    return go(f"/drafts/{kept.id}")
+
+
+@router.get("/drafts/{draft_id}")
+def open_draft(request: Request, draft_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    draft = drafts.get(db, user, draft_id)
+    if draft is None:
+        raise HTTPException(404, "There's no such draft.")
+    page = draft.page if draft.page and not draft.page.deleted else None
+    base, section = db.get(Revision, draft.base_id) if page and draft.base_id else None, None
+    if draft.section and base is not None:
+        _may_see(base, wikis.can_moderate(db, user, draft.wiki))
+        section = find_section(_source(db, base), draft.section)
+    return _editor(request, db, user, draft.wiki, page, title=draft.title or (page.title if page else ""),
+                   source=draft.source, summary=draft.summary, base=base, section=section, draft=draft)
+
+
+@router.post("/drafts/{draft_id}/delete", dependencies=FORM)
+def delete_draft(request: Request, draft_id: int, back: str = Form(""), user: User = Depends(require_user),
+                 db: Session = Depends(get_db)):
+    drafts.drop(db, drafts.get(db, user, draft_id))
+    flash(request, "The draft is gone.")
+    return go(safe_path(back or "/edits"))
+
+
+# ---- forks ------------------------------------------------------------------------------------------------------------------
+
+
+def _fresh(db: Session, page_id: int) -> Page:
+    """The page as its own server has it now, if that can be reached."""
+    page = _live_page(db, page_id)
+    if not page.wiki.local and remote.reachable(page.wiki.domain):
+        try:
+            remote.refresh(db, page)
+        except remote.FetchError:
+            db.rollback()
+        page = _live_page(db, page_id)
+    return page
+
+
+def _other(request: Request, db: Session, user: User | None, address: str) -> Page:
+    """The page with this id, from its server if need be."""
+    known = db.scalar(select(Page).where(Page.ap_id == address))
+    if known is not None:
+        if not known.wiki.local:
+            _may_fetch(request, user)
+        return _fresh(db, known.id)
+    _may_fetch(request, user)
+    try:
+        found = remote.find_by_text(db, address)
+    except remote.FetchError as e:
+        raise ServiceError(f"That version couldn't be opened: {e}.", 404 if e.gone else 502) from None
+    if not isinstance(found, Page):
+        raise HTTPException(404, "There's no such page.")
+    return found
+
+
+@router.get("/page/{page_id}/fork")
+def fork_form(request: Request, page_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    return render(request, "fork.html", user, page=page, places=forks.destinations(db, user, page), error="", into="",
+                  title=page.wiki.title if page.title_key == title_key(HOME) else page.title,
+                  **wiki_context(db, page.wiki, user, page))
+
+
+@router.post("/page/{page_id}/fork", dependencies=FORM)
+def fork_page(request: Request, page_id: int, into: str = Form(""), title: str = Form(""),
+              user: User = Depends(require_user), db: Session = Depends(get_db)):
+    page, wiki = _fresh(db, page_id), wikis.find(db, into)
+    try:
+        if wiki is None:
+            raise ServiceError("Pick a subwiki to put it in.")
+        copy, missing = forks.fork(db, user, page, wiki, title)
+    except ServiceError as e:
+        db.rollback()
+        page = _live_page(db, page_id)
+        return render(request, "fork.html", user, status=e.status, page=page, places=forks.destinations(db, user, page),
+                      error=e.message, title=title, into=into, **wiki_context(db, page.wiki, user, page))
+    flash(request, "This is your fork. It's a page of its own now, so change it as you like." +
+          (f" This couldn't be copied: {' and '.join(missing)}." if missing else ""))
+    return go(copy.path)
+
+
+@router.get("/page/{page_id}/versions")
+def other_versions(request: Request, page_id: int, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    page = _live_page(db, page_id)
+    if not page.wiki.local:
+        _may_fetch(request, user)
+    ctx = wiki_context(db, page.wiki, user, page)
+    return render(request, "versions.html", user, page=page, others=forks.others(db, page, ctx["moderator"]), **ctx)
+
+
+@router.get("/page/{page_id}/original")
+def original(request: Request, page_id: int, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    """The page this one was forked from, wherever it is now."""
+    page = _live_page(db, page_id)
+    if not page.fork_of:
+        raise HTTPException(404, "This page isn't a fork.")
+    known = db.scalar(select(Page).where(Page.ap_id == page.fork_of))
+    return go((known if known and not known.deleted else _other(request, db, user, page.fork_of)).path)
+
+
+@router.post("/versions/{version_id}", dependencies=FORM)
+def decide_version(version_id: int, show: str = Form(""), back: str = Form(""), user: User = Depends(require_user),
+                   db: Session = Depends(get_db)):
+    version = db.get(Version, version_id)
+    if version is None:
+        raise HTTPException(404, "There's no such fork.")
+    forks.set_status(db, user, version, bool(show))
+    return go(safe_path(back or f"/page/{version.page_id}/versions"))
+
+
+@router.get("/page/{page_id}/compare")
+def compare(request: Request, page_id: int, to: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    other = _other(request, db, user, to)
+    page = _live_page(db, page_id)
+    return render(request, "compare.html", user, page=page, other=other, related=forks.related(page, other),
+                  rows=diff_rows(other.revision.source or "", page.revision.source or ""),
+                  **wiki_context(db, page.wiki, user, page))
+
+
+@router.get("/page/{page_id}/bring")
+def bring(request: Request, page_id: int, to: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """The editor, with changes from another version of the page combined into this one's text."""
+    other = _other(request, db, user, to)
+    page = _fresh(db, page_id)
+    merged = forks.bring(db, page, other)
+    text = merged.marked()
+    if text == page.revision.source:
+        flash(request, "There's nothing to bring over: this page already has all of the other one's changes.")
+        return go(f"/page/{page.id}/compare?to={quote(to, safe='')}")
+    return _editor(request, db, user, page.wiki, page, title=page.title, source=text, base=page.revision,
+                   summary=f"With changes from !{other.wiki.name}@{other.wiki.domain}/{other.title}",
+                   fixing=not merged.clean, bringing=other)
 
 
 @router.post("/page/{page_id}/revert", dependencies=FORM)
@@ -625,6 +832,7 @@ def revert(request: Request, page_id: int, number: int = Form(...), user: User =
     target = db.scalar(select(Revision).where(Revision.page_id == page.id, Revision.number == number))
     if target is None:
         raise HTTPException(404, "There's no such version.")
+    _may_see(target, wikis.can_moderate(db, user, page.wiki))
     return _submit(request, db, user, page.wiki, page, page.title, _source(db, target), f"Put back version {number}",
                    base=page.revision, revert_to=target)
 
@@ -666,7 +874,7 @@ def titles(q: str = "", wiki: str = "", db: Session = Depends(get_db)):
 
 def _edit(db: Session, edit_id: int, user: User) -> Edit:
     edit = db.get(Edit, edit_id)
-    if edit is None or not (edit.author_id == user.id or wikis.can_moderate(db, user, edit.wiki)):
+    if edit is None or not (edit.author_id == user.id or wikis.can_review(db, user, edit.wiki)):
         raise HTTPException(404, "There's no such edit.")
     return edit
 
@@ -684,18 +892,21 @@ def edit_by_token(request: Request, token: str, user: User | None = Depends(curr
 @router.get("/edits")
 def my_edits(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     edits = db.scalars(select(Edit).where(Edit.author_id == user.id).order_by(Edit.id.desc()).limit(100))
-    return render(request, "edits.html", user, edits=list(edits))
+    return render(request, "edits.html", user, edits=list(edits), drafts=drafts.of(db, user))
 
 
 @router.get("/edits/{edit_id}")
 def edit_status(request: Request, edit_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
     edit = _edit(db, edit_id, user)
     before = edit.base_source
-    if before is None and edit.base_ap_id:
-        base = db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id))
-        before = base.source if base else None
+    base = db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id)) if edit.base_ap_id else None
+    if before is None and base is not None:
+        before = base.source
+    if base is not None and base.hidden and not wikis.can_moderate(db, user, edit.wiki):
+        before = ""
     return render(request, "edit_status.html", user, edit=edit, rows=diff_rows(before or "", edit.source),
-                  mine=edit.author_id == user.id, held_here=edit.status == "held" and edit.wiki.local,
+                  mine=edit.author_id == user.id,
+                  held_here=edit.status == "held" and wikis.can_review(db, user, edit.wiki),
                   **wiki_context(db, edit.wiki, user))
 
 
@@ -730,10 +941,11 @@ def fix_edit(request: Request, edit_id: int, user: User = Depends(require_user),
 
 @router.get("/review")
 def review(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
-    mine = wikis.moderated_by(db, user)
+    mine = wikis.reviewed_by(db, user)
     edits = wikis.held_edits(db, mine)
     return render(request, "review.html", user, edits=edits, moderates=bool(mine),
                   comments=[(c, pages.rendered(db, c.page.wiki, c.source, category_lines=False).html) for c in comments.held(db, mine)],
+                  forks=forks.held(db, wikis.moderated_by(db, user)),
                   known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits})
 
 
@@ -861,12 +1073,24 @@ def reject_comment(request: Request, comment_id: int, note: str = Form(""), user
 
 
 @router.post("/page/{page_id}/protect", dependencies=FORM)
-def protect(request: Request, page_id: int, on: str = Form(""), user: User = Depends(require_user),
-            db: Session = Depends(get_db)):
+def protect(request: Request, page_id: int, on: str = Form(""), days: str = Form(""),
+            user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
-    editing.set_protected(db, user, page, bool(on))
+    editing.set_protected(db, user, page, bool(on), days)
     flash(request, "Locked. Only moderators can edit this page now." if on else "Unlocked. Others can edit this page again.")
     return go(page.path)
+
+
+@router.post("/rev/{revision_id}/hide", dependencies=FORM)
+def hide_revision(request: Request, revision_id: int, note: str = Form(""), undo: str = Form(""),
+                  user: User = Depends(require_user), db: Session = Depends(get_db)):
+    revision = db.get(Revision, revision_id)
+    if revision is None:
+        raise HTTPException(404, "There's no such version.")
+    editing.set_hidden(db, user, revision, not undo, note)
+    flash(request, f"Version {revision.number} can be read again." if undo else
+          f"Version {revision.number} is hidden. Only moderators can read it, and other servers are told to remove it.")
+    return go(f"/rev/{revision.id}")
 
 
 @router.post("/page/{page_id}/rename", dependencies=FORM)

@@ -77,6 +77,11 @@ class Wiki(Base):
     logo_url: Mapped[str | None]
     accent: Mapped[str] = mapped_column(default="")              # one of wikis.ACCENTS
     menu: Mapped[str] = mapped_column(Text, default="")          # wiki text for the sidebar
+    listed: Mapped[bool] = mapped_column(default=True)           # whether the directory may show it
+    directory_url: Mapped[str | None]                            # for copies: where its server lists its subwikis
+    filters: Mapped[str] = mapped_column(Text, default="")       # words that make an edit wait, one a line. For moderators' eyes
+    link_limit: Mapped[int] = mapped_column(default=0)           # web links a newcomer may add before it waits. 0: any
+    moved_to: Mapped[str | None]                                 # id of the subwiki that replaces it
     public_key_pem: Mapped[str | None] = mapped_column(Text)
     private_key_pem: Mapped[str | None] = mapped_column(Text)
     creator_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
@@ -99,7 +104,8 @@ class Wiki(Base):
 
 
 class Role(Base):
-    """What someone is in a subwiki on this server: moderator, editor (always trusted) or banned."""
+    """What someone is in a subwiki on this server: moderator, reviewer (a trusted editor, who settles held edits
+    too), editor (never reviewed) or banned."""
     __tablename__ = "roles"
 
     wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), primary_key=True)
@@ -107,8 +113,33 @@ class Role(Base):
     role: Mapped[str]
     note: Mapped[str] = mapped_column(default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    until: Mapped[datetime | None]                   # when a ban ends
     user: Mapped[User] = relationship()
     wiki: Mapped[Wiki] = relationship()
+
+
+class ServerRule(Base):
+    """How a subwiki here treats everyone from another server: hold (their edits always wait) or ban."""
+    __tablename__ = "server_rules"
+
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"), primary_key=True)
+    domain: Mapped[str] = mapped_column(primary_key=True)
+    rule: Mapped[str]
+    note: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Listing(Base):
+    """A subwiki that another server has in its directory."""
+    __tablename__ = "listings"
+
+    name: Mapped[str] = mapped_column(primary_key=True)
+    domain: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(Text, default="")
+    pages: Mapped[int] = mapped_column(default=0)
+    updated_at: Mapped[datetime | None]
+    fetched_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class Follow(Base):
@@ -138,9 +169,16 @@ class Page(Base):
     revision_id: Mapped[int | None] = mapped_column(ForeignKey("revisions.id", use_alter=True))
     revision_number: Mapped[int] = mapped_column(default=0)
     protected: Mapped[bool] = mapped_column(default=False)
+    locked_until: Mapped[datetime | None]                      # when its protection ends
     deleted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    # For a fork: the page it was made from, and which version of it. These never change.
+    fork_of: Mapped[str | None] = mapped_column(index=True)
+    fork_revision: Mapped[str | None]
+    fork_number: Mapped[int | None]
+    fork_title: Mapped[str | None]
+    fork_wiki: Mapped[str | None]                              # name@domain
     fetched_at: Mapped[datetime | None]
     comments_url: Mapped[str | None]                           # for copies: where the talk page's comments are
     talk_fetched_at: Mapped[datetime | None]
@@ -185,6 +223,7 @@ class Revision(Base):
     confirmed: Mapped[bool | None]                   # did the author's server say they wrote it? None: not asked yet
     confirm_tries: Mapped[int] = mapped_column(default=0)
     confirm_at: Mapped[datetime | None]
+    hidden: Mapped[bool] = mapped_column(default=False)   # by a moderator: its text isn't shown or sent
     page: Mapped[Page] = relationship(foreign_keys=[page_id])
     author: Mapped[User] = relationship()
 
@@ -218,6 +257,7 @@ class Edit(Base):
     status: Mapped[str] = mapped_column(default="sending")
     reason: Mapped[str | None]
     note: Mapped[str] = mapped_column(default="")
+    flag: Mapped[str] = mapped_column(default="")     # what the spam filter found, for moderators' eyes
     answer: Mapped[str | None] = mapped_column(Text)  # the last answer sent, to send again if asked
     revision_id: Mapped[int | None] = mapped_column(ForeignKey("revisions.id"))   # accepted as, or in conflict with
     sent_at: Mapped[datetime | None]
@@ -250,6 +290,7 @@ class Comment(Base):
     status: Mapped[str] = mapped_column(default="sending")
     reason: Mapped[str | None]
     note: Mapped[str] = mapped_column(default="")
+    flag: Mapped[str] = mapped_column(default="")                    # as for an edit
     confirmed: Mapped[bool | None]                                   # as for a revision
     confirm_tries: Mapped[int] = mapped_column(default=0)
     confirm_at: Mapped[datetime | None]
@@ -264,6 +305,41 @@ class Comment(Base):
     @property
     def path(self) -> str:
         return f"/page/{self.page_id}/talk#c{self.id}"
+
+
+class Version(Base):
+    """A fork of a page here, for its list of other versions. status: shown, held or hidden."""
+    __tablename__ = "versions"
+    __table_args__ = (UniqueConstraint("page_id", "ap_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    page_id: Mapped[int] = mapped_column(ForeignKey("pages.id"), index=True)
+    ap_id: Mapped[str]                                               # the fork's
+    wiki: Mapped[str]                                                # name@domain of the subwiki it's in
+    title: Mapped[str]
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    page: Mapped[Page] = relationship()
+    author: Mapped[User] = relationship()
+
+
+class Draft(Base):
+    """An edit someone here is still writing. Only they can see it."""
+    __tablename__ = "drafts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
+    page_id: Mapped[int | None] = mapped_column(ForeignKey("pages.id"))       # None: a new page
+    base_id: Mapped[int | None] = mapped_column(ForeignKey("revisions.id"))
+    section: Mapped[str] = mapped_column(default="")                 # the address of the one section it's of
+    title: Mapped[str] = mapped_column(default="")
+    source: Mapped[str] = mapped_column(Text, default="")
+    summary: Mapped[str] = mapped_column(default="")
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+    wiki: Mapped[Wiki] = relationship()
+    page: Mapped[Page | None] = relationship()
 
 
 class Watch(Base):

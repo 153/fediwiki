@@ -22,7 +22,8 @@
 {% if mine and edit.status in ('refused', 'unanswered', 'withdrawn') and edit.reason != 'conflict' %}<p><a class="button quiet" href="/edits/{{ edit.id }}/fix">Open it in the editor</a></p>{% endif %}
 {% if mine and edit.status in ('sending', 'held') %}<form method="post" action="/edits/{{ edit.id }}/withdraw">{{ token(csrf) }}<button class="quiet small">Take it back</button></form>{% endif %}
 </div>
-{% if held_here and moderator %}{% include "decide.html" %}{% endif %}
+{% if held_here and edit.flag %}<p class="notice warn"><span class="mark warn">spam filter</span> {{ edit.flag }}</p>{% endif %}
+{% if held_here %}{% include "decide.html" %}{% endif %}
 {% if edit.base_title and edit.base_title != edit.title %}<p>Renames the page from “{{ edit.base_title }}”.</p>{% endif %}
 <h2>{{ 'What it changes' if edit.page_ap_id else 'The new page' }}</h2>
 {{ diff_table(rows) }}

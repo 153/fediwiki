@@ -8,6 +8,7 @@
 {% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
   <h1>{{ wiki.title if is_home else page.title }}</h1>
+  {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
   {% if out.contents %}
@@ -22,13 +23,15 @@
   <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
 <footer class="page-foot">
   <p>Written by {% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if writers|length == 6 %} <a href="/page/{{ page.id }}/history">and others</a>{% endif %}.
-    Last changed {{ when(page.updated_at) }}. {% if page.protected %}It's locked, so only moderators can edit it.{% endif %}
+    Last changed {{ when(page.updated_at) }}. {% if page.protected %}It's locked{% if page.locked_until %} until {{ page.locked_until|day }}{% endif %}, so only moderators can edit it.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
     {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
+  <p><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a> · <a href="/page/{{ page.id }}/fork">Fork this page</a></p>
   {% if moderator %}
   <details class="mod"><summary>Moderate this page</summary>
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
-      {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button> Then only moderators can edit it.{% endif %}</form>
+      {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button>
+      <select name="days" aria-label="How long">{% for key, text in DURATIONS.items() %}<option value="{{ key }}">{{ text }}</option>{% endfor %}</select> Then only moderators can edit it.{% endif %}</form>
     {% if not is_home %}<details class="rename"><summary class="button quiet small">Rename page</summary>
       <form method="post" action="/page/{{ page.id }}/rename" class="card narrow">{{ token(csrf) }}
         <label>New title <input name="title" value="{{ page.title }}" required maxlength="200"></label>
