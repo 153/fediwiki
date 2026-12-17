@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "macros.html" import changes, address %}
+{% macro badge(w) %}<a class="wiki-badge" href="{{ w.path }}" tabindex="-1" aria-hidden="true">{% if w.logo_url %}<img src="{{ w.logo_url }}" alt="" loading="lazy">{% else %}{{ w.title[:1]|upper }}{% endif %}</a>{% endmacro %}
 {% block content %}
 {% if main %}<article class="main-wiki"><div class="text">{{ home_html|safe }}</div><p><a href="{{ main.path }}">Go to {{ main.title }}</a></p></article>
 {% elif not user %}<section class="intro"><h1>Wikis that link across servers</h1>
@@ -7,11 +8,11 @@
 {% endif %}
 <div class="cols">
 <section><div class="head"><h2>Subwikis here</h2>{% if user %}<a class="button small" href="/new-wiki">Start one</a>{% endif %}</div>
-  {% if here_wikis %}<ul class="wikis">{% for w in here_wikis %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}
-    {% if w.description %}<p>{{ w.description }}</p>{% endif %}<span class="meta">{{ many('{n} page', '{n} pages', counts.get(w.id, 0)) }}</span></li>{% endfor %}</ul>
+  {% if here_wikis %}<ul class="wikis">{% for w in here_wikis %}<li>{{ badge(w) }}<div><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}
+    {% if w.description %}<p>{{ w.description }}</p>{% endif %}<span class="meta">{{ many('{n} page', '{n} pages', counts.get(w.id, 0)) }}</span></div></li>{% endfor %}</ul>
   {% else %}<p>None yet. {% if user %}<a href="/new-wiki">Start the first one</a>.{% endif %}</p>{% endif %}
   <h2>From other servers</h2>
-  {% if known %}<ul class="wikis">{% for w in known %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}{% if w.description %}<p>{{ w.description }}</p>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if known %}<ul class="wikis">{% for w in known %}<li>{{ badge(w) }}<div><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}{% if w.description %}<p>{{ w.description }}</p>{% endif %}</div></li>{% endfor %}</ul>{% endif %}
   <p><a href="/directory">Directory of all subwikis</a></p>
   <p>To open a subwiki on another server, search for its address, like <code>!baking@example.org</code>.</p>
 </section>

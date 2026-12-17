@@ -730,6 +730,7 @@ def test_looks(people):
     menu = re.search(r'<div class="side-menu">(.*?)</div>', html, re.S)[1]
     assert f"/w/{w}/Start" in menu and "<script" not in menu
     path = re.search(r'src="(?:http://testserver)?(/logo/[^"]+)"', html)[1]
+    assert re.search(r'class="wiki-badge"[^>]*><img src="(?:http://testserver)?' + re.escape(path), ann.get("/"))   # on the homepage too
     r = ann.c.get(path)
     assert r.headers["content-type"] == "image/png" and max(Image.open(io.BytesIO(r.content)).size) <= 256
     actor = ann.c.get(f"/w/{w}", headers=AP).json()
@@ -760,6 +761,7 @@ def test_looks(people):
     assert "Second." in html and "author not confirmed" in html
     ann.post(look, page=settings, no_logo="1")
     assert "/logo/" not in ann.get(f"/w/{w}") and ann.c.get(path).status_code == 404
+    assert re.search(r'class="wiki-badge"[^>]*>[A-Z]</a>', ann.get("/"))                    # without one, its first letter
 
 
 def test_upgrading(tmp_path):
