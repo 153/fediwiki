@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .. import urls
 from ..accounts import wikibot
 from ..models import Comment, Delivery, Edit, File, Follow, Message, Page, PictureOffer, Revision, User, Wiki, utcnow
+from ..wikitext import lines_html
 from . import PUBLIC, iso, serialize
 
 
@@ -61,10 +62,21 @@ def send_picture(db: Session, offer: PictureOffer) -> None:
 
 
 def _create_comment(db: Session, comment: Comment) -> dict:
-    wiki = comment.page.wiki
+    wiki, note = comment.page.wiki, serialize.note_object(db, comment)
     return {"id": comment.activity_id or f"{comment.ap_id}#create", "type": "Create", "actor": comment.author.ap_id,
-            "to": [wiki.ap_id, PUBLIC], "cc": [wiki.followers_url], "audience": wiki.ap_id,
-            "published": iso(comment.published_at), "object": serialize.note_object(db, comment)}
+            "to": note["to"], "cc": note["cc"], "audience": wiki.ap_id,
+            "published": iso(comment.published_at), "object": note}
+
+
+def tell_outside(db: Session, comment: Comment, removed: bool = False) -> None:
+    """Send a comment by someone here, now that it's shown, to the people from other software in its topic.
+    Mastodon doesn't read what subwikis announce, and a post has to come from its author."""
+    if comment.author is None or not comment.author.local or comment.author.is_bot:
+        return
+    if people := serialize.people_outside(db, comment):
+        activity = (_activity("Delete", comment.author.ap_id, [PUBLIC], {"id": comment.ap_id, "type": "Tombstone"}) if removed
+                    else _create_comment(db, comment))
+        enqueue(db, activity, comment.author, [p.shared_inbox or p.inbox for p in people])
 
 
 def send_comment(db: Session, comment: Comment) -> None:
@@ -83,6 +95,18 @@ def send_message(db: Session, message: Message, reply_to: str | None) -> None:
     activity = _activity("Create", message.owner.ap_id, [message.other.ap_id], serialize.message_object(message, reply_to),
                          published=iso(message.published_at))
     enqueue(db, activity, message.owner, [message.other.inbox], message.id)
+
+
+def other_form(payload: str) -> str | None:
+    """A message that a server couldn't read, as Lemmy writes them. None if it's in that form already."""
+    activity = json.loads(payload)
+    note = activity.get("object")
+    if not isinstance(note, dict) or note.get("type") != "Note":
+        return None
+    text = note["source"]["content"]
+    activity["object"] = {k: v for k, v in note.items() if k not in ("tag", "inReplyTo")} | {
+        "type": "ChatMessage", "content": lines_html(text), "source": {"content": text, "mediaType": "text/markdown"}}
+    return json.dumps(activity)
 
 
 def announce_profile(db: Session, user: User) -> None:
@@ -223,9 +247,10 @@ def announce_comment(db: Session, comment: Comment) -> None:
 
 def announce_comment_removal(db: Session, comment: Comment) -> None:
     """Also told to its author's server, which may not follow the subwiki."""
-    wiki = comment.page.wiki
-    removal = _activity("Delete", wiki.ap_id, [wiki.ap_id, PUBLIC], comment.ap_id, audience=wiki.ap_id)
-    author = comment.author
+    wiki, author = comment.page.wiki, comment.author
+    # Lemmy only takes it from a person. We don't speak for those on other software, though.
+    actor = author.ap_id if author and not comment.outside else wiki.ap_id
+    removal = _activity("Delete", actor, [wiki.ap_id, PUBLIC], comment.ap_id, audience=wiki.ap_id)
     also = [author.shared_inbox or author.inbox] if author and not author.local and not comment.outside else []
     _announce(db, wiki, removal, also)
 

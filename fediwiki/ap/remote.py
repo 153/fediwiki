@@ -770,10 +770,12 @@ def comment_text(data: dict) -> str:
 
 def mark_shown(db: Session, comment: Comment) -> None:
     """The subwiki's server shows it. One that was removed stays that way, even if old news of it comes late."""
+    from . import outbound
     if comment.status not in ("shown", "removed"):
         comment.status, comment.reason, comment.note = "shown", None, ""
         db.flush()
         alerts.commented(db, comment)
+        outbound.tell_outside(db, comment)
 
 
 def store_comment(db: Session, wiki: Wiki, data: dict) -> Comment | None:

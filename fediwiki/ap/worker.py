@@ -59,6 +59,10 @@ def _send(delivery_id: int) -> None:
                 error = str(e) or type(e).__name__
         d.attempts += 1
         d.last_error = error
+        if d.message_id and error == "HTTP 400" and (other := outbound.other_form(d.payload)):
+            d.payload, d.next_attempt_at = other, utcnow()
+            db.commit()
+            return _send(delivery_id)
         if error is None:
             d.status = "done"
             if d.message_id:

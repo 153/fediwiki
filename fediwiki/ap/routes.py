@@ -55,14 +55,18 @@ def webfinger(resource: str = ""):
         name = resource.rstrip("/").rsplit("/", 1)[-1]
     name = name.lower()
     with SessionLocal() as db:
-        target = (db.scalar(select(User).where(User.local, User.username == name, User.deleted.is_(False)))
-                  or db.scalar(select(Wiki).where(Wiki.local, Wiki.name == name, Wiki.deleted.is_(False))))
-        if target is None:
-            raise HTTPException(404, "Nobody here by that name")
+        if name == "actor":                   # the server itself. Mastodon looks it up before it answers what we ask
+            ap_id = urls.instance_actor()
+        else:
+            target = (db.scalar(select(User).where(User.local, User.username == name, User.deleted.is_(False)))
+                      or db.scalar(select(Wiki).where(Wiki.local, Wiki.name == name, Wiki.deleted.is_(False))))
+            if target is None:
+                raise HTTPException(404, "Nobody here by that name")
+            ap_id = target.ap_id
         return JSONResponse({
-            "subject": f"acct:{name}@{settings.domain}", "aliases": [target.ap_id],
-            "links": [{"rel": "http://webfinger.net/rel/profile-page", "type": "text/html", "href": target.ap_id},
-                      {"rel": "self", "type": CONTENT_TYPE, "href": target.ap_id}],
+            "subject": f"acct:{name}@{settings.domain}", "aliases": [ap_id],
+            "links": [{"rel": "http://webfinger.net/rel/profile-page", "type": "text/html", "href": ap_id},
+                      {"rel": "self", "type": CONTENT_TYPE, "href": ap_id}],
         }, media_type="application/jrd+json")
 
 

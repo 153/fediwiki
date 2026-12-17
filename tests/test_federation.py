@@ -660,6 +660,21 @@ def test_23_replies_from_other_software(ann, bob, eve):
     assert "from the Fediverse" in html and "Nice page &lt;b&gt;" in html
     html = bob.get(f"/page/{bob.page(f'plaza@{ann.server.domain}', 'Square')['id']}/talk")
     assert "Really" in html and "Deeper" in html and "from the Fediverse" in html
+    # Answers go straight to her, from their authors, wherever those are.
+    for who, at, words in ((ann, page, "Thanks, Eve"), (bob, bob.page(f"plaza@{ann.server.domain}", "Square"), "From me too")):
+        topic = who.server.sql("SELECT id FROM comments WHERE ap_id=?", first["ap_id"])[0][0]
+        assert who.post(f"/page/{at['id']}/talk", source=words, topic=topic).status_code == 303
+        wait_for(lambda: words in said(ann.server, "Square"))
+        wait_for(lambda: who.server.sql("SELECT 1 FROM deliveries WHERE signer=? AND inbox LIKE ?", who.id, eve.server.base + "%"))
+        mine = who.server.sql("SELECT id, ap_id FROM comments WHERE source LIKE ?", words + "%")[0]
+        note = httpx.get(mine[1], headers=AP).json()
+        assert note["tag"] == [{"type": "Mention", "href": eve.id, "name": f"@{eve.name}@{eve.server.domain}"}] and eve.id in note["cc"]
+        n = who.server.sql("SELECT count(*) FROM deliveries WHERE signer=? AND inbox LIKE ?", who.id, eve.server.base + "%")[0][0]
+        assert who.post(f"/comments/{mine[0]}/remove").status_code == 303
+        assert who.server.sql("SELECT count(*) FROM deliveries WHERE signer=? AND inbox LIKE ?", who.id, eve.server.base + "%")[0][0] == n + 1
+        wait_for(lambda: words not in said(ann.server, "Square"))
+    actor = httpx.get(f"{ann.server.base}/.well-known/webfinger?resource=acct:actor@{ann.server.domain}").json()
+    assert actor["links"][-1]["href"] == f"{ann.server.base}/actor"           # Mastodon asks, before it trusts our requests
     signed(eve, {"id": f"{eve.server.base}/del4", "type": "Delete", "actor": eve.id,
                  "object": {"id": f"{eve.server.base}/statuses/4", "type": "Tombstone"}}, inbox)
     assert said(ann.server, "Square") == {"Nice page <b>\n\nReally", "Deeper"}
@@ -1154,6 +1169,16 @@ def test_35_messages_from_other_software(ann, bob, eve):
     private_note(eve, ann, 8, "<p>Thanks</p>")
     assert latest()["text"] == "Thanks"
     ann.post("/settings/messages", policy="anyone")
+
+
+def test_messages_for_lemmy():
+    from fediwiki.ap.outbound import other_form
+    note = {"id": "https://a.net/message/1", "type": "Note", "attributedTo": "https://a.net/u/ann", "to": ["https://l.org/u/lou"],
+            "tag": [{"type": "Mention"}], "content": "<p>@lou Hi</p>", "source": {"content": "Hi", "mediaType": "text/plain"}}
+    sent = other_form(json.dumps({"type": "Create", "object": note}))
+    assert json.loads(sent)["object"] == {"id": note["id"], "type": "ChatMessage", "attributedTo": note["attributedTo"], "to": note["to"],
+                                          "content": "<p>Hi</p>", "source": {"content": "Hi", "mediaType": "text/markdown"}}
+    assert other_form(sent) is None                                   # once is enough
 
 
 def test_36_a_changed_description_travels(ann, bob):

@@ -728,7 +728,8 @@ author's server sends it to the subwiki, whose answer decides.
 someone opens the talk page and nothing has kept it up to date, and then drop what's no longer in it.
 
 **Removing one.** Its author's server sends the subwiki a `Delete` of the comment's `id`. A moderator can
-also remove it. Either way the subwiki sends an `Announce` of a `Delete`, also to the author's server, and
+also remove it. Either way the subwiki sends an `Announce` of a `Delete`, with the comment's author as its inner `actor`
+(Lemmy needs a person there) or, for a reply from other software, the subwiki. It goes to the author's server too, and
 servers with copies MUST stop showing it. Replies to a removed topic stay. Comments can't be changed, only
 removed.
 
@@ -738,6 +739,10 @@ nothing said in private is published, and its `id` MUST be on its author's serve
 One that replies to a reply is put in the same topic. In the `replies` and in announcements, it has
 `"wikiComment": false`. It gets no answer, because the other software wouldn't expect one. If its author's
 account is deleted, the subwiki removes it.
+
+Mastodon and others ignore activities inside an `Announce`. So when a comment in a topic with such replies is shown, its
+author's server SHOULD also send the `Create` itself to the people who wrote them. They're added to the `Note`'s
+`cc`, and to its `tag` as a `Mention` each. If the comment is removed, the same people are sent a `Delete`.
 
 **Who wrote it.** Servers with copies check a comment as they do a revision: they fetch it from its author's
 server and confirm the author, what it replies to, and, for comments made with wiki software, the text.
@@ -915,6 +920,8 @@ follow. A receiver MUST check that the person signed it.
   the names at its start.
 - `inReplyTo` is the message before it, if there is one. It lets other software show them together.
 - A message's `id` MUST NOT give away what it says. Fediwiki answers with 404, or asks people to log in.
+- Lemmy takes a message only as a `ChatMessage`, and answers a `Note` with 400. The sender SHOULD then send it again with
+  that `type`, the same `id`, and `source` as `text/markdown`. Receivers MUST accept both types.
 - A receiver that won't take a message answers the request with 403. It doesn't say whether the sender is blocked.
 - Its author can change a message with an `Update` of the `Note`, or take it back with a `Delete`. Receivers SHOULD
   mark one that was changed.

@@ -191,8 +191,8 @@ Rules:
   any other. With them off, replies are ignored.
 - Fedibbs already accepts any `Group` as a forum and any `Article` as a thread. Subwikis are therefore
   sent with `postingRestrictedToMods: true`, so nobody is offered a "new thread" button, and pages with
-  `commentsEnabled: false` while outside replies are off. Fedibbs reads both. Lemmy and Mastodon
-  are untested.
+  `commentsEnabled: false` while outside replies are off. Fedibbs reads both. Lemmy reads the first. Mastodon
+  has neither idea.
 
 ### Talk pages
 
@@ -334,10 +334,17 @@ look for each wiki work, and that communities suffer when the host controls thei
 5. Editing: "minor edit" marks, and a warning when someone else is editing the page
 6. Coloured code and maths
 
-### Next: try it with real Mastodon and Lemmy servers
+### Tried with real servers (December 2026)
 
-Following, finding a page by its address, and replying to talk pages. So far the tests only imitate these servers. Tests with
-real Fedibbs and Pleroma servers pass (December 2026). Fix what turns up. We expect that comments written on Fediwiki don't show in Mastodon, because they're sent in the form Lemmy uses.
+Fedibbs and Pleroma, tested by hand. Mastodon 5.0.2 and Lemmy 0.19.22, in a closed test network: following, new pages, edits,
+finding a page by its address, replies and answers, removing them, and private messages both ways. What we learned:
+
+- Mastodon shows a page as its title and a link. Later edits don't show there.
+- Mastodon only shows an answer from Fediwiki to the people it answers. So comments go to them directly, besides the usual way.
+- Mastodon keeps the first private message from a stranger under "Filtered notifications".
+- Lemmy shows the whole page and keeps it up to date, but `[[links]]` appear there as they're written.
+- Lemmy can lose the first subscription between two servers that have never met. Unsubscribing and trying again helps.
+- If a moderator removes a comment that came from Lemmy, it goes from the talk page but stays in Lemmy.
 
 ### Stage 5: bringing people in
 
@@ -377,7 +384,7 @@ else. Moving between servers can't be tried out properly without them.
 2. Does the automatic move need to come before stage 6?
 3. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
    Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
-   pages and edits all arrive. Tests with real Pleroma pass too. Lemmy and Mastodon are untested.
+   pages and edits all arrive. Pleroma, Mastodon and Lemmy work too (section 12).
 4. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
 
 ## 14. What the code does differently

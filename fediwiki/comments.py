@@ -239,6 +239,8 @@ def remove(db: Session, user: User, comment: Comment, note: str = "") -> None:
             note = clean_line(note, 300)
             wikis.log(db, wiki, user, "removed a comment", _about(comment) + (f": {note}" if note else ""))
         db.flush()
+        if was == "shown":
+            outbound.tell_outside(db, comment, removed=True)
         if wiki.local and was == "shown":
             outbound.announce_comment_removal(db, comment)
         elif not wiki.local and was in ("sending", "held", "shown", "unanswered"):
@@ -270,6 +272,7 @@ def _show(db: Session, comment: Comment) -> None:
     _answer(db, comment)
     alerts.commented(db, comment)
     outbound.announce_comment(db, comment)
+    outbound.tell_outside(db, comment)
 
 
 def _refuse(db: Session, comment: Comment, reason: str, note: str = "") -> None:

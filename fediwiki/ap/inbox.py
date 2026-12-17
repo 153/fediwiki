@@ -458,7 +458,10 @@ def _on_announce(db: Session, activity: dict, signer: User | Wiki) -> None:
     if kind == "Delete":
         comment = db.scalar(select(Comment).where(Comment.ap_id == id_of(obj)))
         if comment is not None and comment.page.wiki_id == signer.id:
+            was = comment.status
             comments.erase(comment)
+            if was == "shown":                   # by a moderator there
+                outbound.tell_outside(db, comment, removed=True)
             return
     if kind in ("Delete", "Update"):
         revision = db.scalar(select(Revision).where(Revision.ap_id == id_of(obj)))

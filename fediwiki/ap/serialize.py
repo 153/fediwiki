@@ -6,6 +6,7 @@ import html
 from datetime import datetime
 from urllib.parse import quote
 
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .. import pages, urls
@@ -204,8 +205,17 @@ def edit_object(edit: Edit) -> dict:
     return {k: v for k, v in obj.items() if v is not None}
 
 
+def people_outside(db: Session, comment: Comment) -> list[User]:
+    """Those from other software in the same topic. Their servers only show them an answer that mentions them."""
+    if comment.topic is None or comment.outside or comment.page.wiki.comment_policy != "anyone":
+        return []
+    return list(db.scalars(select(User).where(User.id.in_(select(Comment.author_id).where(
+        Comment.outside, or_(Comment.id == comment.topic_id, Comment.topic_id == comment.topic_id))),
+        User.local.is_(False), User.deleted.is_(False)).order_by(User.id)))
+
+
 def note_object(db: Session, comment: Comment) -> dict:
-    page, wiki = comment.page, comment.page.wiki
+    page, wiki, people = comment.page, comment.page.wiki, people_outside(db, comment)
     obj = {
         "id": comment.ap_id,
         "type": "Note",
@@ -214,7 +224,8 @@ def note_object(db: Session, comment: Comment) -> dict:
         "page": page.ap_id,
         "inReplyTo": comment.topic.ap_id if comment.topic else page.ap_id,
         "to": [wiki.ap_id, PUBLIC],
-        "cc": [wiki.followers_url],
+        "cc": [wiki.followers_url, *(p.ap_id for p in people)],
+        "tag": [{"type": "Mention", "href": p.ap_id, "name": f"@{p.username}@{p.domain}"} for p in people] or None,
         "name": comment.title or None,
         "content": pages.rendered(db, wiki, comment.source, absolute=True, category_lines=False).html,
         "mediaType": "text/html",
