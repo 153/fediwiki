@@ -14,7 +14,7 @@
 <input type="checkbox" id="menu-open" autocomplete="off" aria-label="Show the menu">
 <header class="site">
   <div class="bar">
-    <div class="lead">{% block brand %}<a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>{% endblock %}</div>
+    <div class="bar-start">{% block brand %}<a class="brand" href="/"><span aria-hidden="true">[[</span>{{ settings.name }}<span aria-hidden="true">]]</span></a>{% endblock %}</div>
     <form class="find" action="/search" method="get" role="search">
       <input type="search" name="q" value="{{ q or '' }}" placeholder="Search, or !wiki@server" aria-label="Search, or open a subwiki by its address">
     </form>

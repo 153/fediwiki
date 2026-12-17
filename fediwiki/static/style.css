@@ -106,7 +106,7 @@ pre.source { white-space: pre-wrap; }
 html { scrollbar-gutter: stable; }
 header.site { background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .bar { max-width: 76rem; height: 4.4rem; margin: auto; padding: 0 1.25rem; display: flex; align-items: center; gap: 1.25rem; }
-.lead { flex: 0 0 clamp(17rem, 32vw, 22rem); min-width: 0; display: flex; align-items: center; gap: .75rem; }
+.bar-start { flex: 0 0 clamp(17rem, 32vw, 22rem); min-width: 0; display: flex; align-items: center; gap: .75rem; }
 .brand { font: 600 1.35rem var(--serif); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand span { color: var(--link); }
 /* In a subwiki, its own title leads and the server's name comes second. */
@@ -409,7 +409,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   #menu-open { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
   #menu-open:not(:checked) ~ header :is(.find, nav, .server), #menu-open:not(:checked) ~ .frame > .side { display: none; }
   .bar { height: auto; flex-wrap: wrap; gap: .6rem 1rem; padding: .3rem 1.1rem; }
-  .lead { flex: 1; min-height: 2.65rem; gap: .6rem; } #menu-open:checked ~ header .lead { min-height: 3.6rem; }
+  .bar-start { flex: 1; min-height: 2.65rem; gap: .6rem; } #menu-open:checked ~ header .bar-start { min-height: 3.6rem; }
   .brand, .brands { flex: 1; min-width: 0; }
   .brand { font-size: 1.3rem; } .brands.long .brand { font-size: 1.05rem; }
   .menu-button { display: inline-flex; position: relative; order: 2; margin: 0 -.6rem 0 0; padding: .6rem; border-radius: 4px; cursor: pointer; }

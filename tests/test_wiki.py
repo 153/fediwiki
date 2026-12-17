@@ -1773,3 +1773,16 @@ def test_mediawiki_templates():
     assert found["Template:Bread"][1] == "```navbox\ntitle: Breads\nBasics: [[Flour]] · [[Rye bread|Rye]]\n```\n\nCategory: Breads\n"
     assert found["Template:Stub"][1] == "*About {{{1|something}}}, {{PAGENAME}}*\n" and found["Template:Stub"][0]["protected"]
     assert set(e.templates) == {"Hard", "uses hard"}
+
+
+def test_intro_and_header_styles(people):
+    """The header's layout once had the same class as the text before a page's first heading, and put its paragraphs side by side."""
+    from pathlib import Path
+    import fediwiki
+    ann = people("ann")
+    w = ann.wiki("intro")
+    ann.write(w, "Page", "One.\n\nTwo.\n\n## A\n\nx\n\n## B\n\nx\n\n## C\n\nx")
+    shown = ann.get(f"/w/{w}/Page")
+    assert '<div class="text lead">' in shown and '<div class="bar-start">' in shown
+    css = (Path(fediwiki.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
+    assert not re.search(r"(?:^|[\s},])\.lead\s*\{", css)
