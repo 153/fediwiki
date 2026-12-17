@@ -521,6 +521,7 @@ class Import(Base):
     name: Mapped[str]                                 # what it would be called here
     file: Mapped[str]                                 # in the folder of imports
     size: Mapped[int]
+    license: Mapped[str] = mapped_column(default="")  # of the text in a MediaWiki export, as they say. Empty for a download
     status: Mapped[str] = mapped_column(default="waiting")      # waiting, working or refused
     reason: Mapped[str] = mapped_column(default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

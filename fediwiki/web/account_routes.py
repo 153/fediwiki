@@ -259,7 +259,7 @@ def import_file(import_id: int, admin: User = Depends(require_admin), db: Sessio
     row = imports.get(db, admin, import_id)
     if not imports.path(row).is_file():
         raise ServiceError("The file is missing from this server.", 404)
-    return FileResponse(imports.path(row), media_type="application/zip", filename=f"{row.name}.zip")
+    return FileResponse(imports.path(row), media_type="application/octet-stream", filename=f"{row.name}{imports.path(row).suffix}")
 
 
 @router.post("/admin/imports/{import_id}", dependencies=FORM)

@@ -18,7 +18,7 @@ from typing import IO, Iterator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import pages, urls, wikis
+from . import mediawiki, pages, urls, wikis
 from .ap import iso, parse_time, text_of
 from .ap.remote import stub_user
 from .config import settings
@@ -238,11 +238,16 @@ def _author(db: Session, who: dict) -> User:
     return stub_user(db, ap_id, text_of(who.get("name")).partition("@")[0])
 
 
-def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
+def opened(data: IO[bytes], license: str = "", quick: bool = False) -> Download | mediawiki.Export:
+    """With a licence it's a MediaWiki export, which doesn't say what that is."""
+    return mediawiki.Export(data, license, quick) if license else Download(data)
+
+
+def restore(db: Session, user: User, data: IO[bytes], name: str, license: str = "") -> Wiki:
     """A new subwiki with everything in the download. Its credits are the download's word for it,
     and each revision says so. Only for an admin's own import or one they approved: see imports.py."""
     from . import editing
-    d = Download(data)
+    d = opened(data, license)
     policy = d.wiki.get("editPolicy")
     wiki = wikis.new_wiki(db, user, name, text_of(d.wiki.get("name")), text_of(d.wiki.get("summary")), d.license,
                           policy if policy in wikis.POLICIES else "reviewNewcomers")
@@ -285,8 +290,8 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
         pages.index(db, page, revision.source)
         _restore_comments(db, page, entry["comments"])
         aliases += [(page, t) for t in entry.get("formerTitles") or [] if isinstance(t, str)]
-        if n % 50 == 0:
-            db.commit()                     # let other people's changes through now and then
+        if n % 50 == 0 or license:
+            db.commit()                     # let other people's changes through now and then, and while text is converted
     for page, old in aliases:
         try:
             old = clean_title(old)
@@ -312,11 +317,17 @@ def restore(db: Session, user: User, data: IO[bytes], name: str) -> Wiki:
                     db.add(FileVersion(file_id=file.id, data=image, size=len(image), **about(v)))
             db.flush()
     wiki.deleted = False
-    wikis.log(db, wiki, user, "restored this subwiki from a download", wiki.restored_from)
+    wikis.log(db, wiki, user, "imported this subwiki from MediaWiki" if license else "restored this subwiki from a download",
+              wiki.restored_from)
     db.commit()
     if pages.find(db, wiki, HOME) is None:
         first = editing.propose(db, user, wiki, None, HOME, f"Welcome to **{wiki.title}**.\n", "Start the front page")
         first.page.protected = True
+        db.commit()
+    if license and (notes := d.notes(wiki.max_source_bytes)):
+        title = next(t for t in ("Import notes", *(f"Import notes ({n})" for n in range(2, 100)))
+                     if pages.find(db, wiki, t) is None)
+        editing.propose(db, user, wiki, None, title, notes, "List what the import couldn't do")
         db.commit()
     return wiki
 

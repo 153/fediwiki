@@ -25,6 +25,12 @@ LICENSES = {
     "https://creativecommons.org/licenses/by/4.0/": "CC BY 4.0",
     "https://creativecommons.org/publicdomain/zero/1.0/": "CC0 1.0 (public domain)",
 }
+# What text from another wiki may be under. Only an imported subwiki can have the last ones.
+IMPORT_LICENSES = LICENSES | {
+    "https://creativecommons.org/licenses/by-sa/3.0/": "CC BY-SA 3.0",
+    "https://creativecommons.org/licenses/by/3.0/": "CC BY 3.0",
+    "https://www.gnu.org/licenses/fdl-1.3.html": "GNU Free Documentation License 1.3",
+}
 DEFAULT_LICENSE = next(iter(LICENSES))
 POLICIES = {
     "reviewNewcomers": "Review newcomers: each person's first few edits wait for a moderator",
@@ -54,7 +60,7 @@ LOGO_SIZE = 256
 
 
 def license_name(url: str) -> str:
-    return LICENSES.get(url, url)
+    return IMPORT_LICENSES.get(url, url)
 
 
 def log(db: Session, wiki: Wiki | None, actor: User, action: str, detail: str = "") -> None:

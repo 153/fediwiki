@@ -782,7 +782,7 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 9
+    assert SCHEMA_VERSION == 10
     with old.begin() as conn:
         for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
@@ -792,7 +792,8 @@ def test_upgrading(tmp_path):
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
-                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at")), ("deliveries", ("message_id",))):
+                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at")), ("deliveries", ("message_id",)),
+                               ("imports", ("license",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
         conn.exec_driver_sql("INSERT INTO wikis (id, name, domain, local, ap_id, title, description, license, edit_policy, protocol, "
@@ -1573,3 +1574,117 @@ def test_bell(people):
     cat.c.cookies.clear()
     assert cat.c.get("/alerts/count").json() == {"alerts": 0, "about": "", "messages": 0}
     assert "data-count" not in cat.get("/about")
+
+
+MW_HEAD = """<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="de"><siteinfo>
+<sitename>Brotwiki</sitename><base>https://brot.example.org/wiki/Hauptseite</base><case>first-letter</case><namespaces>
+<namespace key="0" case="first-letter" /><namespace key="1">Diskussion</namespace><namespace key="6">Datei</namespace>
+<namespace key="14">Kategorie</namespace></namespaces></siteinfo>"""
+
+
+def mw_page(title, *versions, ns=0, redirect=False):
+    from xml.sax.saxutils import escape
+    out = f"<page><title>{escape(title)}</title><ns>{ns}</ns><id>1</id>" + ('<redirect title="x" />' if redirect else "")
+    for n, (who, text) in enumerate(versions, 1):
+        who = f"<ip>{who}</ip>" if who[:1].isdigit() else f"<username>{who}</username><id>3</id>" if who else ""
+        body = '<text bytes="5" deleted="deleted" />' if text is None else f'<text xml:space="preserve">{escape(text)}</text>'
+        out += (f"<revision><id>{n + 70}</id><timestamp>201{n}-05-06T07:08:09Z</timestamp><contributor>{who}</contributor>"
+                f"<minor /><comment>Change {n}</comment><model>wikitext</model>{body}</revision>")
+    return out + "</page>"
+
+
+def test_mediawiki_text():
+    from fediwiki.mwtext import Site, convert
+    from fediwiki.wikitext import render
+    site = Site("W", "en.wikipedia.org", {"file": (6, "File"), "category": (14, "Category"), "user": (2, "User"), "talk": (1, "Talk")},
+                {"Main Page": "Home", "Bread": "Bread"})
+
+    def to(text):
+        return convert(text, "Rye", site).text.strip()
+    for old, new in {
+        "'''Rye''' is ''good'' and '''''both'''''": "**Rye** is *good* and ***both***",
+        "l'''homme'' et '''x'''": "l'*homme* et **x**",
+        "== Old ==\n=== Newer ===": "## Old\n\n### Newer",
+        "[[bread]]s, [[Bread#Crust|crust]], [[main Page]], [[User:Joe|Joe]]": "[[Bread|breads]], [[Bread#Crust|crust]], [[Home|main Page]], Joe",
+        "[[w:Salt]] [[de:Brot]]": "[w:Salt](https://en.wikipedia.org/wiki/Salt)",
+        "[https://example.com/a_b Site] and https://example.com/x.": "[Site](https://example.com/a_b) and https://example.com/x.",
+        "* a\n** b\n* c\n# d\n## e": "- a\n  - b\n- c\n1. d\n   1. e",
+        "{|\n! A !! B\n|-\n| rowspan=2 | 1 || [[Bread|x]]\n|-\n| 2\n|}": "| A | B |\n|---|---|\n| 1 | [[Bread\\|x]] |\n|  | 2 |",
+        "One<ref name=a>Book</ref> two<ref name=a/>": "One[^1] two[^1]\n\n[^1]: Book",
+        "2 * 3 <nowiki>''x''</nowiki> <code>a*b</code>": "2 \\* 3 ''x'' `a*b`",
+        "{{Odd|1={{Other}}}} and {{nowrap|this}}": "`{{Odd|1={{Other}}}}` and this",
+        "<math>x^2</math> H<sub>2</sub>O": "$x^2$ H₂O",
+        "[[File:A b.JPG|thumb|left|upright=1.2|A ''loaf'']]": "[[File:A_b.jpg|thumb|left|A loaf]]",
+        "Text\n[[Category:Breads|key]]\n[[:Category:Breads]]": "Text\n\n[[:Category:Breads]]\n\nCategory: Breads",
+        "{{Infobox food\n| name = Rye\n| image = Rye.png\n| type = [[Bread]]\n| empty =\n}}":
+            "```infobox\ntitle: Rye\nimage: Rye.png\nType: [[Bread]]\n```",
+        "{{Infobox x|logo=A.svg|photo=[[File:b c.jpeg]]}}": "```infobox\ntitle: Rye\nimage: A.svg.png\nimage: b_c.jpg\n```",
+        "<pre>a\n  b</pre>": "```\na\n  b\n```", "# one\n#: more": "1. one\\\n   more", "#REDIRECT [[bread]]": "#REDIRECT [[Bread]]",
+        "1. not a list\n- nor this": "1\\. not a list\n\\- nor this",
+    }.items():
+        assert to(old) == new, old
+    made = convert("{{Odd}} {{Cite web|title=T|url=https://e.org}}\n<gallery>\nFile:x y.png|X\n</gallery>", "Rye", site)
+    assert made.templates == {"Odd"} and made.pictures == {"x_y.png": "X y.png"}
+    html = render(to("a <script>alert(1)</script> [javascript:alert(1) x] [[File:x.png|\"onerror=alert(1)]]"), "w", "x").html
+    assert "<script" not in html and 'href="javascript' not in html and 'alt="&quot;onerror' in html
+    # Nothing someone can put in a page takes long.
+    from time import perf_counter
+    start = perf_counter()
+    for bad in ("{{", "[[", "<ref>", "{|\n", "'''''", "<s>", "[[File:", "<references>", "{{{a|", "'"):
+        convert(bad * 20_000, "Rye", site)
+    assert perf_counter() - start < 20
+
+
+def test_mediawiki_import(people):
+    import gzip
+    from fediwiki import imports
+    from fediwiki.models import Import, Revision, User
+    ann, bob = people("ann"), people("bob")
+    with db() as s:
+        s.scalar(select(User).where(User.username == ann.name)).is_admin = True
+        s.commit()
+    pages_ = (mw_page("Hauptseite", ("Anna", "Hallo [[roggenbrot]]."))
+              + mw_page("Roggenbrot", ("Anna", "Ein Brot."), ("", None), ("192.0.2.7", "Ein ''Brot''. {{Odd}}\n[[Datei:Korn.png]]\n[[Kategorie:Brote]]"))
+              + mw_page("RoggenBrot", ("Anna", "#REDIRECT [[Roggenbrot]]"), redirect=True)
+              + mw_page("Brot", ("Anna", "#WEITERLEITUNG [[Roggenbrot]]"), redirect=True)
+              + mw_page("Kategorie:Brote", ("Anna", "Alle."), ns=14) + mw_page("Diskussion:Brot", ("Anna", "Hm."), ns=1))
+    good = (MW_HEAD + pages_ + "</mediawiki>").encode()
+    by_sa = "https://creativecommons.org/licenses/by-sa/3.0/"
+
+    def send(who, name, content, license=by_sa):
+        return who.post("/restore", page="/new-wiki", name=name, kind="mediawiki", license=license,
+                        files={"download": ("w.xml", content, "application/xml")})
+    assert send(bob, "brot", good, "").status_code == 400 and send(bob, "brot", good, "https://x.org/").status_code == 400
+    assert send(bob, "brot", gzip.compress(good)).status_code == 303
+    assert bob.c.get("/w/brot").status_code == 404
+    with db() as s:
+        row = s.scalar(select(Import))
+    html = ann.get(f"/admin/imports/{row.id}")
+    for words in ("Brotwiki", "CC BY-SA 3.0", "check it on the old wiki", "talk pages: 1", "Korn.png", "Odd, on 1 page", "Hauptseite → Home", "User:Anna"):
+        assert words in html, words
+    r = ann.post(f"/admin/imports/{row.id}", page="/admin", action="approve")
+    assert r.headers["location"] == "/w/brot", r.text
+    home, rye, notes = (page_of("brot", t) for t in ("Home", "roggenbrot", "Import notes"))
+    assert home.protected and page_of("brot", "Hauptseite").id == home.id
+    with db() as s:
+        rows = list(s.scalars(select(Revision).where(Revision.page_id == rye.id).order_by(Revision.number)))
+        assert [(r.author.username, r.hidden, r.published_at.year) for r in rows] == [("Anna", False, 2011), ("unknown", True, 2012), ("192.0.2.7", False, 2013)]
+        assert rows[0].author.domain == "brot.example.org" and rows[0].license == by_sa and rows[0].minor
+        assert s.get(Revision, notes.revision_id).author.username == bob.name
+        assert "`Korn.png`, for [[Roggenbrot]]" in s.get(Revision, notes.revision_id).source
+    assert "Roggenbrot" in bob.get("/wiki/brot/category/Brote") and "<em>Brot</em>" in bob.get("/w/brot/Roggenbrot")
+    assert "Anna" in bob.get(f"/page/{rye.id}/history") and "Anna" in bob.get("/u/Anna@brot.example.org")
+    assert "Roggenbrot" in bob.c.get("/w/brot/Brot", follow_redirects=True).text
+    assert bob.edit(rye.id, "Mehr.").status_code == 303
+    # What's imported can be downloaded and restored like any other subwiki.
+    copy = bob.c.get("/wiki/brot/download").content
+    assert ann.post("/restore", page="/new-wiki", name="brot2", files={"download": ("w.zip", copy, "application/zip")}).status_code == 303
+
+    bomb = b'<!DOCTYPE m [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]>' + good.replace(b"Hallo", b"&b;")
+    for bad, why in ((b"no", "damaged"), (good[:-40], "damaged"), (bomb, "DOCTYPE"), (b"<html></html>", "start as one"), (gzip.compress(good)[:-30], "damaged"),
+                     ((MW_HEAD + "</mediawiki>").encode(), "no pages"), (good.replace(b"2011-", b"x-"), "no date"),
+                     (good.replace(b"<ns>0", b"<ns>z"), "namespace")):
+        r = send(ann, "eleven", bad)
+        assert r.status_code == 400 and "MediaWiki export" in r.text and why in r.text, why
+    assert ann.c.get("/w/eleven").status_code == 404
+    assert send(ann, "eleven", gzip.compress(good)).headers["location"] == "/w/eleven"      # an admin needs nobody's approval

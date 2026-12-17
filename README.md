@@ -18,6 +18,7 @@ with the account they already have.
 - **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
 - **Leave when you like.** Moderators can download a whole subwiki, with its history and credits, and
   restore it on another server.
+- **Bring a wiki from MediaWiki,** with its history and authors. Wiki text is converted, and a page lists what's left to do by hand.
 - **Follow from other Fediverse software.** Editing takes wiki software, though.
 
 [DESIGN.md](DESIGN.md) explains the choices and what comes next. [PROTOCOL.md](PROTOCOL.md) describes how
@@ -79,7 +80,8 @@ Other commands, each starting with `python -m fediwiki`:
 | `presence.py` | Who's editing a page right now |
 | `comments.py`, `alerts.py`, `bell.py` | Talk pages, watching, alerts, and the bell that counts them |
 | `messages.py` | Private messages, blocking and reports |
-| `archive.py` | Downloading and restoring |
+| `archive.py`, `imports.py` | Downloading and restoring, and imports that wait for an admin |
+| `mediawiki.py`, `mwtext.py` | Reading MediaWiki's export files, and converting its wiki text (no database) |
 | `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |
 | `web/`, `templates/`, `static/` | The site |
 

@@ -50,8 +50,8 @@ def drop(db: Session, row: Import) -> None:
     db.delete(row)
 
 
-def ask(db: Session, user: User, data: IO[bytes], size: int, name: str) -> Import:
-    """Keep the file until an admin has decided. Each person can have one waiting."""
+def ask(db: Session, user: User, data: IO[bytes], size: int, name: str, license: str = "") -> Import:
+    """Keep the file until an admin has decided. Each person can have one waiting. `license`: of a MediaWiki export."""
     from .accounts import check_name_free
     wikis.check_can_create(db, user)
     name = name.strip().lower().lstrip("!")
@@ -69,7 +69,7 @@ def ask(db: Session, user: User, data: IO[bytes], size: int, name: str) -> Impor
     if old is not None:
         drop(db, old)
         db.flush()
-    row = Import(user_id=user.id, name=name, file=f"{secrets.token_hex(16)}.zip", size=size)
+    row = Import(user_id=user.id, name=name, file=f"{secrets.token_hex(16)}{'.xml' if license else '.zip'}", size=size, license=license)
     db.add(row)
     try:
         db.flush()
@@ -114,7 +114,7 @@ def look(db: Session, admin: User, import_id: int) -> tuple[Import, dict | None,
     row = get(db, admin, import_id)
     try:
         with open(path(row), "rb") as f:
-            d = archive.Download(f)
+            d = archive.opened(f, row.license, quick=True)
             titles, people, versions = [], Counter(), 0
             for _, revisions in d.each_page():
                 titles.append(revisions[-1]["name"])
@@ -127,7 +127,10 @@ def look(db: Session, admin: User, import_id: int) -> tuple[Import, dict | None,
     authors = [{"id": clean_line(who, 200), "versions": n, "here": urls.is_local(who)}
                for who, n in people.most_common()]
     authors.sort(key=lambda a: not a["here"])       # words put in our own people's mouths are what to check first
-    return row, {"title": clean_line(text_of(d.wiki.get("name")), 100), "address": clean_line(text_of(d.wiki.get("address")), 200),
+    more = {"missing": sorted(there for there, _ in d.pictures.values()), "left_out": d.left_out.most_common(),
+            "templates": sorted(((name, len(on)) for name, on in d.templates.items()), key=lambda t: (-t[1], t[0])),
+            "renamed": d.renamed} if row.license else {}
+    return row, more | {"title": clean_line(text_of(d.wiki.get("name")), 100), "address": clean_line(text_of(d.wiki.get("address")), 200),
                  "description": clean_line(text_of(d.wiki.get("summary")), 500), "license": d.license,
                  "titles": titles, "versions": versions, "authors": authors,
                  "pictures": [clean_line(entry["name"], 200) for entry in d.files]}, ""
@@ -145,7 +148,7 @@ def approve(db: Session, admin: User, import_id: int) -> Wiki:
         raise ServiceError("Another admin is already importing this.")
     try:
         with open(path(row), "rb") as f:
-            wiki = archive.restore(db, user, f, row.name)
+            wiki = archive.restore(db, user, f, row.name, row.license)
     except BaseException as e:
         db.rollback()
         db.execute(update(Import).where(Import.id == import_id).values(status="waiting"))
@@ -180,7 +183,7 @@ def tidy(db: Session) -> None:
     db.commit()
     if FOLDER.is_dir():
         known = set(db.scalars(select(Import.file).where(Import.status != "refused")))
-        for f in FOLDER.glob("*.zip"):
+        for f in (*FOLDER.glob("*.zip"), *FOLDER.glob("*.xml")):
             if f.name not in known:
                 log.info("removing %s, which belongs to no import", f)
                 f.unlink(missing_ok=True)

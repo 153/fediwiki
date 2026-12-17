@@ -23,5 +23,15 @@
       {% if not user.is_admin %}An admin of this server looks at it first.{% endif %}</p>
     <label>Address for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
     <label>File <input type="file" name="download" required accept=".zip,application/zip"></label>
-    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>{% endif %}
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>
+<details class="card" id="mediawiki"><summary>Import a wiki from MediaWiki</summary>
+  <form method="post" action="/restore" enctype="multipart/form-data">{{ token(csrf) }}<input type="hidden" name="kind" value="mediawiki">
+    <p>On the old wiki, open <b>Special:Export</b>, list the pages, untick “Include only the current revision” to keep their history, and save the file it makes. If you run the old wiki, <code>dumpBackup.php --full</code> makes one of everything.
+      {% if not user.is_admin %}An admin of this server looks at the file first.{% endif %}</p>
+    <p>The pages come with their history, authors, categories and redirects. Talk pages, pages about users, pictures and templates don't. A page called “Import notes” lists what's left to do.</p>
+    <label>Address for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
+    <label>Licence of the old wiki's text <select name="license" required><option value="">Choose…</option>{% for url, name in import_licenses.items() %}<option value="{{ url }}">{{ name }}</option>{% endfor %}</select></label>
+    <p class="hint">It's usually at the bottom of its pages. If it isn't one of these, the text can't be brought here.</p>
+    <label>File <input type="file" name="download" required accept=".xml,.gz,application/xml,text/xml,application/gzip"></label>
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB. It can be packed with gzip.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>{% endif %}
 {% endblock %}

@@ -166,7 +166,7 @@ def search_page(request: Request, q: str = "", wiki: str = "", user: User | None
 @router.get("/new-wiki")
 def new_wiki_page(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     wikis.check_can_create(db, user)
-    return render(request, "new_wiki.html", user, form={}, licenses=wikis.LICENSES, error="",
+    return render(request, "new_wiki.html", user, form={}, licenses=wikis.LICENSES, import_licenses=wikis.IMPORT_LICENSES, error="",
                   asked=imports.of(db, user))
 
 
@@ -179,23 +179,27 @@ def new_wiki(request: Request, name: str = Form(""), title: str = Form(""), desc
     except ServiceError as e:
         db.rollback()
         form = {"name": name, "title": title, "description": description, "license": license, "policy": policy}
-        return render(request, "new_wiki.html", user, status=e.status, form=form, licenses=wikis.LICENSES,
+        return render(request, "new_wiki.html", user, status=e.status, form=form, licenses=wikis.LICENSES, import_licenses=wikis.IMPORT_LICENSES,
                       error=e.message, asked=imports.of(db, user))
     flash(request, f"{wiki.title} is ready. This is its front page.")
     return go(wiki.path)
 
 
 @router.post("/restore", dependencies=FORM)
-def restore(request: Request, name: str = Form(""), download: UploadFile = File(...), user: User = Depends(require_user),
-            db: Session = Depends(get_db)):
+def restore(request: Request, name: str = Form(""), kind: str = Form(""), license: str = Form(""), download: UploadFile = File(...),
+            user: User = Depends(require_user), db: Session = Depends(get_db)):
+    if kind != "mediawiki":
+        license = ""
+    elif license not in wikis.IMPORT_LICENSES:
+        raise ServiceError("Say which licence the wiki's text is under. It's usually at the bottom of its pages.")
     if (download.size or 0) > settings.restore_max_mb * 1_000_000:
         raise ServiceError(f"A download can be at most {settings.restore_max_mb} MB here.", 413)
     if not user.is_admin:
-        imports.ask(db, user, download.file, download.size or 0, name)
+        imports.ask(db, user, download.file, download.size or 0, name, license)
         flash(request, "Sent. An admin of this server will look at it before it's imported.")
         return go("/new-wiki")
     wikis.check_can_create(db, user)
-    wiki = archive.restore(db, user, download.file, name)
+    wiki = archive.restore(db, user, download.file, name, license)
     flash(request, f"{wiki.title} is imported, with its history and credits.")
     return go(wiki.path)
 

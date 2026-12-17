@@ -336,13 +336,13 @@ look for each wiki work, and that communities suffer when the host controls thei
 
 ### Next: try it with real Mastodon and Lemmy servers
 
-Following, finding a page by its address, and replying to talk pages. So far the tests only imitate these servers. Fix what
-turns up. We expect that comments written on Fediwiki don't show in Mastodon, because they're sent in the form Lemmy uses.
+Following, finding a page by its address, and replying to talk pages. So far the tests only imitate these servers. Tests with
+real Fedibbs and Pleroma servers pass (December 2026). Fix what turns up. We expect that comments written on Fediwiki don't show in Mastodon, because they're sent in the form Lemmy uses.
 
 ### Stage 5: bringing people in
 
 1. MediaWiki import, with history and credits. Simple infoboxes are converted. Other templates are kept as text and listed
-   for someone to fix. As with other imports, a server admin approves it
+   for someone to fix. As with other imports, a server admin approves it (built)
 2. Adding pictures to a subwiki from another server (built)
 3. An API for bots: keys that people can take back, limits, and a mark that lets recent changes hide their edits
 4. Small things for moderators: remove a page's old addresses, and choose who can rename pages (built)
@@ -377,7 +377,7 @@ else. Moving between servers can't be tried out properly without them.
 2. Does the automatic move need to come before stage 6?
 3. How do subwikis show up in Lemmy and Mastodon? Pages are credited to a bot account, `@wikibot`, because
    Fedibbs drops posts not credited to an account. Following from a real Fedibbs server works: pages, new
-   pages and edits all arrive. Lemmy and Mastodon are untested.
+   pages and edits all arrive. Tests with real Pleroma pass too. Lemmy and Mastodon are untested.
 4. How is "deleted user" reconciled with CC BY-SA's credit requirement? Needs proper checking.
 
 ## 14. What the code does differently
@@ -395,6 +395,8 @@ else. Moving between servers can't be tried out properly without them.
 | Bringing changes between forks (6) | The text only. New pictures have to be added by hand |
 | Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
+| MediaWiki import (12) | Pictures and talk pages don't come along. The page “Import notes” lists the missing pictures and the templates left as text. The file doesn't name the text's licence, so whoever imports it says, and the admin checks |
+| Authors of imported text (8) | Credited as people of the old wiki, with a link to their page there. They can't claim those versions with an account here |
 | Pictures in messages (7) | Can't be sent. Those from other software are shown as links |
 | Pictures | People can add them once they're past review. A newcomer's picture is refused, not held |
 | Warning that someone else is editing (12) | Only about people on the same server. Edits from elsewhere are combined as usual |
