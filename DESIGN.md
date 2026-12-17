@@ -213,6 +213,8 @@ Rules:
 - Messages aren't encrypted, and the site says so. Admins can't read them on the site. When someone reports a
   conversation, they see its last ten messages.
 - Each person has their own copy. Deleting an account deletes its messages on both sides.
+- At the top of each page, an envelope counts unread messages. A bell counts alerts about watched pages, edits to review and, for
+  admins, reports and other requests. Looking at the alerts quiets the bell, even if edits are still waiting.
 - There are limits on how fast someone can write, and on how many new people they can write to in a day.
 
 ## 8. Moderation, licence and deletion
@@ -345,6 +347,7 @@ turns up. We expect that comments written on Fediwiki don't show in Mastodon, be
 3. An API for bots: keys that people can take back, limits, and a mark that lets recent changes hide their edits
 4. Small things for moderators: remove a page's old addresses, and choose who can rename pages (built)
 5. Descriptions on people's pages, and private messages (built)
+6. A bell for what's new or waiting, and an envelope for messages (built)
 
 ### Stage 6: freedom to move
 

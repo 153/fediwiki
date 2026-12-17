@@ -242,10 +242,6 @@ def reports(db: Session) -> list[tuple[Report, list[dict]]]:
     return [(r, json.loads(r.messages)) for r in db.scalars(select(Report).order_by(Report.id))]
 
 
-def report_count(db: Session) -> int:
-    return db.scalar(select(func.count()).select_from(Report)) or 0
-
-
 def close_report(db: Session, report_id: int) -> None:
     db.execute(delete(Report).where(Report.id == report_id))
     db.commit()

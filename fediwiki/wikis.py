@@ -454,17 +454,18 @@ def held_edits(db: Session, wiki_list: list[Wiki]) -> list[Edit]:
                            .order_by(Edit.id)))
 
 
-def held_count(db: Session, user: User) -> int:
-    """Edits and comments that this person may settle, and forks waiting to be listed."""
+def held_count(db: Session, user: User, since: datetime = datetime.min) -> int:
+    """Edits and comments that this person may settle, and forks waiting to be listed. `since`: only those that came later."""
     ids = [w.id for w in reviewed_by(db, user)]
     if not ids:
         return 0
     mine = [w.id for w in moderated_by(db, user)]
     forks = db.scalar(select(func.count()).select_from(Version).join(Page, Version.page_id == Page.id)
-                      .where(Page.wiki_id.in_(mine), Page.deleted.is_(False), Version.status == "held")) or 0
-    edits = db.scalar(select(func.count()).select_from(Edit).where(Edit.wiki_id.in_(ids), Edit.status == "held")) or 0
+                      .where(Page.wiki_id.in_(mine), Page.deleted.is_(False), Version.status == "held", Version.created_at > since)) or 0
+    edits = db.scalar(select(func.count()).select_from(Edit).where(Edit.wiki_id.in_(ids), Edit.status == "held",
+                                                                             Edit.updated_at > since)) or 0
     return forks + edits + (db.scalar(select(func.count()).select_from(Comment).join(Page, Comment.page_id == Page.id)
-                              .where(Page.wiki_id.in_(ids), Comment.status == "held")) or 0)
+                              .where(Page.wiki_id.in_(ids), Comment.status == "held", Comment.updated_at > since)) or 0)
 
 
 # ---- following ---------------------------------------------------------------------------------

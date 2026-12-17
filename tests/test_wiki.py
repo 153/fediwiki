@@ -638,22 +638,22 @@ def test_watching(people):
     ann.write(w, "Bread", "one")
     page = page_of(w, "Bread")
     assert 'aria-label="Watch this page"' in bob.get(f"/w/{w}/Bread")
-    assert "1 new" not in bob.get("/")
+    assert "about pages" not in bob.get("/")
     r = bob.post(f"/page/{page.id}/watch", back=f"/w/{w}/Bread")
     assert r.status_code == 303 and 'aria-label="Stop watching' in bob.get(f"/w/{w}/Bread")
     ann.edit(page.id, "two")
     ann.edit(page.id, "three")
     bob.edit(page.id, "four")                                                  # their own doesn't count
-    assert ">1 new</a>" in bob.get("/")                                          # both changes are one alert
+    assert "1 about pages" in bob.get("/")                                          # both changes are one alert
     ann.post(f"/page/{page.id}/talk", title="Why?", source="Why four?")
-    assert ">2 new</a>" in bob.get("/")
+    assert "2 about pages" in bob.get("/")
     html = bob.get("/alerts")
     assert f"/page/{page.id}/diff?old=1&amp;new=3" in html and "the latest of 2 changes" in html
     assert "commented on" in html and html.count('class="mark new"') == 2
-    assert "new</a>" not in bob.get("/") and 'class="mark new"' not in bob.get("/alerts")
+    assert "about pages" not in bob.get("/") and 'class="mark new"' not in bob.get("/alerts")
     bob.post(f"/page/{page.id}/watch", stop="1", back="https://evil.example/")
     ann.edit(page.id, "five")
-    assert "new</a>" not in bob.get("/") and "Stop watching" not in bob.get("/alerts")
+    assert "about pages" not in bob.get("/") and "Stop watching" not in bob.get("/alerts")
 
 
 def test_password_reset(people, make_client):
@@ -782,7 +782,7 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 8
+    assert SCHEMA_VERSION == 9
     with old.begin() as conn:
         for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
@@ -792,7 +792,7 @@ def test_upgrading(tmp_path):
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
-                               ("users", ("last_seen_at", "message_policy")), ("deliveries", ("message_id",))):
+                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at")), ("deliveries", ("message_id",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
         conn.exec_driver_sql("INSERT INTO wikis (id, name, domain, local, ap_id, title, description, license, edit_policy, protocol, "
@@ -1418,12 +1418,12 @@ def test_messages(people):
     for to in ("wikibot", "nobody_at_all"):
         assert ann.post(f"/messages/{to}", text="x").status_code == 404
     assert ann.post(f"/messages/{bob.name}", text="Hi <i>Bob</i>\n\nhttps://example.org/").status_code == 303
-    assert "1 message<" in bob.get("/") and "message<" not in ann.get("/")
+    assert 'title="1 new message"' in bob.get("/") and "1 new message" not in ann.get("/")
     assert "1 new" in bob.get("/messages") and "Hi &lt;i&gt;Bob" in bob.get("/messages")
     html = bob.get(f"/messages/{ann.name}")
     assert "<p>Hi &lt;i&gt;Bob&lt;/i&gt;</p>" in html and '<a href="https://example.org/"' in html and 'mark new">new' in html
     assert bob.c.get(f"/messages/{ann.name}").headers["cache-control"] == "no-store"
-    assert "1 message<" not in bob.get("/") and 'mark new">new' not in bob.get(f"/messages/{ann.name}")
+    assert "1 new message" not in bob.get("/") and 'mark new">new' not in bob.get(f"/messages/{ann.name}")
     bob.post(f"/messages/{ann.name}", text="Hello Ann")
     assert "Hello Ann" in ann.get(f"/messages/{bob.name}")
     # Nobody else can see them, whatever they try.
@@ -1529,3 +1529,47 @@ def test_deleting_an_account_deletes_its_messages(people):
     from fediwiki.models import Message
     with db() as s:
         assert s.scalar(select(Message).where(Message.text.in_(("Soon gone", "Why?")))) is None
+
+
+def test_bell(people):
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("bells", policy="reviewNewcomers")
+
+    def rings(who):
+        answer = who.c.get("/alerts/count").json()
+        shown = re.findall(r'<span class="rings"( hidden)?>(\d+)<', who.get("/about"))
+        assert [(int(n), bool(hidden)) for hidden, n in shown] == [(answer[k], not answer[k]) for k in ("messages", "alerts")]
+        return answer["alerts"], answer["about"], answer["messages"]
+    from fediwiki import accounts
+    with db() as s:
+        me = accounts.find_local(s, ann.name)
+        me.is_admin = False
+        s.commit()
+    assert rings(ann) == (0, "", 0)
+    bob.write(w, "Rye", "one")
+    assert rings(ann) == (1, "1 to review", 0) and rings(bob)[0] == 0
+    ann.get(f"/w/{w}")                                             # only looking at the alerts quiets it
+    bob.post(f"/messages/{ann.name}", text="Please look")
+    assert rings(ann) == (1, "1 to review", 1)
+    html = ann.get("/alerts")
+    assert "1 edit, comment or fork to review" in html and "1 new</span>" in html
+    assert rings(ann) == (0, "", 1)                          # a message counts until it's read
+    assert "Review (1)" in ann.get("/")                            # what's waiting can still be seen
+    ann.get(f"/messages/{bob.name}")
+    assert rings(ann) == (0, "", 0)
+    bob.write(w, "Oats", "two")
+    assert rings(ann) == (1, "1 to review", 0)
+    html = ann.get("/alerts")
+    assert "2 edits, comments and forks to review" in html and "1 new</span>" in html
+    with db() as s:
+        accounts.find_local(s, ann.name).is_admin = True
+        s.commit()
+    ann.get("/alerts")
+    cat = people("cat")
+    bob.post(f"/messages/{cat.name}", text="Pills")
+    cat.post(f"/messages/{bob.name}/report", note="Spam")
+    assert "1 reported" in rings(ann)[1] and "reported" not in rings(bob)[1]
+    assert 'href="/admin#reports">' in ann.get("/alerts") and "reported" not in rings(ann)[1]
+    cat.c.cookies.clear()
+    assert cat.c.get("/alerts/count").json() == {"alerts": 0, "about": "", "messages": 0}
+    assert "data-count" not in cat.get("/about")

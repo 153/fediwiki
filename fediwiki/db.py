@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 
 def _add_imports(conn) -> None:
@@ -194,9 +194,13 @@ def _add_messages(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
+def _add_bell(conn) -> None:
+    conn.exec_driver_sql("ALTER TABLE users ADD COLUMN alerts_seen_at DATETIME")
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
                                    5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
-                                   8: _add_messages}
+                                   8: _add_messages, 9: _add_bell}
 
 
 class Base(DeclarativeBase):

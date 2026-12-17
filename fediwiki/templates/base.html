@@ -18,22 +18,18 @@
     <form class="find" action="/search" method="get" role="search">
       <input type="search" name="q" value="{{ q or '' }}" placeholder="Search, or !wiki@server" aria-label="Search, or open a subwiki by its address">
     </form>
+    {% if user %}<span class="signs"><a class="bell" href="/messages" data-count="messages" title="{{ mail ~ ' new' if mail else 'No new' }} message{{ '' if mail == 1 else 's' }}" aria-label="Messages{{ ': ' ~ mail ~ ' new' if mail }}">{{ icon("envelope") }}<span class="rings"{% if not mail %} hidden{% endif %}>{{ '99+' if mail > 99 else mail }}</span></a>
+      <a class="bell" href="/alerts" data-count="alerts" title="{{ rings_about or 'Alerts' }}" aria-label="Alerts{{ ': ' ~ rings_about if rings }}">{{ icon("bell") }}<span class="rings"{% if not rings %} hidden{% endif %}>{{ '99+' if rings > 99 else rings }}</span></a></span>{% endif %}
     <nav aria-label="Your account">
       {% if user %}
-        {% if news %}<a class="waiting" href="/alerts">{{ news }} new</a>{% endif %}
-        {% if mail %}<a class="waiting" href="/messages">{{ mail }} message{{ '' if mail == 1 else 's' }}</a>{% endif %}
-        {% if waiting %}<a class="waiting" href="/review">{{ waiting }} to review</a>{% endif %}
-        {% if to_import %}<a class="waiting" href="/admin#imports">{{ to_import }} to import</a>{% endif %}
-        {% if to_adopt %}<a class="waiting" href="/admin#adoptions">{{ to_adopt }} to adopt</a>{% endif %}
-        {% if reported %}<a class="waiting" href="/admin#reports">{{ reported }} reported</a>{% endif %}
         <details class="menu">
           <summary>{{ user.username }}</summary>
           <div>
             <a href="/u/{{ user.username }}">Your page</a>
-            <a href="/messages">Messages</a>
+            <a href="/messages">Messages{% if mail %} ({{ mail }}){% endif %}</a>
             <a href="/alerts">Alerts</a>
             <a href="/edits">Your edits</a>
-            <a href="/review">Review</a>
+            <a href="/review">Review{% if waits.review %} ({{ waits.review }}){% endif %}</a>
             <a href="/new-wiki">Start a subwiki</a>
             <a href="/settings">Settings</a>
             {% if user.is_admin %}<a href="/admin">Admin</a>{% endif %}
@@ -48,7 +44,7 @@
         <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>
         <button class="to-light" name="mode" value="light" title="Light mode" aria-label="Switch to light mode">{{ icon("sun") }}</button></form>
     </nav>
-    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import or to_adopt or news or mail or reported %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
+    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}</label>
   </div>
 </header>
 <div class="frame{% block frame %}{% endblock %}">

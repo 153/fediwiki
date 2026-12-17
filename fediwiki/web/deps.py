@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
-from .. import __version__, adoption, alerts, comments, editing, imports, messages, pages, pictures, urls, wikis
+from .. import __version__, adoption, bell, comments, editing, messages, pages, pictures, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..models import User, utcnow
@@ -132,18 +132,16 @@ templates.env.globals.update(static_url=static_url, settings=settings, version=_
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
-    waiting = to_import = to_adopt = news = mail = reported = 0
+    mail, rings, about, found = 0, 0, "", []
     if user is not None:
         with SessionLocal() as db:
-            waiting, news, mail = wikis.held_count(db, user), alerts.unseen(db, user), messages.unread(db, user)
-            if user.is_admin:
-                to_import, to_adopt = imports.waiting_count(db), adoption.waiting_count(db)
-                reported = messages.report_count(db)
+            mail, found = messages.unread(db, user), bell.waiting(db, user)
+            rings, about = bell.ring(db, user, found)
     theme, mode = request.cookies.get("theme"), request.cookies.get("mode")
     if theme in MODES and mode is None:         # from when these were one setting
         mode = theme
-    ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), waiting=waiting,
-               to_import=to_import, to_adopt=to_adopt, news=news, mail=mail, reported=reported,
+    ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), mail=mail, rings=rings,
+               rings_about=about, waits={w.kind: w.total for w in found},
                theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=THEMES,
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

@@ -117,7 +117,11 @@ header.site { background: var(--sheet); border-bottom: 1px solid var(--rule); }
 .find { flex: 1; max-width: 28rem; }
 header nav { margin-left: auto; display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
 #menu-open, .menu-button { display: none; }
-.waiting { font-weight: 600; }
+.signs { display: flex; gap: .3rem; margin-left: auto; } .signs ~ nav { margin-left: 0; }
+.bell { position: relative; display: inline-flex; padding: .4rem; border-radius: 4px; color: var(--ink); }
+.bell:hover { background: var(--wash); }
+.rings { position: absolute; top: -.1rem; left: 1.1rem; min-width: 1.2rem; padding: 0 .3rem; border-radius: 1rem; text-align: center;
+  font: 600 .72rem/1.2rem var(--sans); background: var(--danger); color: var(--sheet); } .rings[hidden] { display: none; }
 .mode button { display: inline-flex; padding: .4rem; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
 .mode button:hover { background: var(--wash); filter: none; }
 /* Show the one that changes something: the sun in the dark, the moon in the light. */
@@ -389,7 +393,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   .menu-button { display: inline-flex; position: relative; order: 2; margin: 0 -.6rem 0 0; padding: .6rem; border-radius: 4px; cursor: pointer; }
   #menu-open:checked ~ header .menu-button { background: var(--wash); }
   #menu-open:focus-visible ~ header .menu-button { outline: 2px solid var(--link); }
-  .dot { position: absolute; top: .4rem; right: .35rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--missing); }
+  .signs { order: 2; gap: 0; margin: 0 -1rem 0 0; } .bell { padding: .6rem; } .rings { top: .1rem; left: 1.3rem; }
   .find { order: 3; flex-basis: 100%; max-width: none; }
   .bar > nav { order: 4; flex-basis: 100%; margin: 0; flex-wrap: wrap; } .bar > nav .mode { margin-left: auto; }
   .menu > div { left: 0; right: auto; }

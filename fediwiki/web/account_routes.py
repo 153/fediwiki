@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, adoption, alerts, captcha, imports, messages, pages, ratelimit, wikis
+from .. import accounts, adoption, alerts, bell, captcha, imports, messages, pages, ratelimit, wikis
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
@@ -183,9 +183,17 @@ def alerts_page(request: Request, user: User = Depends(require_user), db: Sessio
     """New ones are marked as new this time, and not the next."""
     rows = alerts.latest(db, user)
     new = {a.id for a in rows if not a.seen}
-    if new:
-        alerts.mark_seen(db, user)
-    return render(request, "alerts.html", user, alerts=rows, new=new, watched=alerts.watched(db, user))
+    found = bell.waiting(db, user)
+    if bell.ring(db, user, found)[0]:
+        bell.look(db, user)
+    return render(request, "alerts.html", user, alerts=rows, new=new, found=found, watched=alerts.watched(db, user))
+
+
+@router.get("/alerts/count")
+def alerts_count(user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    """For the envelope and bell on a page that's been open for a while."""
+    count, about = bell.ring(db, user) if user else (0, "")
+    return JSONResponse({"alerts": count, "about": about, "messages": messages.unread(db, user) if user else 0}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/page/{page_id}/watch", dependencies=FORM)

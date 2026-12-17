@@ -3,6 +3,9 @@
 {% block title %}Alerts · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>Alerts</h1>
+{% if found %}<h2>Waiting for you</h2>
+<ul class="changes">{% for w in found %}<li><a class="what" href="{{ w.path }}">{{ w.text }}</a>{% if w.fresh %} <span class="mark new">{{ w.fresh }} new</span>{% endif %}</li>{% endfor %}</ul>
+<h2>Pages and subwikis</h2>{% endif %}
 {% if not alerts %}<p>Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top.</p>{% endif %}
 <ul class="changes">
 {% for a in alerts %}<li>

@@ -77,7 +77,7 @@ Other commands, each starting with `python -m fediwiki`:
 | `directory.py`, `adoption.py` | The directory of subwikis, and finding someone to run an abandoned one |
 | `pictures.py` | Adding pictures to subwikis on other servers |
 | `presence.py` | Who's editing a page right now |
-| `comments.py`, `alerts.py` | Talk pages, watching and alerts |
+| `comments.py`, `alerts.py`, `bell.py` | Talk pages, watching, alerts, and the bell that counts them |
 | `messages.py` | Private messages, blocking and reports |
 | `archive.py` | Downloading and restoring |
 | `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |

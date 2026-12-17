@@ -31,6 +31,29 @@ for (const menu of document.querySelectorAll("details.menu")) {
   });
 }
 
+// The envelope and bell, on a page that stays open.
+const signs = document.querySelectorAll("[data-count]");
+if (signs.length) {
+  let asked = Date.now();
+  const look = async () => {
+    if (document.hidden || Date.now() - asked < 55000) return;
+    asked = Date.now();
+    try {
+      const now = await (await fetch("/alerts/count")).json();
+      for (const sign of signs) {
+        const kind = sign.dataset.count, count = now[kind], rings = sign.querySelector(".rings");
+        const name = kind === "alerts" ? "Alerts" : "Messages", about = kind === "alerts" ? now.about : `${count} new`;
+        rings.hidden = !count;
+        rings.textContent = count > 99 ? "99+" : count;
+        sign.title = count ? `${name}: ${about}` : name;
+        sign.setAttribute("aria-label", sign.title);
+      }
+    } catch { /* try again later */ }
+  };
+  setInterval(look, 60000);
+  document.addEventListener("visibilitychange", look);
+}
+
 // An edit on its way to another server: reload once there's an answer.
 const watched = document.querySelector("[data-watch]");
 if (watched) {

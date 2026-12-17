@@ -1080,7 +1080,7 @@ def test_34_messages_travel(servers, ann, bob):
     wait_for(lambda: inbox_of(ann)[-1]["status"] == "sent", "word that it arrived")
     assert not ann.server.sql("SELECT 1 FROM deliveries WHERE message_id IS NOT NULL AND payload LIKE '%Hello%'")
     handle = f"{ann.name}@{ann.server.domain}"
-    assert "1 message<" in bob.get("/") and "&lt;b&gt;this" in bob.get(f"/messages/{handle}")
+    assert "1 new message" in bob.get("/") and "&lt;b&gt;this" in bob.get(f"/messages/{handle}")
     assert bob.post(f"/messages/{handle}", text="Hello back").status_code == 303
     answer = wait_for(lambda: [m for m in inbox_of(ann) if m["other"] == bob.id and not m["outgoing"]], "Bob's answer")[-1]
     assert answer["text"] == "Hello back"

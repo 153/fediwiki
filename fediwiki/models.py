@@ -40,6 +40,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     fetched_at: Mapped[datetime | None]
     last_seen_at: Mapped[datetime | None]                     # someone here: when they last used the site, to within hours
+    alerts_seen_at: Mapped[datetime | None]                   # when they last looked at their alerts
     message_policy: Mapped[str] = mapped_column(default="anyone")       # who can write to them: see messages.py
 
     @property
