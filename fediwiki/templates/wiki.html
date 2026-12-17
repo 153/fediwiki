@@ -3,7 +3,7 @@
 {% block look %}{% if wiki.accent %} data-accent="{{ wiki.accent }}"{% endif %}{% endblock %}
 {% block frame %} with-side{% endblock %}
 {% block head %}{% if not indexable %}<meta name="robots" content="noindex">{% endif %}<link rel="alternate" type="application/atom+xml" title="Changes in {{ wiki.title }}" href="/wiki/{{ wiki.handle }}/feed">{% block wiki_head %}{% endblock %}{% endblock %}
-{% block brand %}{% if wiki.logo_url %}<a class="logo" href="{{ wiki.path }}" tabindex="-1" aria-hidden="true"><img src="{{ wiki.logo_url }}" alt=""></a>{% endif %}<div class="brands{{ ' longest' if wiki.title|length > 30 else ' long' if wiki.title|length > 20 }}">
+{% block brand %}{% if wiki.logo_url %}<a class="logo" href="{{ wiki.path }}" tabindex="-1" aria-hidden="true"><img src="{{ wiki.logo_url }}" alt=""></a>{% endif %}<div class="brands{{ ' longest' if wiki.title|length > 28 else ' long' if wiki.title|length > 16 }}">
       <a class="brand" href="{{ wiki.path }}" title="{{ wiki.title }}"><span aria-hidden="true">[[</span>{{ wiki.title }}<span aria-hidden="true">]]</span></a>
       <a class="server" href="/">on {{ settings.name }}</a>
     </div>{% endblock %}

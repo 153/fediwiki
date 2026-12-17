@@ -102,17 +102,22 @@ pre.source { white-space: pre-wrap; }
 .skip:focus { left: 1rem; top: .5rem; background: var(--sheet); padding: .5rem; z-index: 9; }
 
 /* ---- frame ---- */
+/* The header keeps its size, and everything in it its place, on every page. */
+html { scrollbar-gutter: stable; }
 header.site { background: var(--sheet); border-bottom: 1px solid var(--rule); }
-.bar { max-width: 76rem; margin: auto; padding: .6rem 1.25rem; display: flex; align-items: center; gap: 1.25rem; }
-.brand { font: 600 1.25rem var(--serif); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.bar { max-width: 76rem; height: 4.4rem; margin: auto; padding: 0 1.25rem; display: flex; align-items: center; gap: 1.25rem; }
+.lead { flex: 0 0 clamp(17rem, 32vw, 22rem); min-width: 0; display: flex; align-items: center; gap: .75rem; }
+.brand { font: 600 1.35rem var(--serif); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand span { color: var(--link); }
 /* In a subwiki, its own title leads and the server's name comes second. */
-.brands { min-width: 0; max-width: 32rem; line-height: 1.2; }
+.brands { min-width: 0; line-height: 1.2; }
 .brands .brand { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  font-size: 1.5rem; line-height: 1.2; padding-bottom: .12em; white-space: normal; overflow-wrap: anywhere; }
-.logo { flex: none; line-height: 0; margin-right: -.5rem; } .logo img { width: 2.75rem; height: 2.75rem; object-fit: contain; }
-:root[data-accent] header.site { border-bottom: 3px solid var(--link); }
-.server { font-size: .85rem; color: var(--faint); text-decoration: none; }
+  line-height: 1.2; padding-bottom: .12em; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+/* Longer titles are smaller. The longest take two lines. */
+.brands.long .brand { font-size: 1.12rem; } .brands.longest .brand { font-size: 1rem; }
+.logo { flex: none; line-height: 0; } .logo img { width: 2.75rem; height: 2.75rem; object-fit: contain; }
+:root[data-accent] header.site { border-color: var(--link); box-shadow: inset 0 -2px var(--link); }
+.server { display: block; width: fit-content; font-size: .85rem; line-height: 1.1; color: var(--faint); text-decoration: none; }
 .server:hover { text-decoration: underline; }
 .find { flex: 1; max-width: 28rem; }
 header nav { margin-left: auto; display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
@@ -158,6 +163,13 @@ footer.site a { color: inherit; }
 .copy-note { margin: 0; font-size: .88rem; color: var(--faint); }
 .address { font-size: .9rem; color: var(--faint); overflow-wrap: anywhere; }
 .at { opacity: .8; }
+/* Without the script these are only text, so only the script's role makes them look clickable. */
+.copy[role=button] { position: relative; display: inline-block; max-width: 100%; cursor: pointer; }
+.copy[role=button]:hover { color: var(--link); text-decoration: underline dotted; text-underline-offset: .2em; }
+.copy-hint { display: none; } .copy[role=button] + .copy-hint { display: inline; color: var(--faint); }
+.copy.copied::after { content: "Copied"; position: absolute; left: 0; bottom: 100%; z-index: 5; padding: .4em .6em; font: .85rem/1 var(--sans);
+  white-space: nowrap; background: var(--ink); color: var(--sheet); border-radius: 3px; }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- reading ---- */
 .tabs nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-bottom: -1px; }
@@ -386,10 +398,10 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   /* One slim row above the page. Its button shows the rest: search, account and the subwiki's links. */
   #menu-open { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
   #menu-open:not(:checked) ~ header :is(.find, nav, .server), #menu-open:not(:checked) ~ .frame > .side { display: none; }
-  .bar { flex-wrap: wrap; gap: .6rem 1rem; padding: .3rem 1.1rem; }
+  .bar { height: auto; flex-wrap: wrap; gap: .6rem 1rem; padding: .3rem 1.1rem; }
+  .lead { flex: 1; min-height: 2.65rem; gap: .6rem; } #menu-open:checked ~ header .lead { min-height: 3.6rem; }
   .brand, .brands { flex: 1; min-width: 0; }
-  /* Longer titles are smaller. The longest take two lines, which are no taller than the button beside them. */
-  .brands .brand { font-size: 1.3rem; text-wrap: balance; } .brands.long .brand { font-size: 1.12rem; } .brands.longest .brand { font-size: 1rem; }
+  .brand { font-size: 1.3rem; } .brands.long .brand { font-size: 1.05rem; }
   .menu-button { display: inline-flex; position: relative; order: 2; margin: 0 -.6rem 0 0; padding: .6rem; border-radius: 4px; cursor: pointer; }
   #menu-open:checked ~ header .menu-button { background: var(--wash); }
   #menu-open:focus-visible ~ header .menu-button { outline: 2px solid var(--link); }
@@ -399,7 +411,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   .menu > div { left: 0; right: auto; }
   .frame { padding: .8rem 1.1rem 2rem; }
   .frame.with-side { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
-  .logo { margin-right: -.4rem; } .logo img { width: 2.1rem; height: 2.1rem; }
+  .logo img { width: 2.1rem; height: 2.1rem; }
   .tabs { margin-bottom: .8rem; } .tabs nav { gap: 0 clamp(.55rem, 3.4vw, 1rem); } .wide-only { display: none; }
   .side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; border-bottom: 1px solid var(--rule); padding-bottom: .9rem; }
   .side nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; } .copy-note { flex-basis: 100%; }

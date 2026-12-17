@@ -4,7 +4,7 @@
 
 {% macro person(u) %}{% if u.deleted %}<span class="person">deleted user</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.username }}{% if not u.local %}<span class="at">@{{ u.domain }}</span>{% endif %}</a>{% endif %}{% endmacro %}
 
-{% macro address(w) %}<span class="address">!{{ w.name }}<span class="at">@{{ w.domain }}</span></span>{% endmacro %}
+{% macro address(w) %}<span class="address copy">!{{ w.name }}<span class="at">@{{ w.domain }}</span></span>{% endmacro %}
 
 {% macro credit(r) %}{{ person(r.author) }}
 {%- if r.restored_from and r.page.fork_of %} <span class="mark" title="This version is from before the fork. It's copied from the original.">from the original</span>

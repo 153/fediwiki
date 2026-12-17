@@ -90,6 +90,28 @@ for (const link of document.querySelectorAll(".section-link")) {
   });
 }
 
+// Fediverse addresses: a click copies them.
+const said = document.createElement("div");
+said.className = "said";
+said.setAttribute("role", "status");
+document.body.append(said);
+for (const address of document.querySelectorAll(".copy")) {
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(address.textContent.trim()); }
+    catch { getSelection().selectAllChildren(address); return; }                 // ready to copy by hand
+    address.classList.add("copied");
+    said.textContent = "Address copied";
+    setTimeout(() => { address.classList.remove("copied"); said.textContent = ""; }, 1500);
+  };
+  address.setAttribute("role", "button");
+  address.tabIndex = 0;
+  address.title = "Click to copy";
+  address.addEventListener("click", () => { if (getSelection().isCollapsed) copy(); });   // not after selecting a part of it
+  address.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(); }
+  });
+}
+
 const editor = document.querySelector("form.editor");
 if (editor) setUpEditor(editor);
 

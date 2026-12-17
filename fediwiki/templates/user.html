@@ -4,7 +4,7 @@
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <h1>{{ who.label }}</h1>
-<p class="address">@{{ who.username }}<span class="at">@{{ who.domain }}</span>{% if who.is_admin %} <span class="mark">admin</span>{% endif %}{% if who.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
+<p class="address"><span class="copy">@{{ who.username }}<span class="at">@{{ who.domain }}</span></span>{% if who.is_admin %} <span class="mark">admin</span>{% endif %}{% if who.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
 {% if who.bio %}<div class="about">{{ who.bio|lines }}</div>{% elif user and user.id == who.id %}<p class="quiet-text">You haven't said anything about yourself yet.</p>{% endif %}
 {% if user and user.id == who.id %}<p><a class="button quiet small" href="/settings#profile">{{ 'Edit your description' if who.bio else 'Write a description' }}</a></p>
 {% elif user and not who.suspended and not (who.is_bot and who.local) %}<p><a class="button quiet small" href="/messages/{{ who.handle }}#latest">Send a message</a></p>{% endif %}
