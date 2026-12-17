@@ -223,6 +223,14 @@ a.external { text-decoration-style: dotted; }
 .page-foot { color: var(--faint); font-size: .9rem; margin-top: 1rem; max-width: 50rem; }
 .mod { margin-top: .5rem; } .mod form { margin: .6rem 0; } :is(.rename, .old-titles) > summary { width: fit-content; } :is(.rename, .old-titles) > summary::-webkit-details-marker { display: none; } .old-titles { margin: .6rem 0; } summary { cursor: pointer; }
 
+/* ---- messages ---- */
+.messages { display: flex; flex-direction: column; gap: .8rem; margin: 1.2rem 0; max-width: 44rem; }
+.message { max-width: 85%; align-self: flex-start; scroll-margin-top: 1rem; } .message.mine { align-self: flex-end; }
+.message .words { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; overflow-wrap: anywhere; width: fit-content; max-width: 100%; }
+.message.mine .words { background: var(--wash); margin-left: auto; } .message.mine .meta { text-align: right; }
+.message .meta { margin: .2rem .2rem 0; } :is(.words, .about) > :first-child { margin-top: 0; } :is(.words, .about) > :last-child { margin-bottom: 0; }
+.write { max-width: 44rem; } .about { max-width: 44rem; margin-bottom: 1rem; overflow-wrap: anywhere; } .more { margin-top: 2rem; max-width: 44rem; } .more form { margin: 1rem 0; }
+
 /* ---- talk pages ---- */
 .start > summary { width: fit-content; } .start > summary::-webkit-details-marker { display: none; }
 .topic { margin-top: 2rem; border-top: 1px solid var(--rule); max-width: 48rem; } .topic h2 { margin: 1rem 0 .4rem; overflow-wrap: anywhere; }

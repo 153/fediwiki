@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import urls
 from ..accounts import wikibot
-from ..models import Comment, Delivery, Edit, File, Follow, Page, PictureOffer, Revision, User, Wiki, utcnow
+from ..models import Comment, Delivery, Edit, File, Follow, Message, Page, PictureOffer, Revision, User, Wiki, utcnow
 from . import PUBLIC, iso, serialize
 
 
@@ -19,12 +19,13 @@ def wake() -> None:
     worker.wake()
 
 
-def enqueue(db: Session, activity: dict, signer: User | Wiki, inboxes: Iterable[str | None]) -> None:
+def enqueue(db: Session, activity: dict, signer: User | Wiki, inboxes: Iterable[str | None],
+            message_id: int | None = None) -> None:
     from .remote import is_blocked
     payload = json.dumps(serialize.with_context(activity))
     for inbox in dict.fromkeys(i for i in inboxes if i):
         if not urls.is_local(inbox) and not is_blocked(db, inbox):
-            db.add(Delivery(inbox=inbox, payload=payload, signer=signer.ap_id))
+            db.add(Delivery(inbox=inbox, payload=payload, signer=signer.ap_id, message_id=message_id))
 
 
 def _activity(kind: str, actor: str, to: list[str], obj, **more) -> dict:
@@ -76,6 +77,22 @@ def send_comment_removal(db: Session, comment: Comment) -> None:
     wiki = comment.page.wiki
     enqueue(db, _activity("Delete", comment.author.ap_id, [wiki.ap_id, PUBLIC], comment.ap_id, audience=wiki.ap_id),
             comment.author, [wiki.inbox])
+
+
+def send_message(db: Session, message: Message, reply_to: str | None) -> None:
+    activity = _activity("Create", message.owner.ap_id, [message.other.ap_id], serialize.message_object(message, reply_to),
+                         published=iso(message.published_at))
+    enqueue(db, activity, message.owner, [message.other.inbox], message.id)
+
+
+def announce_profile(db: Session, user: User) -> None:
+    """To the servers of people they've written with and subwikis they follow. Others look again within a day or so."""
+    people = db.execute(select(User.shared_inbox, User.inbox).join(Message, Message.other_id == User.id)
+                        .where(Message.owner_id == user.id, User.local.is_(False)).distinct())
+    subwikis = db.execute(select(Wiki.shared_inbox, Wiki.inbox).join(Follow, Follow.wiki_id == Wiki.id)
+                          .where(Follow.user_id == user.id, Wiki.local.is_(False), Wiki.deleted.is_(False)))
+    enqueue(db, _activity("Update", user.ap_id, [PUBLIC], serialize.user_actor(user)), user,
+            [shared or own for shared, own in [*people, *subwikis]])
 
 
 def _follow(user: User, wiki: Wiki, activity_id: str) -> dict:

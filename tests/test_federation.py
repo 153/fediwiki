@@ -645,7 +645,8 @@ def test_23_replies_from_other_software(ann, bob, eve):
     r = ann.post("/wiki/plaza/settings", title="Plaza", policy="open", talk="anyone")
     assert r.status_code == 303
     assert httpx.get(page["ap_id"], headers=AP).json()["commentsEnabled"] is True
-    reply(2, "<p>Just between us</p>", to=(ann.id,))
+    reply(2, "<p>Just between us</p>", to=(ann.id,))                     # it's a message to Ann instead
+    assert inbox_of(ann)[-1]["text"] == "Just between us"
     assert not comments(ann.server, "Square")
     reply(3, '<p><span class="h-card"><a href="x">@<span>plaza</span></a></span> Nice <b>page</b> &lt;b&gt;</p><p>Really</p>')
     first = comments(ann.server, "Square")[-1]
@@ -1056,3 +1057,109 @@ def test_33_forged_pictures(ann, bob, eve):
     signed(bob, message("p8"), inbox, 202)                                                  # again: the same answer, no second row
     assert len(ann.server.sql("SELECT * FROM picture_offers WHERE ap_id LIKE '%/picture/p8'")) == 1
     assert not ann.server.sql("SELECT f.* FROM files f JOIN wikis w ON w.id=f.wiki_id WHERE w.name='snaps4'")
+
+
+def inbox_of(person):
+    """The messages this person has, newest last."""
+    return [dict(r) for r in person.server.sql("SELECT m.*, o.ap_id AS other FROM messages m JOIN users u ON u.id=m.owner_id "
+                                               "JOIN users o ON o.id=m.other_id WHERE u.ap_id=? ORDER BY m.id", person.id)]
+
+
+def send_message(person, to, text):
+    r = person.post("/messages", to=f"{to.name}@{to.server.domain}")
+    assert r.status_code == 303, r.text
+    r = person.post(r.headers["location"], text=text)
+    assert r.status_code == 303, r.text
+
+
+def test_34_messages_travel(servers, ann, bob):
+    text = "Hello\n\nSee https://example.org/  and <b>this</b>"
+    send_message(ann, bob, text)
+    got = wait_for(lambda: inbox_of(bob), "Ann's message")[-1]
+    assert got["text"] == "Hello\n\nSee https://example.org/  and <b>this</b>" and got["other"] == ann.id and not got["seen"]
+    wait_for(lambda: inbox_of(ann)[-1]["status"] == "sent", "word that it arrived")
+    assert not ann.server.sql("SELECT 1 FROM deliveries WHERE message_id IS NOT NULL AND payload LIKE '%Hello%'")
+    handle = f"{ann.name}@{ann.server.domain}"
+    assert "1 message<" in bob.get("/") and "&lt;b&gt;this" in bob.get(f"/messages/{handle}")
+    assert bob.post(f"/messages/{handle}", text="Hello back").status_code == 303
+    answer = wait_for(lambda: [m for m in inbox_of(ann) if m["other"] == bob.id and not m["outgoing"]], "Bob's answer")[-1]
+    assert answer["text"] == "Hello back"
+    note = json.loads(bob.server.sql("SELECT payload FROM deliveries WHERE message_id IS NOT NULL ORDER BY id DESC")[0]["payload"])
+    assert note == {} or note["object"]["inReplyTo"] == got["ap_id"]
+    # Nothing anywhere shows it to others.
+    assert httpx.get(got["ap_id"], headers=AP).status_code != 200 and httpx.get(answer["ap_id"], headers=AP).status_code != 200
+    # It waits for a server that's down.
+    bob.server.stop()
+    try:
+        assert ann.post(f"/messages/{bob.name}@{bob.server.domain}", text="Are you there?").status_code == 303
+        time.sleep(1)
+        assert inbox_of(ann)[-1]["status"] == "sending" and "on its way" in ann.get(f"/messages/{bob.name}@{bob.server.domain}")
+    finally:
+        bob.server.start()
+    wait_for(lambda: inbox_of(bob)[-1]["text"] == "Are you there?", "the message to arrive late")
+    # Someone who blocked the sender gets nothing, and the sender sees that it wasn't delivered.
+    bob.post(f"/messages/{handle}/block")
+    ann.post(f"/messages/{bob.name}@{bob.server.domain}", text="Still there?")
+    wait_for(lambda: inbox_of(ann)[-1]["status"] == "failed", "the refusal")
+    assert "not delivered" in ann.get(f"/messages/{bob.name}@{bob.server.domain}")
+    assert inbox_of(bob)[-1]["text"] == "Are you there?"
+    bob.post(f"/messages/{handle}/block", undo="1")
+
+
+def private_note(person, whom, n, content, kind="Create", status=None, **more):
+    """As Mastodon sends them."""
+    note = {"id": f"{person.server.base}/statuses/m{n}", "type": "Note", "attributedTo": person.id, "to": [whom.id], "cc": [],
+            "content": content, "tag": [{"type": "Mention", "href": whom.id, "name": f"@{whom.name}@{whom.server.domain}"}],
+            "published": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **more}
+    return signed(person, {"id": f"{person.server.base}/statuses/m{n}/{kind}", "type": kind, "actor": person.id,
+                           "to": note["to"], "object": note}, f"{whom.server.base}/ap/u/{whom.name}/inbox", status)
+
+
+MENTION = '<span class="h-card"><a href="x" class="u-url mention">@<span>ann</span></a></span>'
+
+
+def test_35_messages_from_other_software(ann, bob, eve):
+    def latest():
+        rows = [m for m in inbox_of(ann) if m["other"] == eve.id]
+        return rows[-1] if rows else None
+    private_note(eve, ann, 1, f"<p>{MENTION} Hi<br>Ann</p><p>Bye</p>")
+    assert latest()["text"] == "Hi\nAnn\n\nBye"
+    private_note(eve, ann, 1, "<p>sent twice</p>")
+    assert "sent twice" not in {m["text"] for m in inbox_of(ann)}
+    private_note(eve, ann, 1, f"<p>{MENTION} Changed</p>", kind="Update")
+    assert latest()["text"] == "Changed" and "edited" in ann.get(f"/messages/{eve.name}@{eve.server.domain}")
+    private_note(eve, ann, 2, f"<p>{MENTION}</p>", summary="Food", to=[ann.id, bob.id],
+                 attachment=[{"type": "Document", "url": f"{eve.server.base}/cake.jpg"}, {"type": "Document", "url": "javascript:x"}])
+    assert latest()["text"] == f"[Food]\n\nAttached: {eve.server.base}/cake.jpg" and latest()["others"] == 1
+    # Posts for everyone or for followers aren't messages. Nor is anything said in someone else's name.
+    public = "https://www.w3.org/ns/activitystreams#Public"
+    private_note(eve, ann, 3, "<p>All</p>", to=[public, ann.id])
+    private_note(eve, ann, 4, "<p>Fans</p>", to=[f"{eve.id}/followers"], cc=[ann.id])
+    private_note(eve, ann, 5, "<p>Not me</p>", attributedTo=bob.id, status=403)
+    private_note(eve, ann, 6, "<p>Not there</p>", id=f"{bob.server.base}/statuses/9", status=403)
+    assert latest()["text"].startswith("[Food]")
+    # Nobody else can change or take back a message.
+    target = f"{eve.server.base}/statuses/m1"
+    signed(bob, {"id": f"{bob.server.base}/x1", "type": "Update", "actor": bob.id, "to": [ann.id],
+                 "object": {"id": target, "type": "Note", "attributedTo": bob.id, "content": "Hacked"}}, f"{ann.server.base}/inbox")
+    signed(bob, {"id": f"{bob.server.base}/x2", "type": "Delete", "actor": bob.id, "object": target}, f"{ann.server.base}/inbox")
+    assert "Changed" in {m["text"] for m in inbox_of(ann)} and "Hacked" not in {m["text"] for m in inbox_of(ann)}
+    signed(eve, {"id": f"{eve.server.base}/x3", "type": "Delete", "actor": eve.id, "object": {"id": target, "type": "Tombstone"}},
+           f"{ann.server.base}/inbox")
+    assert "Changed" not in {m["text"] for m in inbox_of(ann)}
+    # People choose who can write to them.
+    ann.post("/settings/messages", policy="here")
+    private_note(eve, ann, 7, "<p>Let me in</p>", status=403)
+    ann.post(f"/messages/{eve.name}@{eve.server.domain}", text="All right")
+    private_note(eve, ann, 8, "<p>Thanks</p>")
+    assert latest()["text"] == "Thanks"
+    ann.post("/settings/messages", policy="anyone")
+
+
+def test_36_a_changed_description_travels(ann, bob):
+    send_message(ann, bob, "Look at my page")
+    wait_for(lambda: inbox_of(bob) and inbox_of(bob)[-1]["text"] == "Look at my page", "the message")
+    ann.post("/settings/profile", display_name="Ann B.", bio="Baker.\n\nhttps://example.org/")
+    path = f"/u/{ann.name}@{ann.server.domain}"
+    html = wait_for(lambda: (h := bob.get(path)) and "Baker." in h and h, "Ann's description")
+    assert "Ann B." in html and '<a href="https://example.org/" rel="nofollow noopener">' in html

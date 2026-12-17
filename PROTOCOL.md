@@ -647,7 +647,7 @@ don't know.
 13. A revert adds a new revision with the old text.
 14. An `Offer` signed by someone other than the author is ignored.
 15. An `Accept` from any other subwiki is ignored.
-16. An `Update` or reply from a Mastodon-style account changes nothing.
+16. An `Update` or reply from a Mastodon-style account changes no page.
 17. Announcements that arrive out of order leave the newest revision showing.
 18. A wrong digest is refused.
 19. A comment from another server is shown there and on every server that follows the subwiki, and so is a
@@ -673,6 +673,11 @@ don't know.
     replaced by someone else, and a newcomer's picture are refused.
 33. An offered picture is refused if it's on another server than its author, if it isn't what its digest says, or if it
     can't be read. Nothing is fetched from an address on another server.
+34. A private message and its answer arrive, also after the other server was down. Nobody else can fetch them. One to
+    someone who has blocked the sender is refused, and the sender sees that it wasn't delivered.
+35. Private posts from other software arrive as messages, and can be changed or taken back by their author only. Posts to
+    everyone or to followers don't. People can refuse messages from those they haven't written to.
+36. A changed name or description goes to the servers of people someone has written with.
 
 ## 14. Talk pages
 
@@ -871,3 +876,47 @@ picture and sends the subwiki an `Offer` of it:
   `name-taken`, and `unavailable`, if the picture couldn't be fetched.
 - Repeating, resending and giving up work as in section 8, and the checks on who sent it as in section 9.
 - Followers aren't told. A picture is news once a page shows it.
+
+## 19. People's pages and private messages
+
+Neither needs anything new: both work with Mastodon and other software.
+
+**Descriptions.** A person's `summary` is what they say about themselves, as HTML. When they change it or their name,
+their server sends an `Update` of the person to the servers of the people they've written with and of the subwikis they
+follow. A receiver MUST check that the person signed it.
+
+**Messages.** A private message is a `Create` of a `Note`, sent to the other person's own inbox:
+
+```json
+{
+  "id": "https://b.org/activities/create/m7aa",
+  "type": "Create",
+  "actor": "https://b.org/u/bob",
+  "to": ["https://a.net/u/ann"],
+  "object": {
+    "id": "https://b.org/message/m7aa",
+    "type": "Note",
+    "attributedTo": "https://b.org/u/bob",
+    "to": ["https://a.net/u/ann"],
+    "tag": [{"type": "Mention", "href": "https://a.net/u/ann", "name": "@ann@a.net"}],
+    "inReplyTo": "https://a.net/message/k20d",
+    "content": "<p><a href=\"https://a.net/u/ann\" class=\"u-url mention\">@ann</a> Thanks!</p>",
+    "mediaType": "text/html",
+    "source": {"content": "Thanks!", "mediaType": "text/plain"},
+    "published": "2026-12-17T10:00:00Z"
+  }
+}
+```
+
+- A `Note` is a message if it names someone here in `to` or `cc`, and isn't addressed to the public or to a collection
+  of followers. `wikiComment` MUST NOT be `true`. Other posts MUST NOT be shown as messages, nor messages as comments.
+- The `Note` MUST be on its author's server, and signed by its author.
+- `source` as `text/plain` is what was written. Without it, the receiver takes the words from `content` and leaves out
+  the names at its start.
+- `inReplyTo` is the message before it, if there is one. It lets other software show them together.
+- A message's `id` MUST NOT give away what it says. Fediwiki answers with 404, or asks people to log in.
+- A receiver that won't take a message answers the request with 403. It doesn't say whether the sender is blocked.
+- Its author can change a message with an `Update` of the `Note`, or take it back with a `Delete`. Receivers SHOULD
+  mark one that was changed.
+- Messages aren't encrypted. Servers SHOULD say so where people write them, and SHOULD delete their own copy of
+  the delivery once it has arrived.

@@ -13,7 +13,7 @@ from .config import settings
 from .errors import ServiceError
 from .models import Follow, KeyValue, PasswordReset, Role, User, Wiki, utcnow
 from .security import generate_keypair, hash_password, valid_name, verify_password
-from .wikitext import clean_line, digest
+from .wikitext import clean_line, clean_lines, digest
 
 WIKIBOT = "wikibot"       # pages are credited to this account, for software that needs a person's name on them
 RESERVED = {"actor", "admin", "administrator", "inbox", "root", "support", "system", WIKIBOT}
@@ -104,6 +104,7 @@ def set_password(db: Session, user: User, new: str) -> None:
 
 
 RESET_DAYS = 2
+MAX_BIO = 500
 
 
 def make_reset_link(db: Session, admin: User, who: User) -> str:
@@ -136,9 +137,13 @@ def reset_password(db: Session, token: str, new: str) -> User:
 
 
 def update_profile(db: Session, user: User, display_name: str, bio: str) -> None:
-    user.display_name = clean_line(display_name, 80) or None
-    user.bio = clean_line(bio, 500)
+    from .ap import outbound
+    before = user.display_name, user.bio
+    user.display_name, user.bio = clean_line(display_name, 80) or None, clean_lines(bio, MAX_BIO)
+    if before != (user.display_name, user.bio):
+        outbound.announce_profile(db, user)
     db.commit()
+    outbound.wake()
 
 
 def delete_account(db: Session, user: User, password: str) -> None:
@@ -163,10 +168,11 @@ def delete_account(db: Session, user: User, password: str) -> None:
 
 def forget(db: Session, user: User) -> None:
     """Remove what we know about someone who deleted their account."""
-    from . import adoption, alerts, drafts, pictures
+    from . import adoption, alerts, drafts, messages, pictures
     adoption.forget(db, user)
     alerts.forget(db, user)
     drafts.forget(db, user)
+    messages.forget(db, user)
     pictures.forget(db, user)
     if (reset := db.get(PasswordReset, user.id)) is not None:
         db.delete(reset)

@@ -12,7 +12,7 @@ from datetime import timedelta
 import httpx
 from sqlalchemy import delete, select
 
-from .. import directory, editing, pictures
+from .. import directory, editing, messages, pictures
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
@@ -61,6 +61,9 @@ def _send(delivery_id: int) -> None:
         d.last_error = error
         if error is None:
             d.status = "done"
+            if d.message_id:
+                messages.delivered(db, d.message_id, None)
+                d.payload = "{}"                  # it was private, and isn't needed any more
         elif permanent or utcnow() - d.created_at > GIVE_UP_AFTER:
             d.status = "failed"
             _undeliverable(db, d)
@@ -72,7 +75,9 @@ def _send(delivery_id: int) -> None:
 
 
 def _undeliverable(db, d: Delivery) -> None:
-    """An edit or comment that couldn't be delivered: its author should know."""
+    """An edit, comment or message that couldn't be delivered: its author should know."""
+    if d.message_id:
+        return messages.delivered(db, d.message_id, d.last_error)
     activity = json.loads(d.payload)
     if activity.get("type") == "Offer":
         edit = db.scalar(select(Edit).where(Edit.offer_id == activity["id"], Edit.status == "sending"))

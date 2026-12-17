@@ -40,6 +40,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     fetched_at: Mapped[datetime | None]
     last_seen_at: Mapped[datetime | None]                     # someone here: when they last used the site, to within hours
+    message_policy: Mapped[str] = mapped_column(default="anyone")       # who can write to them: see messages.py
 
     @property
     def handle(self) -> str:
@@ -525,6 +526,52 @@ class Import(Base):
     user: Mapped[User] = relationship()
 
 
+class Message(Base):
+    """One person's copy of a private message. status, if they sent it: sending, sent or failed."""
+    __tablename__ = "messages"
+    __table_args__ = (UniqueConstraint("owner_id", "ap_id"), Index("ix_messages_conversation", "owner_id", "other_id"),
+                      Index("ix_messages_unread", "owner_id", "seen"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    other_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    ap_id: Mapped[str] = mapped_column(index=True)
+    outgoing: Mapped[bool] = mapped_column(default=False)
+    text: Mapped[str] = mapped_column(Text)                 # plain text
+    others: Mapped[int] = mapped_column(default=0)          # how many more people it was sent to
+    edited: Mapped[bool] = mapped_column(default=False)
+    status: Mapped[str] = mapped_column(default="sent")
+    note: Mapped[str] = mapped_column(default="")
+    seen: Mapped[bool] = mapped_column(default=False)
+    published_at: Mapped[datetime] = mapped_column(default=utcnow)
+    owner: Mapped[User] = relationship(foreign_keys=[owner_id])
+    other: Mapped[User] = relationship(foreign_keys=[other_id])
+
+
+class Block(Base):
+    """Someone here who doesn't want messages from someone."""
+    __tablename__ = "blocks"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    other_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Report(Base):
+    """Messages someone here asked the admins to look at."""
+    __tablename__ = "reports"
+    __table_args__ = (UniqueConstraint("user_id", "about_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    about_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[str] = mapped_column(Text, default="")
+    messages: Mapped[str] = mapped_column(Text)             # JSON: what they said, as the person reporting has it
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    about: Mapped[User] = relationship(foreign_keys=[about_id])
+
+
 class LogEntry(Base):
     """Public moderation log."""
     __tablename__ = "log"
@@ -559,6 +606,7 @@ class Delivery(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     next_attempt_at: Mapped[datetime] = mapped_column(default=utcnow)
+    message_id: Mapped[int | None]                   # the private message this carries, if it's one
 
 
 class SeenActivity(Base):

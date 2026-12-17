@@ -782,9 +782,9 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 7
+    assert SCHEMA_VERSION == 8
     with old.begin() as conn:
-        for table in ("picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
+        for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
@@ -792,7 +792,7 @@ def test_upgrading(tmp_path):
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
-                               ("users", ("last_seen_at",))):
+                               ("users", ("last_seen_at", "message_policy")), ("deliveries", ("message_id",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
         conn.exec_driver_sql("INSERT INTO wikis (id, name, domain, local, ap_id, title, description, license, edit_policy, protocol, "
@@ -1390,3 +1390,142 @@ def test_approving_a_rename(people):
     assert cid.post(f"/edits/{edit.id}/approve").status_code == 403 and newest_edit(bob).status == "held"
     ann.post(f"/edits/{edit.id}/approve")
     assert newest_edit(bob).status == "accepted" and page_of(w, "Loaf").id == page.id
+
+
+# ---- descriptions and messages ---------------------------------------------------------------------
+
+
+def test_description(people):
+    ann, bob = people("ann"), people("bob")
+    assert "Write a description" in ann.get(f"/u/{ann.name}") and "Write a description" not in bob.get(f"/u/{ann.name}")
+    bio = "I bake <b>bread</b>.\r\n\r\n\r\n\r\nSee https://example.org/a?b=1&c=(d).\r\nBye"
+    assert ann.post("/settings/profile", display_name="Ann", bio=bio).headers["location"] == f"/u/{ann.name}"
+    html = bob.get(f"/u/{ann.name}")
+    assert "<p>I bake &lt;b&gt;bread&lt;/b&gt;.</p>" in html
+    assert 'See <a href="https://example.org/a?b=1&amp;c=(d)" rel="nofollow noopener">' in html and "</a>.<br>Bye</p>" in html
+    actor = bob.c.get(f"/u/{ann.name}", headers=AP).json()
+    assert actor["summary"].startswith("<p>I bake &lt;b&gt;")
+    ann.post("/settings/profile", display_name="Ann", bio="x" * 900)
+    assert "x" * 500 in bob.get(f"/u/{ann.name}") and "x" * 501 not in bob.get(f"/u/{ann.name}")
+
+
+def test_messages(people):
+    ann, bob, eve = people("ann"), people("bob"), people("eve")
+    assert f'/messages/{bob.name}#latest">Send a message' in ann.get(f"/u/{bob.name}")
+    assert ann.post("/messages", to=f"@{bob.name}").headers["location"] == f"/messages/{bob.name}"
+    assert "couldn&#39;t be found" in ann.post("/messages", to="nobody_at_all").text
+    assert "That&#39;s you" in ann.post("/messages", to=ann.name).text
+    for to in ("wikibot", "nobody_at_all"):
+        assert ann.post(f"/messages/{to}", text="x").status_code == 404
+    assert ann.post(f"/messages/{bob.name}", text="Hi <i>Bob</i>\n\nhttps://example.org/").status_code == 303
+    assert "1 message<" in bob.get("/") and "message<" not in ann.get("/")
+    assert "1 new" in bob.get("/messages") and "Hi &lt;i&gt;Bob" in bob.get("/messages")
+    html = bob.get(f"/messages/{ann.name}")
+    assert "<p>Hi &lt;i&gt;Bob&lt;/i&gt;</p>" in html and '<a href="https://example.org/"' in html and 'mark new">new' in html
+    assert bob.c.get(f"/messages/{ann.name}").headers["cache-control"] == "no-store"
+    assert "1 message<" not in bob.get("/") and 'mark new">new' not in bob.get(f"/messages/{ann.name}")
+    bob.post(f"/messages/{ann.name}", text="Hello Ann")
+    assert "Hello Ann" in ann.get(f"/messages/{bob.name}")
+    # Nobody else can see them, whatever they try.
+    assert "Hello Ann" not in eve.get(f"/messages/{ann.name}") + eve.get("/messages")
+    from fediwiki.models import Message
+    with db() as s:
+        row = s.scalar(select(Message).where(Message.text == "Hello Ann", Message.outgoing))
+    path = row.ap_id.removeprefix("http://testserver")
+    eve.get(path, 404)
+    eve.get(f"/messages/{row.id}/status", 404)
+    assert "Hello Ann" in ann.get(path)
+    eve.c.cookies.clear()
+    for url in ("/messages", f"/messages/{ann.name}", path):
+        assert eve.c.get(url).headers["location"].startswith("/login")
+    assert eve.c.get(path, headers=AP).status_code != 200
+    assert ann.post(f"/messages/{bob.name}", text=" \n ").status_code == 400
+    r = ann.post(f"/messages/{bob.name}", text="y" * 10_001)
+    assert r.status_code == 413 and "y" * 10_001 in r.text                     # it isn't lost
+    # Deleting a conversation leaves the other side alone.
+    assert ann.post(f"/messages/{bob.name}/delete").status_code == 303
+    assert "Hello Ann" not in ann.get(f"/messages/{bob.name}") and "Hello Ann" in bob.get(f"/messages/{ann.name}")
+
+
+def test_many_messages_come_in_parts(people):
+    ann, bob = people("ann"), people("bob")
+    from fediwiki import accounts, messages
+    with db() as s:
+        a, b = accounts.find_local(s, ann.name), accounts.find_local(s, bob.name)
+        for n in range(28):
+            messages.send(s, a, b, f"number {n} here")
+        from fediwiki import ratelimit
+        ratelimit.messages_sent.clear()
+        for n in range(28, 56):
+            messages.send(s, b, a, f"number {n} here")
+    html = ann.get(f"/messages/{bob.name}")
+    assert "number 55 here" in html and "number 6 here" in html and "number 5 here" not in html
+    older = re.search(r'href="(/messages/[^"]+before=\d+)"', html)[1]
+    html = ann.get(older)
+    assert "number 5 here" in html and "number 0 here" in html and "number 6 here" not in html and "Earlier" not in html
+
+
+def test_who_can_write(people):
+    ann, bob = people("ann"), people("bob")
+    assert bob.post("/settings/messages", policy="x").status_code == 400
+    bob.post("/settings/messages", policy="known")
+    r = ann.post(f"/messages/{bob.name}", text="Hi, it's me")
+    assert r.status_code == 403 and "take messages from you" in r.text and "it&#39;s me" in r.text
+    bob.post(f"/messages/{ann.name}", text="You can write now")
+    assert ann.post(f"/messages/{bob.name}", text="Thanks").status_code == 303
+    bob.post("/settings/messages", policy="here")
+    assert bob.post(f"/messages/{ann.name}/block").status_code == 303
+    blocked = ann.post(f"/messages/{bob.name}", text="Hi")
+    assert blocked.status_code == 403 and "take messages from you" in blocked.text and "blocked" not in blocked.text
+    assert bob.post(f"/messages/{ann.name}", text="Hi").status_code == 403
+    assert f"@{ann.name}" in bob.get("/settings")
+    bob.post(f"/messages/{ann.name}/block", undo="1", back="settings")
+    assert ann.post(f"/messages/{bob.name}", text="Hi").status_code == 303
+
+
+def test_message_limits(people):
+    ann, bob = people("ann"), people("bob")
+    from fediwiki import ratelimit
+    for _ in range(30):
+        assert ann.post(f"/messages/{bob.name}", text="again").status_code == 303
+    assert ann.post(f"/messages/{bob.name}", text="again").status_code == 429
+    ratelimit.messages_sent.clear()
+    from fediwiki import accounts
+    with db() as s:
+        me = accounts.find_local(s, ann.name).id
+    for _ in range(14):
+        ratelimit.new_conversations.count((me,))
+    cat = people("cat")
+    assert ann.post(f"/messages/{cat.name}", text="hello").status_code == 429
+    assert ann.post(f"/messages/{bob.name}", text="hello").status_code == 303
+
+
+def test_reporting_messages(people):
+    ann, bob, eve = people("ann"), people("bob"), people("eve")
+    from fediwiki import accounts
+    with db() as s:
+        accounts.find_local(s, eve.name).is_admin = True
+        s.commit()
+    assert bob.post(f"/messages/{ann.name}/report", note="x").status_code == 400
+    ann.post(f"/messages/{bob.name}", text="Buy <my> pills")
+    assert "Buy" not in eve.get("/admin")
+    for note in ("Spam", "Spam!"):
+        assert bob.post(f"/messages/{ann.name}/report", note=note).status_code == 303
+    html = eve.get("/admin")
+    assert "Buy &lt;my&gt; pills" in html and "Spam!" in html and "1 reported" in html
+    number = re.search(r"/admin/reports/(\d+)", html)[1]
+    assert ann.post(f"/admin/reports/{number}").status_code == 403
+    eve.post(f"/admin/reports/{number}", page="/admin")
+    assert "Buy" not in eve.get("/admin")
+
+
+def test_deleting_an_account_deletes_its_messages(people):
+    ann, bob = people("ann"), people("bob")
+    ann.post(f"/messages/{bob.name}", text="Soon gone")
+    bob.post(f"/messages/{ann.name}", text="Why?")
+    assert ann.post("/settings/delete", password="correct horse").status_code == 303
+    assert "Soon gone" not in bob.get("/messages")
+    bob.get(f"/messages/{ann.name}", 410)
+    from fediwiki.models import Message
+    with db() as s:
+        assert s.scalar(select(Message).where(Message.text.in_(("Soon gone", "Why?")))) is None

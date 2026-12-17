@@ -56,6 +56,11 @@ category_checks = Limiter(1, 30 * 60)             # (subwiki, name): asking a se
 
 picture_checks = Limiter(1, 30 * 60)              # (subwiki,): asking a server whether it takes pictures from others
 
+messages_sent = Limiter(30, 10 * 60)              # (person here,)
+new_conversations = Limiter(15, 24 * 3600)        # (person here,): writing to someone new
+messages_received = Limiter(60, 10 * 60)          # (person elsewhere,)
+strangers = Limiter(200, 3600)                    # (server,): first messages from people there
+
 
 def minutes(seconds: int) -> str:
     n = max(1, math.ceil(seconds / 60))

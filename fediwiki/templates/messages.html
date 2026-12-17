@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, when %}
+{% block title %}Messages · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Messages</h1>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+<form class="row" method="post" action="/messages">{{ token(csrf) }}<input name="to" required maxlength="300" value="{{ to }}" placeholder="name or name@server" aria-label="Who to write to" autocapitalize="none"><button>Write</button></form>
+<p class="hint spaced">People on Mastodon and most other Fediverse software can get messages too, and write to you at <strong>@{{ user.username }}@{{ user.domain }}</strong>. You choose who can, in <a href="/settings#messages">Settings</a>.</p>
+{% if not conversations %}<p>No messages yet.</p>{% endif %}
+<ul class="changes">{% for c in conversations %}<li>
+  <div><a class="what" href="/messages/{{ c.other.handle }}#latest">{{ c.other.label }}</a> <span class="address">@{{ c.other.handle }}</span>{% if c.unread %} <span class="mark new">{{ c.unread }} new</span>{% endif %}</div>
+  <div class="meta">{{ when(c.latest.published_at) }}. {% if c.latest.status == 'failed' %}<span class="mark warn">not delivered</span> {% endif %}{{ 'You: ' if c.latest.outgoing }}{{ c.latest.text|truncate(100) }}</div></li>{% endfor %}
+</ul>
+{% endblock %}

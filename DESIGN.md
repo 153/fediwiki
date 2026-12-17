@@ -179,6 +179,7 @@ Rules:
 | Action | Fediwiki and other wiki clients | Mastodon, Lemmy, Fedibbs and the rest |
 |---|---|---|
 | Follow, read, like, share, report | Yes | Yes |
+| Exchange private messages with people here | Yes | Yes, with whoever takes them |
 | Comment on a talk page | Yes | Only if the subwiki turns on outside replies (off by default) |
 | Create, edit, rename, revert or fork pages | Where the subwiki allows it | Never |
 | Approve edits or moderate | If given the role | Never |
@@ -202,6 +203,17 @@ Rules:
 - Comments can be removed by their author or a moderator, but not changed. Removing one erases its text and
   keeps its place, for the sake of the replies.
 - Replies from other software are only taken if they were addressed to the public.
+
+### Messages
+
+- People can write to each other in private, on Fediwiki servers and from Mastodon and other software. It's one person to
+  one person, and plain text.
+- Each person chooses who can write to them: anyone, people on their server, or only those they've written to first. They can
+  also block someone.
+- Messages aren't encrypted, and the site says so. Admins can't read them on the site. When someone reports a
+  conversation, they see its last ten messages.
+- Each person has their own copy. Deleting an account deletes its messages on both sides.
+- There are limits on how fast someone can write, and on how many new people they can write to in a day.
 
 ## 8. Moderation, licence and deletion
 
@@ -332,6 +344,7 @@ turns up. We expect that comments written on Fediwiki don't show in Mastodon, be
 2. Adding pictures to a subwiki from another server (built)
 3. An API for bots: keys that people can take back, limits, and a mark that lets recent changes hide their edits
 4. Small things for moderators: remove a page's old addresses, and choose who can rename pages (built)
+5. Descriptions on people's pages, and private messages (built)
 
 ### Stage 6: freedom to move
 
@@ -379,6 +392,7 @@ else. Moving between servers can't be tried out properly without them.
 | Bringing changes between forks (6) | The text only. New pictures have to be added by hand |
 | Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
+| Pictures in messages (7) | Can't be sent. Those from other software are shown as links |
 | Pictures | People can add them once they're past review. A newcomer's picture is refused, not held |
 | Warning that someone else is editing (12) | Only about people on the same server. Edits from elsewhere are combined as usual |
 | Offering to run an abandoned subwiki (8) | Takes an account on the subwiki's own server |

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, when %}
+{% block title %}{{ who.label }} · Messages · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>{{ who.label }}</h1>
+<p class="address"><a href="/u/{{ who.handle }}">@{{ who.handle }}</a> · <a href="/messages">All messages</a></p>
+{% if earlier %}<p><a href="/messages/{{ who.handle }}?before={{ rows[0].id }}">Earlier messages</a></p>{% endif %}
+<div class="messages">
+{% for m in rows %}<div class="message{% if m.outgoing %} mine{% endif %}"{% if loop.last %} id="latest"{% endif %}>
+  <div class="words">{{ m.text|lines }}</div>
+  <p class="meta">{{ 'You' if m.outgoing else who.label }}, {{ when(m.published_at) }}{% if m.edited %} <span class="mark">edited</span>{% endif %}{% if m.id in new %} <span class="mark new">new</span>{% endif %}
+    {%- if m.others %} <span class="mark" title="Your reply goes only to {{ who.label }}">also sent to {{ m.others }} other{{ '' if m.others == 1 else 's' }}</span>{% endif %}
+    {%- if m.status == 'sending' %} <span data-watch="/messages/{{ m.id }}/status" data-status="sending">· on its way</span>
+    {%- elif m.status == 'failed' %} <span class="mark warn">not delivered</span> {{ m.note }}{% endif %}</p>
+</div>{% else %}<p class="quiet-text">No messages yet.</p>{% endfor %}
+</div>
+{% if before %}<p><a href="/messages/{{ who.handle }}#latest">Newest messages</a></p>{% endif %}
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+{% if blocked %}<form class="notice" method="post" action="/messages/{{ who.handle }}/block">{{ token(csrf) }}<p>You've blocked {{ who.label }}.</p><button class="quiet small" name="undo" value="1">Unblock</button></form>
+{% else %}<form class="write" method="post" action="/messages/{{ who.handle }}">{{ token(csrf) }}
+  <textarea name="text" rows="4" required maxlength="10000" aria-label="Your message">{{ text }}</textarea>
+  <p class="agree">Messages aren't encrypted: whoever runs {{ 'this server' if who.local else 'this server or ' ~ who.domain }} could read them.</p>
+  <button>Send</button></form>{% endif %}
+<details class="more"><summary>Block, report or delete</summary>
+  {% if not blocked %}<form method="post" action="/messages/{{ who.handle }}/block">{{ token(csrf) }}<button class="quiet small">Block {{ who.label }}</button> <span class="hint">They can't send you messages, and aren't told.</span></form>{% endif %}
+  <form method="post" action="/messages/{{ who.handle }}/report">{{ token(csrf) }}<div class="row"><input name="note" maxlength="1000" placeholder="What's wrong?" aria-label="What's wrong"><button class="quiet small">Report</button></div><p class="agree">This shows the admins of this server the last 10 messages here.</p></form>
+  <form method="post" action="/messages/{{ who.handle }}/delete">{{ token(csrf) }}<button class="danger small">Delete this conversation</button> <span class="hint">Only your copy. It can't be undone.</span></form></details>
+{% endblock %}

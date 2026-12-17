@@ -9,6 +9,7 @@ with the account they already have.
   come back to be sorted out, and nothing is lost.
 - **Link to any page on the network:** `[[Bread]]`, or `[[!baking@example.org/Bread]]`.
 - **Talk about each page** with people on every server, and watch pages to hear about changes and replies.
+- **Write to people** in private, on other Fediwiki servers, Mastodon and most other Fediverse software.
 - **Fork a page** when people disagree. The copy keeps its history and says where it came from, and changes can be
   compared and brought over in both directions.
 - **Find subwikis** in a directory of those on every server yours knows.
@@ -77,6 +78,7 @@ Other commands, each starting with `python -m fediwiki`:
 | `pictures.py` | Adding pictures to subwikis on other servers |
 | `presence.py` | Who's editing a page right now |
 | `comments.py`, `alerts.py` | Talk pages, watching and alerts |
+| `messages.py` | Private messages, blocking and reports |
 | `archive.py` | Downloading and restoring |
 | `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |
 | `web/`, `templates/`, `static/` | The site |

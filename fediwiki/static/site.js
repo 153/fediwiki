@@ -38,7 +38,8 @@ if (watched) {
   const look = async () => {
     try {
       const answer = await (await fetch(watched.dataset.watch)).json();
-      if (answer.status && answer.status !== watched.dataset.status) { location.reload(); return; }
+      const typed = [...document.querySelectorAll("textarea")].some((t) => t.value !== t.defaultValue);      // don't lose it
+      if (!typed && answer.status && answer.status !== watched.dataset.status) { location.reload(); return; }
     } catch { /* try again */ }
     wait = Math.min(wait * 1.4, 30000);
     setTimeout(look, wait);

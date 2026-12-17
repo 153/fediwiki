@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from .. import pages, urls
 from ..accounts import wikibot
 from ..config import settings
-from ..models import Comment, Edit, File, Page, PictureOffer, Revision, User, Version, Wiki
+from ..models import Comment, Edit, File, Message, Page, PictureOffer, Revision, User, Version, Wiki
+from ..wikitext import lines_html
 from . import CONTEXT, PUBLIC, iso
 
 MARKDOWN = "text/markdown"
@@ -31,7 +32,7 @@ def user_actor(user: User) -> dict:
         "type": "Service" if user.is_bot else "Person",
         "preferredUsername": user.username,
         "name": user.display_name or user.username,
-        "summary": html.escape(user.bio),
+        "summary": lines_html(user.bio),
         "url": user.url,
         "inbox": user.inbox,
         "outbox": f"{urls.base()}/ap/u/{user.username}/outbox",
@@ -222,6 +223,25 @@ def note_object(db: Session, comment: Comment) -> dict:
         # False: someone's post on other software, which the subwiki took as a comment.
         "wikiComment": not comment.outside,
         "published": iso(comment.published_at),
+    }
+    return {k: v for k, v in obj.items() if v is not None}
+
+
+def message_object(message: Message, reply_to: str | None) -> dict:
+    """The plainest private post there is. Other software needs the mention, to see who it's for."""
+    to = message.other
+    mention = f'<a href="{html.escape(to.url or to.ap_id)}" class="u-url mention">@{html.escape(to.username)}</a> '
+    obj = {
+        "id": message.ap_id,
+        "type": "Note",
+        "attributedTo": message.owner.ap_id,
+        "to": [to.ap_id],
+        "tag": [{"type": "Mention", "href": to.ap_id, "name": f"@{to.username}@{to.domain}"}],
+        "inReplyTo": reply_to,
+        "content": lines_html(message.text).replace("<p>", f"<p>{mention}", 1),
+        "mediaType": "text/html",
+        "source": {"content": message.text, "mediaType": "text/plain"},
+        "published": iso(message.published_at),
     }
     return {k: v for k, v in obj.items() if v is not None}
 

@@ -23,11 +23,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import alerts, pages, urls, wikis
-from ..accounts import instance_keys
+from ..accounts import find_handle, instance_keys
 from ..config import settings
 from ..db import SessionLocal
 from ..models import BlockedServer, Comment, Edit, Follow, Page, Revision, User, Wiki, utcnow
-from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_title, digest,
+from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_lines, clean_title, digest,
                         parse_wiki_address, plain_text, title_key)
 from . import ACCEPT, as_list, id_of, parse_time, text_of
 from .signatures import sign_request
@@ -274,7 +274,7 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
             db.add(user)
         user.username = name
         user.display_name = clean_line(text_of(data.get("name")), 80) or None
-        user.bio = plain_text(text_of(data.get("summary")), 500)
+        user.bio = clean_lines(block_text(text_of(data.get("summary"))), 500)
         user.url, user.inbox = _web_url(data, data.get("url")), _same_host(data, data.get("inbox"))
         user.shared_inbox, user.public_key_pem = _shared_inbox(data), _pem(data)
         user.is_bot, user.fetched_at = data["type"] != "Person", utcnow()
@@ -366,6 +366,36 @@ def get_wiki(db: Session, name: str, domain: str, refresh: bool = False) -> Wiki
     actor = get_actor(db, wiki.ap_id if wiki else webfinger(db, name, domain), refresh=refresh)
     if not isinstance(actor, Wiki):
         raise FetchError(f"{name}@{domain} is a person, not a subwiki")
+    db.commit()
+    return actor
+
+
+@_retried
+def find_person(db: Session, text: str) -> User:
+    """Someone by their address, name@server, or that of their page."""
+    text = text.strip()
+    if text.startswith(("https://", "http://")):
+        ap_id = text
+    else:
+        name, _, domain = text.lstrip("@").partition("@")
+        domain = domain.lower()
+        known = find_handle(db, text)
+        if known is not None:
+            ap_id = known.ap_id
+        elif not domain or domain == settings.domain:
+            raise FetchError("there's nobody by that name on this server", gone=True)
+        elif not DOMAIN_RE.fullmatch(domain) or not name or len(text) > 300:
+            raise FetchError("an address looks like name@example.com", gone=True)
+        else:
+            ap_id = webfinger(db, name, domain)
+    if urls.is_local(ap_id):
+        actor = find_actor(db, ap_id)
+        if actor is None:
+            raise FetchError("there's nobody by that name on this server", gone=True)
+    else:
+        actor = get_actor(db, ap_id)
+    if not isinstance(actor, User):
+        raise FetchError("that's a subwiki, not a person", gone=True)
     db.commit()
     return actor
 

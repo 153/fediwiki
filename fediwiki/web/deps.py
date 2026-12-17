@@ -10,12 +10,14 @@ from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from sqlalchemy.orm import Session
 
-from .. import __version__, adoption, alerts, comments, editing, imports, pages, pictures, urls, wikis
+from .. import __version__, adoption, alerts, comments, editing, imports, messages, pages, pictures, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..models import User, utcnow
+from ..wikitext import lines_html
 
 HERE = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
@@ -120,26 +122,28 @@ def accepted_by(revision) -> str:
     return name if urls.is_local(ap_id) else f"{name}@{urls.host_of(ap_id)}"
 
 
-templates.env.filters.update(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name)
+templates.env.filters.update(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name,
+                             lines=lambda text: Markup(lines_html(text)))
 templates.env.globals.update(static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
                              page_path=urls.page_path, title_path=urls.title_path, accepted_by=accepted_by,
                              REASONS=editing.REASONS, POLICIES=wikis.POLICIES,
-                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, ACCENTS=wikis.ACCENTS,
+                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, MESSAGE_POLICIES=messages.POLICIES, ACCENTS=wikis.ACCENTS,
                              ROLES=wikis.ROLES, RENAMERS=wikis.RENAMERS, PICTURE_REASONS=pictures.REASONS, picture_limit=pictures.limit, SERVER_RULES=wikis.SERVER_RULES, DURATIONS=wikis.DURATIONS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
-    waiting = to_import = to_adopt = news = 0
+    waiting = to_import = to_adopt = news = mail = reported = 0
     if user is not None:
         with SessionLocal() as db:
-            waiting, news = wikis.held_count(db, user), alerts.unseen(db, user)
+            waiting, news, mail = wikis.held_count(db, user), alerts.unseen(db, user), messages.unread(db, user)
             if user.is_admin:
                 to_import, to_adopt = imports.waiting_count(db), adoption.waiting_count(db)
+                reported = messages.report_count(db)
     theme, mode = request.cookies.get("theme"), request.cookies.get("mode")
     if theme in MODES and mode is None:         # from when these were one setting
         mode = theme
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), waiting=waiting,
-               to_import=to_import, to_adopt=to_adopt, news=news,
+               to_import=to_import, to_adopt=to_adopt, news=news, mail=mail, reported=reported,
                theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=THEMES,
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
     return templates.TemplateResponse(request, name, ctx, status_code=status)

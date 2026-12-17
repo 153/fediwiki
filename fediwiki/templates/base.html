@@ -21,13 +21,16 @@
     <nav aria-label="Your account">
       {% if user %}
         {% if news %}<a class="waiting" href="/alerts">{{ news }} new</a>{% endif %}
+        {% if mail %}<a class="waiting" href="/messages">{{ mail }} message{{ '' if mail == 1 else 's' }}</a>{% endif %}
         {% if waiting %}<a class="waiting" href="/review">{{ waiting }} to review</a>{% endif %}
         {% if to_import %}<a class="waiting" href="/admin#imports">{{ to_import }} to import</a>{% endif %}
         {% if to_adopt %}<a class="waiting" href="/admin#adoptions">{{ to_adopt }} to adopt</a>{% endif %}
+        {% if reported %}<a class="waiting" href="/admin#reports">{{ reported }} reported</a>{% endif %}
         <details class="menu">
           <summary>{{ user.username }}</summary>
           <div>
             <a href="/u/{{ user.username }}">Your page</a>
+            <a href="/messages">Messages</a>
             <a href="/alerts">Alerts</a>
             <a href="/edits">Your edits</a>
             <a href="/review">Review</a>
@@ -45,7 +48,7 @@
         <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>
         <button class="to-light" name="mode" value="light" title="Light mode" aria-label="Switch to light mode">{{ icon("sun") }}</button></form>
     </nav>
-    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import or to_adopt or news %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
+    <label class="menu-button" for="menu-open" title="Menu">{{ icon("menu") }}{% if waiting or to_import or to_adopt or news or mail or reported %}<span class="dot" title="Something is waiting for you"></span>{% endif %}</label>
   </div>
 </header>
 <div class="frame{% block frame %}{% endblock %}">

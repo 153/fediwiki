@@ -3,13 +3,18 @@
 {% block title %}Settings · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>Settings</h1>
-<form class="card" method="post" action="/settings/profile">{{ token(csrf) }}<h2>Your page</h2>
+<form class="card" id="profile" method="post" action="/settings/profile">{{ token(csrf) }}<h2>Your page</h2>
   <label>Display name <input name="display_name" value="{{ user.display_name or '' }}" maxlength="80"></label>
-  <label>About you <textarea name="bio" rows="3" maxlength="500">{{ user.bio }}</textarea></label><button>Save</button></form>
+  <label>About you <textarea name="bio" rows="5" maxlength="{{ max_bio }}">{{ user.bio }}</textarea></label>
+  <p class="hint">Up to {{ max_bio }} characters. Everyone can see this on <a href="/u/{{ user.username }}">your page</a>, and so can other servers. Web addresses become links.</p><button>Save</button></form>
+<div class="card" id="messages"><h2>Messages</h2>
+<form method="post" action="/settings/messages">{{ token(csrf) }}<fieldset><legend>Who can send you messages</legend>
+  {% for value, label in MESSAGE_POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ value }}"{% if user.message_policy == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset><button>Save</button></form>
+{% if blocked %}<h3>People you've blocked</h3>{% for b in blocked %}<form class="row" method="post" action="/messages/{{ b.handle }}/block">{{ token(csrf) }}<input type="hidden" name="back" value="settings"><span>@{{ b.handle }}</span> <button class="quiet small" name="undo" value="1">Unblock</button></form>{% endfor %}{% endif %}</div>
 <form class="card" method="post" action="/settings/password">{{ token(csrf) }}<h2>Password</h2>
   <label>Current password <input type="password" name="old" required autocomplete="current-password"></label>
   <label>New password <input type="password" name="new" required minlength="8" autocomplete="new-password"></label><button>Change it</button></form>
 <details class="card"><summary>Delete your account</summary><form method="post" action="/settings/delete">{{ token(csrf) }}
-  <p>Your name, page, follows and roles go, here and on other servers that cooperate. What you wrote stays, credited to “deleted user”. Nobody can take your username afterwards. This can't be undone.</p>
+  <p>Your name, page, messages, follows and roles go, here and on other servers that cooperate. What you wrote in subwikis stays, credited to “deleted user”. Nobody can take your username afterwards. This can't be undone.</p>
   <label>Password <input type="password" name="password" required autocomplete="current-password"></label><button class="danger">Delete my account</button></form></details>
 {% endblock %}

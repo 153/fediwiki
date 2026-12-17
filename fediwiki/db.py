@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 def _add_imports(conn) -> None:
@@ -170,8 +170,33 @@ def _add_picture_offers(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
+def _add_messages(conn) -> None:
+    for sql in (
+        "ALTER TABLE users ADD COLUMN message_policy VARCHAR NOT NULL DEFAULT 'anyone'",
+        "ALTER TABLE deliveries ADD COLUMN message_id INTEGER",
+        """CREATE TABLE messages (
+            id INTEGER NOT NULL PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users (id),
+            other_id INTEGER NOT NULL REFERENCES users (id), ap_id VARCHAR NOT NULL, outgoing BOOLEAN NOT NULL,
+            text TEXT NOT NULL, others INTEGER NOT NULL, edited BOOLEAN NOT NULL, status VARCHAR NOT NULL, note VARCHAR NOT NULL,
+            seen BOOLEAN NOT NULL, published_at DATETIME NOT NULL, UNIQUE (owner_id, ap_id))""",
+        "CREATE INDEX ix_messages_conversation ON messages (owner_id, other_id)",
+        "CREATE INDEX ix_messages_unread ON messages (owner_id, seen)",
+        "CREATE INDEX ix_messages_other_id ON messages (other_id)",
+        "CREATE INDEX ix_messages_ap_id ON messages (ap_id)",
+        """CREATE TABLE blocks (
+            user_id INTEGER NOT NULL REFERENCES users (id), other_id INTEGER NOT NULL REFERENCES users (id),
+            created_at DATETIME NOT NULL, PRIMARY KEY (user_id, other_id))""",
+        """CREATE TABLE reports (
+            id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id),
+            about_id INTEGER NOT NULL REFERENCES users (id), note TEXT NOT NULL, messages TEXT NOT NULL,
+            created_at DATETIME NOT NULL, UNIQUE (user_id, about_id))""",
+    ):
+        conn.exec_driver_sql(sql)
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
-                                   5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers}
+                                   5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
+                                   8: _add_messages}
 
 
 class Base(DeclarativeBase):

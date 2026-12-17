@@ -49,6 +49,10 @@ def new_picture() -> str:              # (id)
     return f"{base()}/picture/{secrets.token_urlsafe(16)}"
 
 
+def new_message() -> str:              # (id)
+    return f"{base()}/message/{secrets.token_urlsafe(16)}"
+
+
 def new_activity(kind: str) -> str:    # (id)
     return f"{base()}/activities/{kind}/{secrets.token_urlsafe(12)}"
 

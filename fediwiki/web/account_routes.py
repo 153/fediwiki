@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, adoption, alerts, captcha, imports, pages, ratelimit, wikis
+from .. import accounts, adoption, alerts, captcha, imports, messages, pages, ratelimit, wikis
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
@@ -145,8 +145,8 @@ def set_theme(theme: str = Form(""), mode: str = Form(""), back: str = Form("/")
 
 
 @router.get("/settings")
-def settings_page(request: Request, user: User = Depends(require_user)):
-    return render(request, "settings.html", user)
+def settings_page(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    return render(request, "settings.html", user, blocked=messages.blocked_by(db, user), max_bio=accounts.MAX_BIO)
 
 
 @router.post("/settings/profile", dependencies=FORM)
@@ -154,7 +154,7 @@ def save_profile(request: Request, display_name: str = Form(""), bio: str = Form
                  user: User = Depends(require_user), db: Session = Depends(get_db)):
     accounts.update_profile(db, user, display_name, bio)
     flash(request, "Saved.")
-    return go("/settings")
+    return go(f"/u/{user.username}")
 
 
 @router.post("/settings/password", dependencies=FORM)
@@ -233,7 +233,7 @@ def admin_page(request: Request, q: str = "", admin: User = Depends(require_admi
     counts = dict(db.execute(select(Delivery.status, func.count()).group_by(Delivery.status)).all())
     problems = db.scalars(select(Delivery).where(Delivery.last_error.is_not(None), Delivery.status != "done")
                           .order_by(Delivery.id.desc()).limit(20))
-    return render(request, "admin.html", admin, q=q, imports=imports.waiting(db),
+    return render(request, "admin.html", admin, q=q, imports=imports.waiting(db), reports=messages.reports(db),
                   offers=[(o, adoption.last_seen(db, o.wiki), wikis.accepted_edits(db, o.wiki, o.user)) for o in adoption.waiting(db)],
                   abandoned={w.id for w in adoption.abandoned(db)}, people=accounts.search(db, q), local_wikis=here,
                   page_counts=wikis.page_counts(db), counts=counts, problems=list(problems),
@@ -276,6 +276,13 @@ def decide_adoption(request: Request, offer_id: int, action: str = Form(""), rea
     row = adoption.decide(db, admin, offer_id, action == "accept", reason)
     flash(request, f"{row.user.username} is a moderator of !{row.wiki.name} now." if action == "accept"
           else f"Turned down. {row.user.username} gets an alert.")
+    return go("/admin")
+
+
+@router.post("/admin/reports/{report_id}", dependencies=FORM)
+def close_report(request: Request, report_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    messages.close_report(db, report_id)
+    flash(request, "The report is closed, and its copy of the messages is deleted.")
     return go("/admin")
 
 

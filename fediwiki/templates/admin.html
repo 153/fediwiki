@@ -8,6 +8,13 @@
 <div class="scroll"><table class="list"><tbody>{% for i in imports %}<tr><td>!{{ i.name }}</td><td>{{ person(i.user) }}</td><td>{{ i.size|size }}</td><td>{{ when(i.created_at) }}</td>
   <td>{% if i.status == 'working' %}being imported{% else %}<a href="/admin/imports/{{ i.id }}">Look inside</a>
     <form class="inline" method="post" action="/admin/imports/{{ i.id }}">{{ token(csrf) }}<button class="quiet small" name="action" value="refuse">Turn down</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if reports %}<h2 id="reports">Reported messages</h2>
+<p>Someone here asked you to look at these. You can't see any other messages.</p>
+{% for r, said in reports %}<div class="card"><p>{{ person(r.user) }} reported {{ person(r.about) }}, {{ when(r.created_at) }}{% if r.about.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
+  {% if r.note %}<blockquote class="said">{{ r.note }}</blockquote>{% endif %}
+  <details><summary>The last {{ said|length }} message{{ '' if said|length == 1 else 's' }}</summary><div class="messages">{% for m in said %}<div class="message{% if m.mine %} mine{% endif %}"><div class="words">{{ m.text|lines }}</div><p class="meta">{{ r.user.label if m.mine else r.about.label }}, {{ m.at }}</p></div>{% endfor %}</div></details>
+  <p class="hint spaced">{% if r.about.local %}You can suspend an account under People.{% else %}You can block their whole server, {{ r.about.domain }}, under Blocked servers.{% endif %}</p>
+  <form method="post" action="/admin/reports/{{ r.id }}">{{ token(csrf) }}<button class="quiet small">Close this report</button></form></div>{% endfor %}{% endif %}
 {% if offers %}<h2 id="adoptions">Offers to run a subwiki</h2>
 <p>Their moderators haven't been here for a long time. If you accept, the person becomes a moderator. Those there were stay moderators too.</p>
 {% for o, seen, edits in offers %}<div class="card"><p>{{ person(o.user) }} would like to run <a href="{{ o.wiki.path }}">{{ o.wiki.title }}</a> <span class="address">!{{ o.wiki.name }}</span></p>

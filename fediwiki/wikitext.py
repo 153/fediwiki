@@ -69,6 +69,32 @@ def block_text(markup: str | None) -> str:
     return normalize_text(re.sub(r"\n{3,}", "\n\n", lines).strip())
 
 
+def clean_lines(text: str | None, limit: int | None = None) -> str:
+    """Plain text of several lines, without anything invisible in it."""
+    text = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    text = "".join(c for c in text if c == "\n" or unicodedata.category(c) not in ("Cc", "Cs"))
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", text)).strip()[:limit].rstrip()
+
+
+_ADDRESS_RE = re.compile(r"https?://[^\s<>\"]+")
+
+
+def lines_html(text: str) -> str:
+    """Plain text as HTML: its paragraphs and line breaks, with web addresses as links."""
+    def linked(line: str) -> str:
+        out, at = "", 0
+        for m in _ADDRESS_RE.finditer(line):
+            url = m[0].rstrip(".,;:!?'*")
+            while url.endswith(")") and url.count(")") > url.count("("):
+                url = url[:-1].rstrip(".,;:!?'*")
+            shown = html.escape(url)
+            out += html.escape(line[at:m.start()]) + f'<a href="{shown}" rel="nofollow noopener">{shown}</a>'
+            at = m.start() + len(url)
+        return out + html.escape(line[at:])
+    return "".join(f"<p>{'<br>'.join(linked(line) for line in part.split(chr(10)))}</p>"
+                   for part in re.split(r"\n{2,}", text) if part.strip())
+
+
 # ---- titles ----------------------------------------------------------------------------------
 
 

@@ -13,9 +13,9 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import accounts, comments, editing, forks, pictures, urls, wikis
+from .. import accounts, comments, editing, forks, messages, pictures, ratelimit, urls, wikis
 from ..models import Comment, Edit, Follow, Page, PictureOffer, Revision, SeenActivity, User, Wiki, utcnow
-from ..wikitext import TitleError, clean_line, clean_title, digest, parse_wiki_address
+from ..wikitext import TitleError, block_text, clean_line, clean_lines, clean_title, digest, parse_wiki_address
 from . import PUBLIC, as_list, id_of, outbound, parse_time, remote, text_of
 from .remote import FetchError
 
@@ -56,7 +56,9 @@ def handle(db: Session, activity: dict, signer: User | Wiki) -> None:
         accounts.forget(db, signer)
     elif kind == "Delete" and isinstance(signer, User):
         _on_comment_removal(db, activity, signer)
-    # Anything else (likes, updates from ordinary accounts) changes nothing here.
+    elif kind == "Update" and isinstance(signer, User):
+        _on_own_update(db, activity, signer)
+    # Anything else (likes, for example) changes nothing here.
     db.commit()
     outbound.wake()
 
@@ -186,13 +188,17 @@ def _is_public(note: dict) -> bool:
 def _on_comment(db: Session, activity: dict, signer: User | Wiki) -> None:
     """A comment from another Fediwiki server, or a reply from other software where the subwiki takes those."""
     data = activity.get("object")
-    if not isinstance(signer, User) or not isinstance(data, dict) or data.get("type") != "Note":
+    if not isinstance(signer, User) or not isinstance(data, dict) or data.get("type") not in ("Note", "ChatMessage"):
         raise Ignored("not a comment")
     note_id, activity_id, host = data.get("id"), activity.get("id"), urls.host_of(signer.ap_id)
     if not isinstance(note_id, str) or not isinstance(activity_id, str) or max(len(note_id), len(activity_id)) > 1000 \
             or urls.host_of(note_id) != host or urls.host_of(activity_id) != host \
             or id_of(data.get("attributedTo")) != signer.ap_id:
         raise Ignored("the comment isn't on its author's server", 403)
+    if people := _meant_for(db, activity, data):
+        return _on_message(db, data, signer, *people)
+    if data["type"] != "Note":
+        raise Ignored("not a comment")
     known = db.scalar(select(Comment).where(Comment.ap_id == note_id))
     if known is not None:                                       # sent again: give the same answer
         if known.author_id == signer.id and known.page.wiki.local and not known.outside:
@@ -248,10 +254,68 @@ def _on_comment(db: Session, activity: dict, signer: User | Wiki) -> None:
     outbound.wake()
 
 
+# ---- private messages to people here ------------------------------------------------------------------------
+
+
+def _meant_for(db: Session, activity: dict, note: dict) -> tuple[list[User], int] | None:
+    """The people here a private note is addressed to, and how many others it went to. A note for everyone, or for
+    all of its author's followers, isn't a message."""
+    to = {a for a in map(id_of, as_list(note.get("to")) + as_list(note.get("cc"))) if a}
+    if note.get("wikiComment") is True or _is_public(note) or _is_public(activity) or len(to) > 100 \
+            or any(a.rstrip("/").endswith("/followers") for a in to):
+        return None
+    people = list(db.scalars(select(User).where(User.ap_id.in_(to), User.local, User.is_bot.is_(False))))
+    return (people, len(to) - 1) if people else None
+
+
+def _message_text(note: dict) -> str:
+    source = note.get("source")
+    if isinstance(source, dict) and source.get("mediaType") == "text/plain" and isinstance(source.get("content"), str):
+        text = source["content"]
+    else:
+        text = re.sub(r"^(?:@\S+\s+)+", "", block_text(text_of(note.get("content"))))        # whom it was addressed to
+        if warning := clean_line(text_of(note.get("summary")), 300):
+            text = f"[{warning}]\n\n{text}"
+    for file in as_list(note.get("attachment"))[:10]:
+        url = file.get("url") if isinstance(file, dict) else None
+        if isinstance(url, str) and url.startswith(("https://", "http://")) and len(url) < 1000:
+            text += f"\n\nAttached: {url}"
+    return clean_lines(text)
+
+
+def _on_message(db: Session, note: dict, signer: User, people: list[User], others: int) -> None:
+    text, published = _message_text(note), parse_time(note.get("published"))
+    if not text or (published is not None and published < utcnow() - TOO_OLD):
+        raise Ignored("an empty or very old message")
+    wanted = [p for p in people if messages.takes(db, p, signer)]
+    if not wanted:
+        raise Ignored("they don't take messages from this person", 403)
+    if not ratelimit.messages_received.allow((signer.id,)) or (
+            not any(messages.has_met(db, p, signer) for p in wanted)
+            and not ratelimit.strangers.allow((urls.host_of(signer.ap_id),))):
+        raise Ignored("too many messages", 429)
+    for person in wanted:
+        messages.receive(db, person, signer, note["id"], text, published, others)
+    db.commit()
+
+
+def _on_own_update(db: Session, activity: dict, signer: User) -> None:
+    """Someone changed their profile, or a message they sent. Nothing else of theirs can change what's here."""
+    data = activity.get("object")
+    if not isinstance(data, dict):
+        return
+    if data.get("id") == signer.ap_id:
+        if data.get("type") in remote.USER_TYPES and data.get("preferredUsername") == signer.username:
+            remote.store_actor(db, data)
+    elif data.get("type") in ("Note", "ChatMessage") and isinstance(data.get("id"), str) and (text := _message_text(data)):
+        messages.change(db, signer, data["id"], text)
+
+
 def _on_comment_removal(db: Session, activity: dict, signer: User) -> None:
     note_id = id_of(activity.get("object"))
     if not note_id or len(note_id) > 1000 or urls.host_of(note_id) != urls.host_of(signer.ap_id):
         return
+    messages.take_back(db, signer, note_id)
     comment = db.scalar(select(Comment).where(Comment.ap_id == note_id))
     if comment is not None:
         if comment.author_id == signer.id and comment.page.wiki.local:
