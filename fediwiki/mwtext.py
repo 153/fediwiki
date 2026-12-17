@@ -510,16 +510,24 @@ class _Page:
         def links(value: str) -> str:
             lines = [re.sub(r"^[*#:;]+\s*", "", line.strip()) for line in value.split("\n")]
             return one_line(self.inline(" · ".join(line for line in lines if line), " "))
+
+        def group(name: str, value: str) -> str:
+            """A list stays one, so what follows each link stays with it. Else the links go on one line."""
+            items = [one_line(self.inline(re.sub(r"^[*#]+\s*", "", line.strip()), " ")) for line in value.split("\n")
+                     if re.match(r"\s*[*#]", line)]
+            items = [item for item in items if item.strip()]
+            if len(items) > 1 and not any(re.match(r"\s*[^*#\s]", line) for line in value.split("\n")):
+                return "\n".join(([f"{name}:"] if name else [""]) + [f"* {item}" for item in items])
+            return f"{name}: {links(value)}" if name else links(value)
         rows = [f"title: {links(about['title'])}"] if about.get("title") else []
         if about.get("above"):
-            rows.append(links(about["above"]))
+            rows.append(group("", about["above"]))
         for n in range(1, 51):
-            group, value = about.get(f"group{n}", ""), about.get(f"list{n}", "")
+            name, value = about.get(f"group{n}", ""), about.get(f"list{n}", "")
             if value:
-                name = re.sub(r"[:\[\]]", "", self.plain(group)).strip()[:80]
-                rows.append(f"{name}: {links(value)}" if name else links(value))
+                rows.append(group(re.sub(r"[:\[\]]", "", self.plain(name)).strip()[:80], value))
         if about.get("below"):
-            rows.append(links(about["below"]))
+            rows.append(group("", about["below"]))
         text = "\n".join(rows)
         # One inside another can't be shown.
         return "" if not rows or "```" in text or "navbox" in text.lower() and "{{" in text else self.block(fence(text, "navbox"), self.as_written(written))

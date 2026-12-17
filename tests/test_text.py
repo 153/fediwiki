@@ -400,3 +400,14 @@ def test_navbox_view_and_edit_links():
     assert '/talk?title=Template%3ABread" title="Talk about this template">T</a>' in shown
     assert "navbox-tools" not in filled("{{Bread}}", absolute=True).html
     assert "navbox-tools" not in html("```navbox\ntitle: A\nB: [[C]]\n```")
+
+
+def test_navbox_groups_as_lists():
+    """A group can be a list, so words can follow a link. Without one, a name is a heading, and the links on a line split."""
+    shown = html("```navbox\nPhilosophers:\n* [[Plato]] (Athens)\n- [[Seneca]]\nMore: [[A]] [[B]]\nAncient\nPart:\n"
+                 "Gone:\n*\n* \n\n* [[C]] (across)\n* [[D]]\n```")
+    assert "<th>Philosophers</th>" in shown and "Plato</a> (Athens)</li>" in shown and "Seneca</a></li>" in shown
+    assert '<th colspan="2" class="part">Part</th>' in shown and "Gone" not in shown
+    assert shown.count("<li>") == 2 + 2 + 2 and '<td colspan="2">\n<ul class="hlist">' in shown and "C</a> (across)</li>" in shown
+    two = html("```navbox\nA:\n* [[X]]\n\n* [[Y]]\n```")
+    assert two.count("<tr>") == 2

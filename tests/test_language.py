@@ -156,6 +156,7 @@ def test_pages(people, code, word, now, gone):  # noqa: F811
     for path in paths:
         shown = ann.get(path)
         assert f'<html lang="{code}"' in shown and word in shown, path
+    assert "<code>*</code>" in ann.get("/help")                       # a name filled in a translated text
     assert now in html.unescape(ann.get(f"/page/{page.id}/history"))
     assert gone in html.unescape(ann.get("/page/99999/history", status=404))
     assert csrf_of(ann.get("/settings"))

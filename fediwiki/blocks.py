@@ -143,8 +143,13 @@ def _items(value: str) -> list[str]:
 def _links(value: str) -> list[Token]:
     """Several in a row, with a dot between each."""
     items = _items(value)
-    if len(items) < 2:
-        return [_words(value)]
+    return _row(items) if len(items) > 1 else [_words(value)]
+
+
+_BULLET_RE = re.compile(r"[*-](?:\s+(.*))?")
+
+
+def _row(items: list[str]) -> list[Token]:
     out = [_open("navbox_list", "ul", **{"class": "hlist"})]
     for item in items:
         out += [_open("navbox_item", "li"), _words(item), _close("navbox_item", "li")]
@@ -155,18 +160,40 @@ def _navbox(text: str, template: str = "") -> list[Token]:
     """Links to related pages, across the end of a page. Its title folds it. `template` is the one it's from, which
     gets links to view and edit it, as in MediaWiki."""
     title, folded, rows = "", False, []
-    for line in text.split("\n")[:MAX_ROWS]:
-        if not line.strip():
+    lines = [line.strip() for line in text.split("\n")[:MAX_ROWS]]        # an empty one ends a list
+
+    def bullets(at: int) -> list[str]:
+        """The items of the bulleted lines from there on, each whole, with whatever follows its link."""
+        found = []
+        while at + len(found) < len(lines) and (b := _BULLET_RE.fullmatch(lines[at + len(found)])):
+            found.append((b[1] or "").strip())
+        return found
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if not line:
             continue
-        m = _FIELD_RE.fullmatch(line.strip())
+        if _BULLET_RE.fullmatch(line):                   # a list without a name goes across
+            items = bullets(i - 1)
+            i += len(items) - 1
+            if any(items):
+                rows += [_open("box_row", "tr"), _open("box_cell", "td", colspan="2"), *_row([x for x in items if x]),
+                         _close("box_cell", "td"), _close("box_row", "tr")]
+            continue
+        m = _FIELD_RE.fullmatch(line)
         name, value = (m[1].strip(), (m[2] or "").strip()) if m else ("", line)
         if name.casefold() == "title" and value and not title:
             title = value
         elif name.casefold() == "folded" and value.casefold() in ("yes", "no"):
             folded = value.casefold() == "yes"
-        elif m and value:
+        elif m and not value and bullets(i) and not any(bullets(i)):  # its blanks were left empty
+            i += len(bullets(i))
+        elif m and (value or (items := [x for x in bullets(i) if x])):
+            if not value:
+                i += len(bullets(i))
             rows += [_open("box_row", "tr"), _open("box_cell", "th"), _words(name), _close("box_cell", "th"),
-                     _open("box_cell", "td"), *_links(value), _close("box_cell", "td"), _close("box_row", "tr")]
+                     _open("box_cell", "td"), *(_links(value) if value else _row(items)), _close("box_cell", "td"), _close("box_row", "tr")]
         else:
             tag = "th" if m else "td"
             rows += [_open("box_row", "tr"), _open("box_cell", tag, **{"colspan": "2"} | ({"class": "part"} if m else {})),

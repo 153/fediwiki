@@ -1621,6 +1621,8 @@ def test_mediawiki_text():
             "```infobox\ntitle: Rye\nimage: Rye.png\nType: [[Bread]]\n```",
         "{{Infobox x|logo=A.svg|photo=[[File:b c.jpeg]]}}": "```infobox\ntitle: Rye\nimage: A.svg.png\nimage: b_c.jpg\n```",
         "<pre>a\n  b</pre>": "```\na\n  b\n```", "# one\n#: more": "1. one\\\n   more", "#REDIRECT [[bread]]": "#REDIRECT [[Bread]]",
+        "{{Navbox|group1=Old|list1=\n* [[Plato]] (Athens)\n* [[Seneca]]\n|below=[[A]] • [[B]]}}":
+            "```navbox\nOld:\n* [[Plato]] (Athens)\n* [[Seneca]]\n[[A]] • [[B]]\n```",
         "1. not a list\n- nor this": "1\\. not a list \\- nor this", "one\ntwo<br>three\n\nfour": "one two\\\nthree\n\nfour",
     }.items():
         assert to(old) == new, old
@@ -1774,7 +1776,7 @@ def test_mediawiki_templates():
     found = {rows[-1]["name"]: (entry, rows[-1]["source"]) for entry, rows in e.each_page()}
     assert set(found) == {"Rye", "Template:Bread", "Template:Stub", "Template:Wrap"}
     assert found["Rye"][1] == ("{{Stub|*rye*}} {{Stub}} `{{Hard|2}}` `{{uses hard}}` {{Wrap|topic=[[Flour|fl]]}}\n\n{{Bread}}\n")
-    assert found["Template:Bread"][1] == "```navbox\ntitle: Breads\nBasics: [[Flour]] · [[Rye bread|Rye]]\n```\n\nCategory: Breads\n"
+    assert found["Template:Bread"][1] == "```navbox\ntitle: Breads\nBasics:\n* [[Flour]]\n* [[Rye bread|Rye]]\n```\n\nCategory: Breads\n"
     assert found["Template:Stub"][1] == "*About {{{1|something}}}, {{PAGENAME}}*\n" and found["Template:Stub"][0]["protected"]
     assert set(e.templates) == {"Hard", "uses hard"}
 
