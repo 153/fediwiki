@@ -2710,6 +2710,25 @@ msgstr "{n} à reprendre"
 msgid "{n} to review"
 msgstr "{n} à examiner"
 
+# ---- blocks.py
+msgid "View this template"
+msgstr "Voir ce modèle"
+
+msgid "V"
+msgstr "V"
+
+msgid "Talk about this template"
+msgstr "Discuter de ce modèle"
+
+msgid "T"
+msgstr "D"
+
+msgid "Edit this template"
+msgstr "Modifier ce modèle"
+
+msgid "E"
+msgstr "M"
+
 # ---- cleanup.py
 msgid "You can't do that to your own account."
 msgstr "Vous ne pouvez pas faire cela à votre propre compte."

@@ -391,3 +391,12 @@ def test_navbox_links_in_a_row():
         assert shown.count("<li>") == 3 and '<ul class="hlist">' in shown and "Spelt · wheat</a></li>" in shown
     assert "<li>" not in html("```navbox\nBasics: [[Flour]] and [[Rye]]\nOne: [[Flour]]\n```")
     assert html("```navbox\n[[Flour]] [[Rye]]\n```").count("<li>") == 2
+
+
+def test_navbox_view_and_edit_links():
+    """A navbox from a template links to the template and its editor, but not in what other servers are sent."""
+    shown = filled("Text\n\n{{Bread}}").html
+    assert '/Template:Bread" title="View this template">V</a>' in shown and '/new?title=Template%3ABread" title="Edit this template">E</a>' in shown
+    assert '/talk?title=Template%3ABread" title="Talk about this template">T</a>' in shown
+    assert "navbox-tools" not in filled("{{Bread}}", absolute=True).html
+    assert "navbox-tools" not in html("```navbox\ntitle: A\nB: [[C]]\n```")

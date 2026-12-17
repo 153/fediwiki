@@ -489,7 +489,7 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
         handle = name if domain == settings.domain else f"{name}@{domain}"
         return (urls.base() if absolute else "") + urls.category_path(handle, title)
 
-    env: dict = {"category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
+    env: dict = {"absolute": absolute, "title": title, "category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
                  "categories": out.categories, "href": href, "missing": set(), "edit": edit,
                  "shown_files": out.files, "self": title_key(title) if title else ""}
     if template is not None:

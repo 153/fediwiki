@@ -851,6 +851,15 @@ def new_page_form(request: Request, handle: str, title: str = "", user: User = D
     return _editor(request, db, user, wiki, None, title=title[:200], source="")
 
 
+@router.get("/wiki/{handle}/talk")
+def talk_by_title(request: Request, handle: str, title: str = "", user: User | None = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    """The talk page of the page with this title, as navboxes link to it."""
+    wiki = find_wiki(request, db, handle, user)
+    page = pages.find(db, wiki, title) if title else None
+    return go(f"/page/{page.id}/talk" if page else urls.page_path(wiki.handle, title) if title else urls.wiki_path(wiki.handle))
+
+
 @router.post("/wiki/{handle}/new", dependencies=FORM)
 def new_page(request: Request, handle: str, title: str = Form(""), source: str = Form(""), summary: str = Form(""),
              replaces: str = Form(""), draft: str = Form(""), user: User = Depends(require_user),

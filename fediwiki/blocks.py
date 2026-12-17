@@ -10,12 +10,15 @@ import html
 import re
 from functools import lru_cache
 from typing import Callable, Iterator
+from urllib.parse import quote
 
 from markdown_it import MarkdownIt
 from markdown_it.rules_block import StateBlock
 from markdown_it.rules_core import StateCore
 from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
+
+from .lang import tr
 
 # Both are ordinary dependencies, but a server that was updated without installing them should still start.
 try:
@@ -148,8 +151,9 @@ def _links(value: str) -> list[Token]:
     return out + [_close("navbox_list", "ul")]
 
 
-def _navbox(text: str) -> list[Token]:
-    """Links to related pages, across the end of a page. Its title folds it."""
+def _navbox(text: str, template: str = "") -> list[Token]:
+    """Links to related pages, across the end of a page. Its title folds it. `template` is the one it's from, which
+    gets links to view and edit it, as in MediaWiki."""
     title, folded, rows = "", False, []
     for line in text.split("\n")[:MAX_ROWS]:
         if not line.strip():
@@ -168,10 +172,25 @@ def _navbox(text: str) -> list[Token]:
             rows += [_open("box_row", "tr"), _open("box_cell", tag, **{"colspan": "2"} | ({"class": "part"} if m else {})),
                      *([_words(name)] if m else _links(value)), _close("box_cell", tag), _close("box_row", "tr")]
     table = [_open("box", "table"), _open("box_body", "tbody"), *rows, _close("box_body", "tbody"), _close("box", "table")] if rows else []
+    tools = [Token("navbox_tools", "", 0, meta={"title": template})] if template else []
     if not title:
-        return [_open("navbox", "section", **{"class": "navbox"}), *table, _close("navbox", "section")]
+        return [_open("navbox", "section", **{"class": "navbox"}), *tools, *table, _close("navbox", "section")]
     return [_open("navbox", "details", **{"class": "navbox"} | ({} if folded else {"open": ""})), _open("navbox_title", "summary"),
-            _words(title), _close("navbox_title", "summary"), *table, _close("navbox", "details")]
+            *tools, _words(title), _close("navbox_title", "summary"), *table, _close("navbox", "details")]
+
+
+def _render_tools(renderer, tokens, idx, options, env) -> str:
+    """V · T · E: the template's page, its talk page and its editor. Not in what's sent to other servers, which have their own."""
+    from .wikitext import Target
+    if env.get("absolute"):
+        return ""
+    title = tokens[idx].meta["title"]
+    target = Target(env["name"], env["domain"], title)
+    links = ((env["href"](target), tr("View this template"), tr("V")),
+             (f"/wiki/{target.handle}/talk?title={quote(title)}", tr("Talk about this template"), tr("T")),
+             (f"/wiki/{target.handle}/new?title={quote(title)}", tr("Edit this template"), tr("E")))
+    return '<span class="navbox-tools">' + " · ".join(
+        f'<a href="{html.escape(href)}" title="{html.escape(about)}">{html.escape(letter)}</a>' for href, about, letter in links) + "</span>"
 
 
 def _gallery(text: str) -> list[Token]:
@@ -192,7 +211,12 @@ def _boxes(state: StateCore) -> None:
     for token in state.tokens:
         name = token.info.strip().casefold() if token.type == "fence" else ""
         if name in BOXES:
-            made = {"infobox": _infobox, "navbox": _navbox, "gallery": _gallery}[name](token.content)
+            if name == "navbox":
+                from .wikitext import is_template
+                own = state.env.get("title", "") if is_template(state.env.get("title", "")) and not token.level else ""
+                made = _navbox(token.content, (token.meta or {}).get("from_template") or own)
+            else:
+                made = {"infobox": _infobox, "gallery": _gallery}[name](token.content)
             for t in made:
                 t.map = token.map
             out += made
@@ -368,6 +392,7 @@ def add_to(md: MarkdownIt) -> None:
     md.inline.ruler.before("escape", "maths", _maths_inline)
     md.block.ruler.before("fence", "maths_block", _maths_block, {"alt": ["paragraph", "blockquote", "list"]})
     md.add_render_rule("maths", _render_maths)
+    md.add_render_rule("navbox_tools", _render_tools)
     md.add_render_rule("maths_block", _render_maths_block)
 
 

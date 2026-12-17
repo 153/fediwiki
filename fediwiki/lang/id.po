@@ -2688,6 +2688,25 @@ msgstr "{n} untuk diambil alih"
 msgid "{n} to review"
 msgstr "{n} untuk ditinjau"
 
+# ---- blocks.py
+msgid "View this template"
+msgstr "Lihat templat ini"
+
+msgid "V"
+msgstr "L"
+
+msgid "Talk about this template"
+msgstr "Bahas templat ini"
+
+msgid "T"
+msgstr "B"
+
+msgid "Edit this template"
+msgstr "Sunting templat ini"
+
+msgid "E"
+msgstr "S"
+
 # ---- cleanup.py
 msgid "You can't do that to your own account."
 msgstr "Anda tidak bisa melakukan itu pada akun sendiri."

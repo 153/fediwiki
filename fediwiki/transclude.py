@@ -252,6 +252,8 @@ def _block(state: StateBlock, start: int, end: int, silent: bool) -> bool:
         token.level += state.level + 1                       # so its headings aren't taken for the page's own
         if token.type == "heading_open":
             token.meta["template"] = True
+        elif token.type == "fence":                          # a navbox shows which template it's from
+            token.meta.setdefault("from_template", call.title)
     state.tokens.extend(out)
     state.line = last + 1
     return True

@@ -223,6 +223,10 @@ h3 > .section-link, h4 > .section-link, h5 > .section-link, h6 > .section-link {
 .infobox .caption, .gallery .caption { display: block; font: .88rem/1.4 var(--sans); color: var(--faint); margin-top: .35rem; }
 .navbox { clear: both; margin: 1.5rem 0 1rem; border: 1px solid var(--rule); background: var(--page); font: .95rem/1.5 var(--sans); overflow-wrap: anywhere; }
 .text > .navbox { max-width: none; } .navbox + .navbox { margin-top: -.6rem; }
+.navbox summary:has(.navbox-tools) { padding-inline: 4.6rem; position: relative; }
+.navbox-tools { position: absolute; left: .7rem; font-size: .8rem; font-weight: normal; color: var(--faint); }
+section.navbox > .navbox-tools { position: static; display: block; padding: .2rem .7rem 0; }
+.navbox-tools a { color: inherit; }
 .navbox summary { background: var(--wash); padding: .35rem .7rem; text-align: center; font-weight: 600; cursor: pointer; }
 .navbox table { display: table; width: 100%; margin: 0; font-size: inherit; } .navbox :is(th, td) { border: 0; padding: .35rem .7rem; vertical-align: top; }
 .navbox tr + tr > *, .navbox summary + table tr > * { border-top: 1px solid var(--rule); }

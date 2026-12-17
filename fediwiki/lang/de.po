@@ -2710,6 +2710,25 @@ msgstr "{n} zu übernehmen"
 msgid "{n} to review"
 msgstr "{n} zu prüfen"
 
+# ---- blocks.py
+msgid "View this template"
+msgstr "Diese Vorlage ansehen"
+
+msgid "V"
+msgstr "A"
+
+msgid "Talk about this template"
+msgstr "Über diese Vorlage diskutieren"
+
+msgid "T"
+msgstr "D"
+
+msgid "Edit this template"
+msgstr "Diese Vorlage bearbeiten"
+
+msgid "E"
+msgstr "B"
+
 # ---- cleanup.py
 msgid "You can't do that to your own account."
 msgstr "Mit deinem eigenen Konto geht das nicht."

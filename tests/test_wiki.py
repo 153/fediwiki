@@ -1701,6 +1701,10 @@ def test_templates_on_a_server(people):
     ann.write(w, "Rye", "Dark.\n\n{{Bread}}")
     html = ann.get(f"/w/{w}/Rye")
     assert 'class="navbox"' in html and "Shows the breads" not in html and f'/wiki/{w}/category/Breads' in html
+    edit = f"/wiki/{w}/new?title=Template%3ABread"
+    talk = f"/wiki/{w}/talk?title=Template%3ABread"
+    assert ann.c.get(talk, follow_redirects=False).headers["location"] == f"/page/{template.id}/talk"
+    assert f'href="{edit}"' in html and ann.c.get(edit, follow_redirects=False).headers["location"] == f"/page/{template.id}/edit"
     assert "Rye" in ann.get(f"/wiki/{w}/category/Breads")
     html = ann.get(f"/w/{w}/Template:Bread")
     assert '<code class="copy">{{Bread}}</code>' in html and "Shows the breads" in html
