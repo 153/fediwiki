@@ -9,12 +9,12 @@
 {% if offers %}<h2 id="yours">Yours, not there yet</h2>
 <ul class="changes">{% for o in offers %}<li{% if o.status == 'sending' %} data-watch="/pictures/{{ o.id }}/status" data-status="sending"{% endif %}>
   <div><strong>{{ o.name }}</strong>{% if o.replaces %} <span class="mark">replacement</span>{% endif %}
-    {% if o.status == 'sending' %}<span class="state waiting">On its way to {{ wiki.domain }}</span>{% else %}<span class="state bad">{{ 'Not accepted' if o.status == 'refused' else 'No answer' }}</span>{% endif %}</div>
-  <div class="meta">{{ when(o.published_at) }}{% if o.status != 'sending' %}. {{ PICTURE_REASONS.get(o.reason, '') }}{% if o.note and o.note != PICTURE_REASONS.get(o.reason) %} {{ o.note }}{% endif %}{% endif %}</div>
+    {% if o.status == 'sending' %}<span class="state waiting">On its way to {{ wiki.domain }}</span>{% else %}<span class="state bad">{{ tr('Not accepted') if o.status == 'refused' else tr('No answer') }}</span>{% endif %}</div>
+  <div class="meta">{{ when(o.published_at) }}{% if o.status != 'sending' %}. {{ PICTURE_REASONS.get(o.reason, '') }}{% if o.note and o.note|say != PICTURE_REASONS.get(o.reason) %} {{ o.note|say }}{% endif %}{% endif %}</div>
   {% if o.status != 'sending' %}<form method="post" action="/pictures/{{ o.id }}/dismiss">{{ token(csrf) }}<button class="quiet small">Take off this list</button></form>{% endif %}</li>{% endfor %}</ul>
 <h2>All of them</h2>{% endif %}
 {% if not unreachable %}<ul class="pictures">{% for f in files %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ f.name|urlencode }}"><img src="{{ folder }}{{ f.name|urlencode }}?width=400" alt="" loading="lazy"></a>
-  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{% if wiki.local %}{{ f.size|size }}, added{% else %}Added{% endif %}{% if f.created_at %} {{ when(f.created_at) }}{% endif %} by {{ f.uploader or 'someone' }}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>{% endif %}
+  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{% if wiki.local %}{{ f.size|size }}, {% endif %}{% if f.created_at %}added {{ when(f.created_at) }} by {{ f.uploader or tr('someone') }}{% else %}added by {{ f.uploader or tr('someone') }}{% endif %}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>{% endif %}
 {% if more %}<p>There are more. <a href="{{ wiki.files_url }}" rel="noopener">All pictures on {{ wiki.domain }}</a></p>{% endif %}
 {% if user and settings.upload_max_mb %}
 {% if wiki.local or wiki.max_picture_bytes %}

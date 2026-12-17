@@ -12,13 +12,13 @@
 <p>Someone here asked you to look at these. You can't see any other messages.</p>
 {% for r, said in reports %}<div class="card"><p>{{ person(r.user) }} reported {{ person(r.about) }}, {{ when(r.created_at) }}{% if r.about.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
   {% if r.note %}<blockquote class="said">{{ r.note }}</blockquote>{% endif %}
-  <details><summary>The last {{ said|length }} message{{ '' if said|length == 1 else 's' }}</summary><div class="messages">{% for m in said %}<div class="message{% if m.mine %} mine{% endif %}"><div class="words">{{ m.text|lines }}</div><p class="meta">{{ r.user.label if m.mine else r.about.label }}, {{ m.at }}</p></div>{% endfor %}</div></details>
+  <details><summary>{{ many('The last message', 'The last {n} messages', said|length) }}</summary><div class="messages">{% for m in said %}<div class="message{% if m.mine %} mine{% endif %}"><div class="words">{{ m.text|lines }}</div><p class="meta">{{ r.user.label if m.mine else r.about.label }}, {{ m.at }}</p></div>{% endfor %}</div></details>
   <p class="hint spaced">{% if r.about.local %}You can suspend an account under People.{% else %}You can block their whole server, {{ r.about.domain }}, under Blocked servers.{% endif %}</p>
   <form method="post" action="/admin/reports/{{ r.id }}">{{ token(csrf) }}<button class="quiet small">Close this report</button></form></div>{% endfor %}{% endif %}
 {% if offers %}<h2 id="adoptions">Offers to run a subwiki</h2>
 <p>Their moderators haven't been here for a long time. If you accept, the person becomes a moderator. Those there were stay moderators too.</p>
 {% for o, seen, edits in offers %}<div class="card"><p>{{ person(o.user) }} would like to run <a href="{{ o.wiki.path }}">{{ o.wiki.title }}</a> <span class="address">!{{ o.wiki.name }}</span></p>
-  <p class="meta">{{ when(o.created_at) }}. {{ edits }} accepted edit{{ '' if edits == 1 else 's' }} there. {% if seen %}A moderator was last here {{ when(seen) }}.{% else %}It has no moderators.{% endif %}
+  <p class="meta">{{ when(o.created_at) }}. {{ many('{n} accepted edit there.', '{n} accepted edits there.', edits) }} {% if seen %}A moderator was last here {{ when(seen) }}.{% else %}It has no moderators.{% endif %}
     {% if o.wiki_id not in abandoned %}<span class="mark warn">a moderator is back</span>{% endif %}</p>
   <blockquote class="said">{{ o.note }}</blockquote>
   <form method="post" action="/admin/adoptions/{{ o.id }}" class="decide">{{ token(csrf) }}<button name="action" value="accept">Accept</button>
@@ -27,19 +27,19 @@
 <form class="row" action="/admin"><input type="search" name="q" value="{{ q }}" aria-label="Find someone"><button class="quiet">Find</button></form>
 <div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td>
   <td>{% if u.id != user.id %}<form class="inline" method="post" action="/admin/user">{{ token(csrf) }}<input type="hidden" name="username" value="{{ u.username }}">
-    <button class="quiet small" name="action" value="{{ 'unsuspend' if u.suspended else 'suspend' }}">{{ 'Lift suspension' if u.suspended else 'Suspend' }}</button>
-    <button class="quiet small" name="action" value="{{ 'unadmin' if u.is_admin else 'admin' }}">{{ 'Remove as admin' if u.is_admin else 'Make admin' }}</button>
+    <button class="quiet small" name="action" value="{{ 'unsuspend' if u.suspended else 'suspend' }}">{{ tr('Lift suspension') if u.suspended else tr('Suspend') }}</button>
+    <button class="quiet small" name="action" value="{{ 'unadmin' if u.is_admin else 'admin' }}">{{ tr('Remove as admin') if u.is_admin else tr('Make admin') }}</button>
     {% if not u.suspended %}<button class="quiet small" formaction="/admin/reset">Password reset link</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <p class="hint">If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server.</p>
 <h2>Subwikis</h2>
-<div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}{% if w.id in abandoned %} <span class="mark warn" title="None of its moderators has been here for {{ settings.adoption_days }} days">nobody in charge</span>{% endif %}</td><td>{{ page_counts.get(w.id, 0) }} pages</td><td>started {{ when(w.created_at) }}</td>
-  <td><form method="post" action="/admin/wiki">{{ token(csrf) }}<input type="hidden" name="name" value="{{ w.name }}"><button class="{{ 'quiet' if w.deleted else 'danger' }} small" name="action" value="{{ 'restore' if w.deleted else 'delete' }}">{{ 'Bring back' if w.deleted else 'Delete' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
+<div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}{% if w.id in abandoned %} <span class="mark warn" title="None of its moderators has been here for {{ settings.adoption_days }} days">nobody in charge</span>{% endif %}</td><td>{{ many('{n} page', '{n} pages', page_counts.get(w.id, 0)) }}</td><td>started {{ when(w.created_at) }}</td>
+  <td><form method="post" action="/admin/wiki">{{ token(csrf) }}<input type="hidden" name="name" value="{{ w.name }}"><button class="{{ 'quiet' if w.deleted else 'danger' }} small" name="action" value="{{ 'restore' if w.deleted else 'delete' }}">{{ tr('Bring back') if w.deleted else tr('Delete') }}</button></form></td></tr>{% endfor %}</tbody></table></div>
 <h2>Blocked servers</h2>
 <p>Nothing is sent to them, taken from them, or shown from them.</p>
 <div class="scroll"><table class="list"><tbody>{% for b in blocked %}<tr><td>{{ b.domain }}</td><td>{{ b.note }}</td><td><form method="post" action="/admin/server">{{ token(csrf) }}<input type="hidden" name="domain" value="{{ b.domain }}"><button class="quiet small" name="remove" value="1">Unblock</button></form></td></tr>{% endfor %}</tbody></table></div>
 <form class="row" method="post" action="/admin/server">{{ token(csrf) }}<input name="domain" required placeholder="example.com" aria-label="Server"><input name="note" placeholder="Why" aria-label="Why"><button>Block</button></form>
 <h2>Deliveries to other servers</h2>
-<p>{{ counts.get('pending', 0) }} waiting, {{ counts.get('done', 0) }} delivered and {{ counts.get('failed', 0) }} failed in the last two weeks.</p>
+<p>{% set pending, done, failed = counts.get('pending', 0), counts.get('done', 0), counts.get('failed', 0) %}{{ pending }} waiting, {{ done }} delivered and {{ failed }} failed in the last two weeks.</p>
 {% if problems %}<div class="scroll"><table class="list"><tbody>{% for d in problems %}<tr><td>{{ d.inbox }}</td><td>{{ d.last_error }}</td><td>{{ d.status }}, tried {{ d.attempts }}×</td></tr>{% endfor %}</tbody></table></div>
 <form method="post" action="/admin/retry">{{ token(csrf) }}<button class="quiet">Try them all again now</button></form>{% endif %}
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "wiki.html" %}
 {% from "macros.html" import token, when %}
 {% from "icons.html" import icon %}
-{% block title %}{{ 'Edit ' ~ page.title if page else 'New page' }} · {{ wiki.title }}{% endblock %}
+{% block title %}{% if page %}Edit {{ page.title }}{% else %}New page{% endif %} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% if page %}{% set tab = 'edit' %}{% include "page_tabs.html" %}{% endif %}
 {% set locked = page and page.protected and not moderator %}
@@ -10,12 +10,12 @@
 <p class="notice">Only this subwiki's moderators can edit this page. You can still read and copy its text.</p>
 <label>Text <textarea rows="24" readonly class="source">{{ source }}</textarea></label>
 {% else %}
-<h1>{{ 'Edit “' ~ section.title ~ '”' if section else 'Edit “' ~ page.title ~ '”' if page else 'New page in ' ~ wiki.title }}</h1>
+<h1>{% if section %}Edit “{{ section.title }}”{% elif page %}Edit “{{ page.title }}”{% else %}New page in {{ wiki.title }}{% endif %}</h1>
 {% if section %}<p>This is one section of “{{ page.title }}”. <a href="/page/{{ page.id }}/edit">Edit the whole page</a></p>{% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
-{% for d in other_drafts[:3] %}<p class="notice">You have a draft{% if page %} of {{ 'a section of ' if d.section else '' }}this page{% else %} of a new page{% if d.title %}, “{{ d.title }}”{% endif %}{% endif %}, from {{ when(d.updated_at) }}. <a href="/drafts/{{ d.id }}">Open it</a></p>{% endfor %}
+{% for d in other_drafts[:3] %}<p class="notice">{% if page and d.section %}You have a draft of a section of this page, from {{ when(d.updated_at) }}.{% elif page %}You have a draft of this page, from {{ when(d.updated_at) }}.{% elif d.title %}You have a draft of a new page, “{{ d.title }}”, from {{ when(d.updated_at) }}.{% else %}You have a draft of a new page, from {{ when(d.updated_at) }}.{% endif %} <a href="/drafts/{{ d.id }}">Open it</a></p>{% endfor %}
 {% if draft and base and base.number < page.revision_number %}<p class="notice">This page has changed since you started this draft. Your changes are combined with the others' when you save.</p>{% endif %}
-{% if page %}<p class="notice also-editing" role="status"{% if not also_editing %} hidden{% endif %}><strong>{{ also_editing }}</strong> <span>{{ 'are' if ' and ' in also_editing else 'is' }}</span> editing this page right now. You can go on: changes in different places are combined.</p>{% endif %}
+{% if page %}<p class="notice also-editing" role="status"{% if not also_editing %} hidden{% endif %}><strong>{{ also_editing }}</strong> You can go on: changes in different places are combined.</p>{% endif %}
 {% if bringing %}<p class="notice">Changes from <a href="{{ bringing.path }}">{{ bringing.title }}</a> in !{{ bringing.wiki.handle }} are combined into the text below. Look through it, then save. Pictures aren't brought along.</p>{% endif %}
 {% if fixing and bringing %}<p class="notice warn">Where both changed the same lines, both versions are below, between
   <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. The second one is from {{ bringing.title }}. Keep what the page should say, delete the marks, and save.</p>
@@ -89,7 +89,7 @@
         </span>
       </div>
       </div>
-      <div class="suggest-holder"><textarea id="source" name="source" rows="24"{% if not section %} required{% endif %} spellcheck="true">{{ source }}</textarea>
+      <div class="suggest-holder"><textarea{{ written_in }} id="source" name="source" rows="24"{% if not section %} required{% endif %} spellcheck="true">{{ source }}</textarea>
         <ul class="suggest" role="listbox" hidden></ul></div>
     </div>
     <section class="preview" aria-label="Preview" hidden>
@@ -101,7 +101,7 @@
   {% if page %}<label class="choice"><input type="checkbox" name="minor" value="1"{% if minor %} checked{% endif %}> This is a minor edit, like fixing a spelling mistake</label>{% endif %}
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
-  <p class="buttons"><button>{{ 'Save' if page else 'Create page' }}</button>
+  <p class="buttons"><button>{{ tr('Save') if page else tr('Create page') }}</button>
     <button class="quiet" formaction="/drafts" formnovalidate>Save draft</button>
     <a href="{{ page.path if page else wiki.path }}{% if section %}#{{ section.anchor|urlencode }}{% endif %}">Cancel</a> <span class="draft-note meta" role="status"></span></p>
 </form>

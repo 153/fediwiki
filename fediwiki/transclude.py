@@ -17,6 +17,7 @@ from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 
 from .blocks import BOXES, lines_with_kind
+from .lang import tr
 
 MAX_DEPTH = 10                      # templates inside templates
 MAX_USES = 500                      # in one page, counting those inside templates
@@ -161,16 +162,16 @@ class Filler:
         key = title_key(call.title)
         self.used.setdefault(key, call.title)
         if key in self.stack:
-            return None, "A template can't show itself"
+            return None, tr("A template can't show itself")
         if len(self.stack) >= MAX_DEPTH:
-            return None, "There are too many templates inside each other here"
+            return None, tr("There are too many templates inside each other here")
         if self.uses >= MAX_USES or self.size >= MAX_FILLED:
-            return None, "The page uses too many templates to show this one"
+            return None, tr("The page uses too many templates to show this one")
         if key not in self.sources:
             self.sources[key] = self.find(call.title)
         source = self.sources[key]
         if source is None:
-            return None, "There's no template with this name yet"
+            return None, tr("There's no template with this name yet")
         if (key, written) not in self.filled:
             self.filled[key, written] = fill(source, call.args, self.page, len(self.filled) + 1)
         return self.filled[key, written], ""
@@ -224,7 +225,7 @@ def _block(state: StateBlock, start: int, end: int, silent: bool) -> bool:
         if not silent:
             state.push("paragraph_open", "p", 1).attrSet("class", "template-end")
             token = state.push("inline", "", 0)
-            token.content, token.children, token.map = "Pages that use this template don't show what's below.", [], [start, last + 1]
+            token.content, token.children, token.map = tr("Pages that use this template don't show what's below."), [], [start, last + 1]
             state.push("paragraph_close", "p", -1)
             state.line = last + 1
         return True
@@ -280,7 +281,7 @@ def _inline(state: StateInline, silent: bool) -> bool:
             token = state.push("template_link", "", 0)
             token.content = written
             token.meta = {"title": call.title, "missing": text is None and filler.sources.get(_title_key(call), "") is None,
-                          "problem": problem or "This template has to be on a line of its own"}
+                          "problem": problem or tr("This template has to be on a line of its own")}
         else:
             for name in categories:
                 add_category(state.env, name)

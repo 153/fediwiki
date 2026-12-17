@@ -1,0 +1,3937 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"X-Language-Name: Deutsch\n"
+"X-Draft: yes\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---- about.html
+msgid "About"
+msgstr "Über"
+
+msgid "About {name}"
+msgstr "Über {name}"
+
+msgid "This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts."
+msgstr "Dies ist ein <strong>Fediwiki</strong>-Server. Hier liegen Wikis, sogenannte Subwikis. Wer ein Konto auf irgendeinem Fediwiki-Server hat, kann sie damit lesen, ihnen folgen und sie bearbeiten."
+
+msgid "It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this."
+msgstr "Der Server spricht ActivityPub. Deshalb kann man einem Subwiki auch mit Mastodon, Lemmy und anderer Fediverse-Software folgen. Zum Bearbeiten braucht es Wiki-Software wie diese."
+
+msgid "Who runs it"
+msgstr "Wer den Server betreibt"
+
+msgid "Nobody yet: the first person to sign up becomes the admin."
+msgstr "Noch niemand: Wer sich als Erstes registriert, wird Admin."
+
+msgid "Reports and takedown requests"
+msgstr "Meldungen und Löschanfragen"
+
+msgid "Write to {contact}. Give the address of the page or picture, and say what's wrong with it."
+msgstr "Schreib an {contact}. Nenne die Adresse der Seite oder des Bildes und sag, was damit nicht stimmt."
+
+msgid "The people who run this server haven't given a contact address yet."
+msgstr "Für diesen Server ist noch keine Kontaktadresse angegeben."
+
+msgid "What's public"
+msgstr "Was öffentlich ist"
+
+msgid "Everything you save in a subwiki is public, with your name on it, and other servers keep copies. When something is deleted here, they're asked to delete theirs, but nobody can make them."
+msgstr "Alles, was du in einem Subwiki speicherst, ist öffentlich und trägt deinen Namen, und andere Server behalten Kopien davon. Wird hier etwas gelöscht, werden sie gebeten, ihre Kopie auch zu löschen. Zwingen kann sie niemand."
+
+# ---- admin.html
+msgid "Admin"
+msgstr "Verwaltung"
+
+msgid "Subwikis to import"
+msgstr "Subwikis zum Importieren"
+
+msgid "People sent these files to be imported here. Nothing in a file is opened until you look inside."
+msgstr "Diese Dateien wurden zum Importieren eingereicht. Nichts darin wird geöffnet, bevor du hineinschaust."
+
+msgid "being imported"
+msgstr "wird gerade importiert"
+
+msgid "Look inside"
+msgstr "Hineinschauen"
+
+msgid "Turn down"
+msgstr "Ablehnen"
+
+msgid "Reported messages"
+msgstr "Gemeldete Nachrichten"
+
+msgid "Someone here asked you to look at these. You can't see any other messages."
+msgstr "Jemand von hier hat dich gebeten, dir diese anzusehen. Andere Nachrichten kannst du nicht sehen."
+
+msgid "{person} reported {person2}, {when}"
+msgstr "{person} hat {person2} gemeldet, {when}"
+
+msgid "suspended"
+msgstr "gesperrt"
+
+msgid "You can suspend an account under People."
+msgstr "Ein Konto kannst du unter „Leute“ sperren."
+
+msgid "You can block their whole server, {domain}, under Blocked servers."
+msgstr "Den ganzen Server {domain} kannst du unter „Blockierte Server“ blockieren."
+
+msgid "Close this report"
+msgstr "Meldung schließen"
+
+msgid "Offers to run a subwiki"
+msgstr "Angebote, ein Subwiki zu übernehmen"
+
+msgid "Their moderators haven't been here for a long time. If you accept, the person becomes a moderator. Those there were stay moderators too."
+msgstr "Die Moderation dieser Subwikis war lange nicht mehr hier. Nimmst du an, darf die Person moderieren. Wer das bisher durfte, darf es weiterhin."
+
+msgid "{person} would like to run {title}"
+msgstr "{person} möchte {title} übernehmen"
+
+msgid "A moderator was last here {when}."
+msgstr "Jemand aus der Moderation war zuletzt {when} hier."
+
+msgid "It has no moderators."
+msgstr "Es hat keine Moderation."
+
+msgid "a moderator is back"
+msgstr "jemand aus der Moderation ist zurück"
+
+msgid "Accept"
+msgstr "Annehmen"
+
+msgid "Why not? (they'll see this)"
+msgstr "Warum nicht? (wird der Person angezeigt)"
+
+msgid "Why it's turned down"
+msgstr "Grund für die Ablehnung"
+
+msgid "People"
+msgstr "Leute"
+
+msgid "Find someone"
+msgstr "Jemanden finden"
+
+msgid "Find"
+msgstr "Finden"
+
+msgid "admin"
+msgstr "Admin"
+
+msgid "joined {when}"
+msgstr "dabei seit: {when}"
+
+msgid "Password reset link"
+msgstr "Link für ein neues Passwort"
+
+msgid "If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server."
+msgstr "Falls du dein eigenes Passwort verlierst, führe auf dem Server <code>python -m fediwiki reset-password NAME</code> aus."
+
+msgid "Subwikis"
+msgstr "Subwikis"
+
+msgid "deleted"
+msgstr "gelöscht"
+
+msgid "None of its moderators has been here for {adoption_days} days"
+msgstr "Seit {adoption_days} Tagen war niemand aus der Moderation hier"
+
+msgid "nobody in charge"
+msgstr "niemand zuständig"
+
+msgid "started {when}"
+msgstr "angelegt {when}"
+
+msgid "Blocked servers"
+msgstr "Blockierte Server"
+
+msgid "Nothing is sent to them, taken from them, or shown from them."
+msgstr "An sie wird nichts gesendet, von ihnen nichts angenommen und nichts angezeigt."
+
+msgid "Unblock"
+msgstr "Nicht mehr blockieren"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Why"
+msgstr "Grund"
+
+msgid "Block"
+msgstr "Blockieren"
+
+msgid "Deliveries to other servers"
+msgstr "Zustellung an andere Server"
+
+msgid "{pending} waiting, {done} delivered and {failed} failed in the last two weeks."
+msgstr "In den letzten zwei Wochen: {pending} warten, {done} zugestellt, {failed} gescheitert."
+
+msgid "{status}, tried {attempts}×"
+msgstr "{status}, {attempts}× versucht"
+
+msgid "Try them all again now"
+msgstr "Alle jetzt noch einmal versuchen"
+
+msgid "The last message"
+msgid_plural "The last {n} messages"
+msgstr[0] "Die letzte Nachricht"
+msgstr[1] "Die letzten {n} Nachrichten"
+
+msgid "{n} accepted edit there."
+msgid_plural "{n} accepted edits there."
+msgstr[0] "Dort {n} angenommene Bearbeitung."
+msgstr[1] "Dort {n} angenommene Bearbeitungen."
+
+msgid "Lift suspension"
+msgstr "Sperre aufheben"
+
+msgid "Suspend"
+msgstr "Sperren"
+
+msgid "Remove as admin"
+msgstr "Admin-Rechte entziehen"
+
+msgid "Make admin"
+msgstr "Zum Admin machen"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n} Seite"
+msgstr[1] "{n} Seiten"
+
+msgid "Bring back"
+msgstr "Zurückholen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+# ---- adopt.html
+msgid "Adopt {title}"
+msgstr "{title} übernehmen"
+
+msgid "Adopt this subwiki"
+msgstr "Dieses Subwiki übernehmen"
+
+msgid "You're a moderator of it already."
+msgstr "Du moderierst es bereits."
+
+msgid "You offered to run it {when}. An admin of this server will decide, and you'll get an alert."
+msgstr "Du hast {when} angeboten, es zu übernehmen. Ein Admin dieses Servers entscheidet, und du wirst benachrichtigt."
+
+msgid "Withdraw your offer"
+msgstr "Angebot zurückziehen"
+
+msgid "{title} has a moderator who still comes here, so it can't be adopted. To help them, edit its pages, or write to them on a talk page."
+msgstr "Die Moderation von {title} kommt noch hierher, deshalb kann es nicht übernommen werden. Wenn du helfen möchtest, bearbeite seine Seiten oder schreib auf eine Diskussionsseite."
+
+msgid "An admin turned your offer down"
+msgstr "Ein Admin hat dein Angebot abgelehnt"
+
+msgid "You can offer again a month after the last time."
+msgstr "Einen Monat nach dem letzten Mal kannst du es wieder anbieten."
+
+msgid "None of its moderators has been here since {last_seen}."
+msgstr "Seit dem {last_seen} war niemand aus der Moderation hier."
+
+msgid "It has no moderators any more."
+msgstr "Es hat keine Moderation mehr."
+
+msgid "If you'd like to run it, say so here. An admin of this server decides. You'd be a moderator, able to review edits, lock pages and change its settings. Nothing in it is lost, and everyone keeps their credit."
+msgstr "Wenn du es übernehmen möchtest, sag es hier. Ein Admin dieses Servers entscheidet. Du könntest dann moderieren, also Bearbeitungen prüfen, Seiten schützen und die Einstellungen ändern. Nichts darin geht verloren, und alle bleiben als Urheber genannt."
+
+msgid "What would you like to do with it?"
+msgstr "Was hast du damit vor?"
+
+msgid "Offer to run it"
+msgstr "Anbieten, es zu übernehmen"
+
+# ---- alerts.html
+msgid "Alerts"
+msgstr "Benachrichtigungen"
+
+msgid "Waiting for you"
+msgstr "Wartet auf dich"
+
+msgid "{fresh} new"
+msgstr "{fresh} neu"
+
+msgid "Pages and subwikis"
+msgstr "Seiten und Subwikis"
+
+msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top."
+msgstr "Noch nichts. Hier erfährst du von Änderungen und Kommentaren auf Seiten, die du beobachtest, und von Antworten in Themen, bei denen du mitgeredet hast. Zum Beobachten einer Seite klickst du oben auf den Stern."
+
+msgid "{person} changed {title}"
+msgstr "{person} hat {title} geändert"
+
+msgid "{person} replied in {value} about {title}"
+msgstr "{person} hat zu {title} geantwortet: {value}"
+
+msgid "{person} offered to run {title}, because you hadn't been here for a while"
+msgstr "{person} möchte {title} übernehmen, weil du eine Weile nicht hier warst"
+
+msgid "{person} made you a moderator of {title}, as you offered"
+msgstr "{person} hat dir wie angeboten die Moderation von {title} übertragen"
+
+msgid "{person} turned down your offer to run {title}"
+msgstr "{person} hat dein Angebot abgelehnt, {title} zu übernehmen"
+
+msgid "{person} commented on {title}"
+msgstr "{person} hat {title} kommentiert"
+
+msgid "new"
+msgstr "neu"
+
+msgid "Pages you watch"
+msgstr "Seiten, die du beobachtest"
+
+msgid "Stop watching"
+msgstr "Nicht mehr beobachten"
+
+msgid "the latest of {n} changes"
+msgstr "die letzte von {n} Änderungen"
+
+msgid "a topic"
+msgstr "ein Thema"
+
+# ---- base.html
+msgid "Show the menu"
+msgstr "Menü zeigen"
+
+msgid "Skip to the page"
+msgstr "Zur Seite springen"
+
+msgid "Search, or !wiki@server"
+msgstr "Suchen, oder !wiki@server"
+
+msgid "Search, or open a subwiki by its address"
+msgstr "Suchen, oder ein Subwiki über seine Adresse öffnen"
+
+msgid "Your account"
+msgstr "Dein Konto"
+
+msgid "Your page"
+msgstr "Deine Seite"
+
+msgid "Messages"
+msgstr "Nachrichten"
+
+msgid "Your edits"
+msgstr "Deine Bearbeitungen"
+
+msgid "Review"
+msgstr "Prüfen"
+
+msgid "Start a subwiki"
+msgstr "Subwiki anlegen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Log in"
+msgstr "Anmelden"
+
+msgid "Sign up"
+msgstr "Registrieren"
+
+msgid "Dark mode"
+msgstr "Dunkle Ansicht"
+
+msgid "Switch to dark mode"
+msgstr "Zur dunklen Ansicht wechseln"
+
+msgid "Light mode"
+msgstr "Helle Ansicht"
+
+msgid "Switch to light mode"
+msgstr "Zur hellen Ansicht wechseln"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Directory"
+msgstr "Verzeichnis"
+
+msgid "Writing help"
+msgstr "Schreibhilfe"
+
+msgid "Moderation log"
+msgstr "Moderationsprotokoll"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Use"
+msgstr "Übernehmen"
+
+msgid "{n} new message"
+msgid_plural "{n} new messages"
+msgstr[0] "{n} neue Nachricht"
+msgstr[1] "{n} neue Nachrichten"
+
+msgid "No new messages"
+msgstr "Keine neuen Nachrichten"
+
+msgid "{n} new"
+msgstr "{n} neu"
+
+msgid "draft"
+msgstr "Entwurf"
+
+# ---- category.html
+msgid "Category: {category}"
+msgstr "Kategorie: {category}"
+
+msgid "Write about this category"
+msgstr "Über diese Kategorie schreiben"
+
+msgid "A category can have a text of its own. To put it inside another category, add a line like <code>Category: Food</code> to that text."
+msgstr "Eine Kategorie kann einen eigenen Text haben. Um sie in eine andere Kategorie zu stecken, füge diesem Text eine Zeile wie <code>Category: Essen</code> hinzu."
+
+msgid "All categories"
+msgstr "Alle Kategorien"
+
+# ---- category_list.html
+msgid "This shows the pages this server has copies of."
+msgstr "Hier stehen die Seiten, von denen dieser Server eine Kopie hat."
+
+msgid "Follow the subwiki to get all of them."
+msgstr "Folge dem Subwiki, um alle zu bekommen."
+
+msgid "No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {category}</code>"
+msgstr "In dieser Kategorie sind keine Seiten. Um eine hinzuzufügen, schreib in die Seite, in eine eigene Zeile: <code>Category: {category}</code>"
+
+msgid "Category in this one"
+msgid_plural "Categories in this one"
+msgstr[0] "Kategorie in dieser Kategorie"
+msgstr[1] "Kategorien in dieser Kategorie"
+
+msgid "One page is in this category."
+msgid_plural "{n} pages are in this category."
+msgstr[0] "In dieser Kategorie ist eine Seite."
+msgstr[1] "In dieser Kategorie sind {n} Seiten."
+
+# ---- compare.html
+msgid "Two versions of {title}"
+msgstr "Zwei Fassungen von {title}"
+
+msgid "Two versions compared"
+msgstr "Zwei Fassungen im Vergleich"
+
+msgid "Lines only in {name} are marked −. Lines only in {name2} are marked +. <a>Swap them</a>"
+msgstr "Zeilen, die nur in {name} stehen, sind mit − markiert. Zeilen, die nur in {name2} stehen, sind mit + markiert. <a>Vertauschen</a>"
+
+msgid "See what changed"
+msgstr "Änderungen ansehen"
+
+msgid "Bring its changes into {title} in !{handle}"
+msgstr "Diese Änderungen in {title} in !{handle} übernehmen"
+
+msgid "Bring these changes into {title} in !{handle}"
+msgstr "Diese Änderungen in {title} in !{handle} übernehmen"
+
+msgid "Either opens the editor with the changes combined. Nothing is saved until you save it there, and it's then an edit like any other."
+msgstr "In beiden Fällen öffnet sich der Editor mit den zusammengeführten Änderungen. Gespeichert wird erst, wenn du dort speicherst, und dann ist es eine Bearbeitung wie jede andere."
+
+msgid "Since the fork, the original has changed {n} time:"
+msgid_plural "Since the fork, the original has changed {n} times:"
+msgstr[0] "Seit dem Fork wurde das Original {n} Mal geändert:"
+msgstr[1] "Seit dem Fork wurde das Original {n} Mal geändert:"
+
+# ---- conversation.html
+msgid "All messages"
+msgstr "Alle Nachrichten"
+
+msgid "Earlier messages"
+msgstr "Frühere Nachrichten"
+
+msgid "edited"
+msgstr "bearbeitet"
+
+msgid "Your reply goes only to {label}"
+msgstr "Deine Antwort geht nur an {label}"
+
+msgid "· on its way"
+msgstr "· unterwegs"
+
+msgid "not delivered"
+msgstr "nicht zugestellt"
+
+msgid "No messages yet."
+msgstr "Noch keine Nachrichten."
+
+msgid "Newest messages"
+msgstr "Neueste Nachrichten"
+
+msgid "You've blocked {label}."
+msgstr "Du hast {label} blockiert."
+
+msgid "Your message"
+msgstr "Deine Nachricht"
+
+msgid "Messages aren't encrypted: whoever runs this server could read them."
+msgstr "Nachrichten sind nicht verschlüsselt: Wer diesen Server betreibt, könnte sie lesen."
+
+msgid "Messages aren't encrypted: whoever runs this server or {domain} could read them."
+msgstr "Nachrichten sind nicht verschlüsselt: Wer diesen Server oder {domain} betreibt, könnte sie lesen."
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Block, report or delete"
+msgstr "Blockieren, melden oder löschen"
+
+msgid "Block {label}"
+msgstr "{label} blockieren"
+
+msgid "They can't send you messages, and aren't told."
+msgstr "Die Person kann dir dann nicht mehr schreiben und erfährt nichts davon."
+
+msgid "What's wrong?"
+msgstr "Was ist das Problem?"
+
+msgid "What's wrong"
+msgstr "Was das Problem ist"
+
+msgid "Report"
+msgstr "Melden"
+
+msgid "This shows the admins of this server the last 10 messages here."
+msgstr "Damit sehen die Admins dieses Servers die letzten 10 Nachrichten von hier."
+
+msgid "Delete this conversation"
+msgstr "Diese Unterhaltung löschen"
+
+msgid "Only your copy. It can't be undone."
+msgstr "Nur deine Kopie. Das lässt sich nicht rückgängig machen."
+
+msgid "You"
+msgstr "Du"
+
+msgid "also sent to {n} other"
+msgid_plural "also sent to {n} others"
+msgstr[0] "ging auch an {n} andere Person"
+msgstr[1] "ging auch an {n} andere"
+
+# ---- decide.html
+msgid "Approve"
+msgstr "Freigeben"
+
+msgid "Why the edit is turned down"
+msgstr "Grund für die Ablehnung der Bearbeitung"
+
+# ---- diff.html
+msgid "Changes to {title}"
+msgstr "Änderungen an {title}"
+
+msgid "Changes to “{title}”"
+msgstr "Änderungen an „{title}“"
+
+msgid "From <a>version {number}</a> to <a2>version {number2}</a2>, by {credit}, {when}."
+msgstr "Von <a>Version {number}</a> zu <a2>Version {number2}</a2>, von {credit}, {when}."
+
+msgid "The first version, <a>version {number}</a>, by {credit}, {when}."
+msgstr "Die erste Fassung, <a>Version {number}</a>, von {credit}, {when}."
+
+msgid "Renamed from “{title}” to “{title2}”."
+msgstr "Umbenannt von „{title}“ in „{title2}“."
+
+msgid "← The change before"
+msgstr "← Die Änderung davor"
+
+msgid "The change after →"
+msgstr "Die Änderung danach →"
+
+msgid "Put version {number} back"
+msgstr "Version {number} wiederherstellen"
+
+# ---- directory.html
+msgid "Directory of subwikis"
+msgstr "Verzeichnis der Subwikis"
+
+msgid "Start one"
+msgstr "Eins anlegen"
+
+msgid "Those on this server, and on the others it knows. You can read and edit them all from here."
+msgstr "Die Subwikis auf diesem Server und auf den anderen, die er kennt. Du kannst sie alle von hier aus lesen und bearbeiten."
+
+msgid "What about?"
+msgstr "Worüber?"
+
+msgid "Find subwikis"
+msgstr "Subwikis finden"
+
+msgid "Order"
+msgstr "Sortierung"
+
+msgid "Any language"
+msgstr "Alle Sprachen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid ", last changed {when}"
+msgstr ", zuletzt geändert {when}"
+
+msgid "Looking for someone to run them"
+msgstr "Suchen jemanden, der sie übernimmt"
+
+msgid "Nobody has looked after these for a long time."
+msgstr "Um diese hat sich lange niemand gekümmert."
+
+msgid "You need an account here to offer."
+msgstr "Um das anzubieten, brauchst du hier ein Konto."
+
+msgid "To open a subwiki that isn't listed, put its address, like <code>!baking@example.org</code>, in the search box at the top. Its server's other subwikis are then listed here too."
+msgstr "Um ein Subwiki zu öffnen, das nicht aufgeführt ist, gib seine Adresse, zum Beispiel <code>!backen@example.org</code>, oben ins Suchfeld ein. Danach stehen hier auch die anderen Subwikis seines Servers."
+
+msgid "And {n} more. Search to find them."
+msgstr "Und {n} weitere. Such danach, um sie zu finden."
+
+msgid "None match that."
+msgstr "Dazu passt keins."
+
+msgid "None yet. A subwiki is listed once it has two pages."
+msgstr "Noch keine. Ein Subwiki erscheint hier, sobald es zwei Seiten hat."
+
+# ---- edit.html
+msgid "Edit {title}"
+msgstr "{title} bearbeiten"
+
+msgid "New page"
+msgstr "Neue Seite"
+
+msgid "“{title}” is locked"
+msgstr "„{title}“ ist geschützt"
+
+msgid "Only this subwiki's moderators can edit this page. You can still read and copy its text."
+msgstr "Nur die Moderation dieses Subwikis kann diese Seite bearbeiten. Lesen und kopieren kannst du ihren Text trotzdem."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Edit “{title}”"
+msgstr "„{title}“ bearbeiten"
+
+msgid "New page in {title}"
+msgstr "Neue Seite in {title}"
+
+msgid "This is one section of “{title}”. <a>Edit the whole page</a>"
+msgstr "Das ist ein Abschnitt von „{title}“. <a>Ganze Seite bearbeiten</a>"
+
+msgid "You have a draft of a section of this page, from {when}."
+msgstr "Du hast einen Entwurf für einen Abschnitt dieser Seite, {when}."
+
+msgid "You have a draft of this page, from {when}."
+msgstr "Du hast einen Entwurf für diese Seite, {when}."
+
+msgid "You have a draft of a new page, “{title}”, from {when}."
+msgstr "Du hast einen Entwurf für eine neue Seite, „{title}“, {when}."
+
+msgid "You have a draft of a new page, from {when}."
+msgstr "Du hast einen Entwurf für eine neue Seite, {when}."
+
+msgid "Open it"
+msgstr "Öffnen"
+
+msgid "This page has changed since you started this draft. Your changes are combined with the others' when you save."
+msgstr "Diese Seite hat sich geändert, seit du diesen Entwurf begonnen hast. Beim Speichern werden deine Änderungen mit denen der anderen zusammengeführt."
+
+msgid "{also_editing} You can go on: changes in different places are combined."
+msgstr "{also_editing} Du kannst weitermachen: Änderungen an verschiedenen Stellen werden zusammengeführt."
+
+msgid "Changes from {title} in !{handle} are combined into the text below. Look through it, then save. Pictures aren't brought along."
+msgstr "Die Änderungen aus {title} in !{handle} sind in den Text unten eingearbeitet. Sieh ihn durch und speichere dann. Bilder werden nicht mitgebracht."
+
+msgid "Where both changed the same lines, both versions are below, between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. The second one is from {title}. Keep what the page should say, delete the marks, and save."
+msgstr "Wo beide dieselben Zeilen geändert haben, stehen unten beide Fassungen zwischen <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> und <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Die zweite stammt aus {title}. Behalte, was auf der Seite stehen soll, lösche die Markierungen und speichere."
+
+msgid "Where you and someone else changed the same lines, both versions are below, between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Keep what the page should say, delete the marks, and save."
+msgstr "Wo du und jemand anderes dieselben Zeilen geändert habt, stehen unten beide Fassungen zwischen <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> und <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Behalte, was auf der Seite stehen soll, lösche die Markierungen und speichere."
+
+msgid "This page is locked, so only moderators' edits are accepted."
+msgstr "Diese Seite ist geschützt, deshalb werden nur Bearbeitungen der Moderation angenommen."
+
+msgid "Only approved editors' changes go live at once here. A moderator will look at yours."
+msgstr "Hier erscheinen nur die Änderungen bestätigter Mitglieder sofort. Deine sieht sich erst die Moderation an."
+
+msgid "Your first few edits here wait for a moderator. After that they go live at once."
+msgstr "Deine ersten Bearbeitungen hier warten auf die Moderation. Danach erscheinen sie sofort."
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Only approved editors can change the title here."
+msgstr "Den Titel können hier nur bestätigte Mitglieder ändern."
+
+msgid "Live preview"
+msgstr "Live-Vorschau"
+
+msgid "Place it"
+msgstr "Position"
+
+msgid "beside the text"
+msgstr "neben dem Text"
+
+msgid "above the text"
+msgstr "über dem Text"
+
+msgid "below the text"
+msgstr "unter dem Text"
+
+msgid "Show preview"
+msgstr "Vorschau zeigen"
+
+msgid "Formatting"
+msgstr "Formatierung"
+
+msgid "Bold (Ctrl+B)"
+msgstr "Fett (Strg+B)"
+
+msgid "Italic (Ctrl+I)"
+msgstr "Kursiv (Strg+I)"
+
+msgid "Crossed out"
+msgstr "Durchgestrichen"
+
+msgid "Code, or text shown exactly as typed"
+msgstr "Code, oder Text genau wie getippt"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Link to a wiki page (Ctrl+K)"
+msgstr "Link auf eine Wikiseite (Strg+K)"
+
+msgid "Link to a web address"
+msgstr "Link auf eine Webadresse"
+
+msgid "Picture from this subwiki"
+msgstr "Bild aus diesem Subwiki"
+
+msgid "Gallery: several pictures"
+msgstr "Galerie: mehrere Bilder"
+
+msgid "Footnote, for saying where a fact is from"
+msgstr "Fußnote, um eine Quelle anzugeben"
+
+msgid "Put this page in a category"
+msgstr "Diese Seite in eine Kategorie stecken"
+
+msgid "Navbox: links to related pages, at the end"
+msgstr "Navigationsleiste: Links auf verwandte Seiten, am Ende"
+
+msgid "Template: a text that several pages share"
+msgstr "Vorlage: ein Text, den mehrere Seiten gemeinsam haben"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "Heading"
+msgstr "Überschrift"
+
+msgid "Smaller heading"
+msgstr "Kleinere Überschrift"
+
+msgid "Smallest heading"
+msgstr "Kleinste Überschrift"
+
+msgid "Lists and quotes"
+msgstr "Listen und Zitate"
+
+msgid "List with dots"
+msgstr "Liste mit Punkten"
+
+msgid "Numbered list"
+msgstr "Nummerierte Liste"
+
+msgid "Quotation"
+msgstr "Zitat"
+
+msgid "Blocks"
+msgstr "Blöcke"
+
+msgid "Infobox: a box of facts beside the text"
+msgstr "Infobox: ein Kasten mit Fakten neben dem Text"
+
+msgid "Table"
+msgstr "Tabelle"
+
+msgid "Code block: several lines shown exactly as typed"
+msgstr "Codeblock: mehrere Zeilen genau wie getippt"
+
+msgid "Formula, in LaTeX"
+msgstr "Formel, in LaTeX"
+
+msgid "Line across the page"
+msgstr "Linie über die Seite"
+
+msgid "Special characters"
+msgstr "Sonderzeichen"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Preview {value}"
+msgstr "Vorschau {value}"
+
+msgid "For the page's history"
+msgstr "Für die Versionsgeschichte der Seite"
+
+msgid "What did you change?"
+msgstr "Was hast du geändert?"
+
+msgid "This is a minor edit, like fixing a spelling mistake"
+msgstr "Das ist eine kleine Änderung, zum Beispiel ein korrigierter Tippfehler"
+
+msgid "By saving, you share your text under {license}. It's public, and other servers keep copies."
+msgstr "Mit dem Speichern gibst du deinen Text unter {license} frei. Er ist öffentlich, und andere Server behalten Kopien."
+
+msgid "Save draft"
+msgstr "Entwurf speichern"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Throw this draft away"
+msgstr "Diesen Entwurf verwerfen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Create page"
+msgstr "Seite anlegen"
+
+# ---- edit_status.html
+msgid "Edit of {title}"
+msgstr "Bearbeitung von {title}"
+
+msgid "Your edit of “{title}”"
+msgstr "Deine Bearbeitung von „{title}“"
+
+msgid "Edit of “{title}”"
+msgstr "Bearbeitung von „{title}“"
+
+msgid "It's on its way to {domain}, where this subwiki lives. This usually takes a few seconds. If that server is down, yours keeps trying for a week."
+msgstr "Sie ist unterwegs zu {domain}, wo dieses Subwiki zu Hause ist. Das dauert meist nur ein paar Sekunden. Ist jener Server nicht erreichbar, versucht es deiner eine Woche lang weiter."
+
+msgid "It isn't live yet. {note}"
+msgstr "Sie ist noch nicht veröffentlicht. {note}"
+
+msgid "It's live"
+msgstr "Sie ist veröffentlicht"
+
+msgid ", combined with changes someone else made meanwhile"
+msgstr ", zusammengeführt mit Änderungen, die jemand anderes inzwischen gemacht hat"
+
+msgid ". <a>See the page</a>"
+msgstr ". <a>Seite ansehen</a>"
+
+msgid "Someone else changed the same lines before your edit arrived, so it couldn't be combined with theirs. Nothing of yours is lost."
+msgstr "Jemand anderes hat dieselben Zeilen geändert, bevor deine Bearbeitung ankam. Deshalb ließ sie sich nicht zusammenführen. Von deinem Text ist nichts verloren."
+
+msgid "Sort out the changes"
+msgstr "Änderungen zusammenführen"
+
+msgid "You took this edit back."
+msgstr "Du hast diese Bearbeitung zurückgenommen."
+
+msgid "{note} Its text is kept here."
+msgstr "{note} Ihr Text bleibt hier erhalten."
+
+msgid "Open it in the editor"
+msgstr "Im Editor öffnen"
+
+msgid "Take it back"
+msgstr "Zurücknehmen"
+
+msgid "spam filter"
+msgstr "Spamfilter"
+
+msgid "Renames the page from “{base_title}”."
+msgstr "Benennt die Seite um, vorher „{base_title}“."
+
+msgid "A moderator has to approve it first."
+msgstr "Erst muss sie die Moderation freigeben."
+
+msgid "The subwiki refused it."
+msgstr "Das Subwiki hat sie abgelehnt."
+
+msgid "What it changes"
+msgstr "Was sie ändert"
+
+msgid "The new page"
+msgstr "Die neue Seite"
+
+# ---- edits.html
+msgid "Drafts"
+msgstr "Entwürfe"
+
+msgid "Only you can see these."
+msgstr "Nur du kannst sie sehen."
+
+msgid "new page"
+msgstr "neue Seite"
+
+msgid "a section"
+msgstr "ein Abschnitt"
+
+msgid "Throw away"
+msgstr "Verwerfen"
+
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "You haven't edited anything yet."
+msgstr "Du hast noch nichts bearbeitet."
+
+msgid "No title yet"
+msgstr "Noch kein Titel"
+
+# ---- error.html
+msgid "That didn't work"
+msgstr "Das hat nicht geklappt"
+
+msgid "Front page"
+msgstr "Hauptseite"
+
+# ---- file.html
+msgid "added {when} by {value}"
+msgstr "hinzugefügt {when} von {value}"
+
+msgid "added by {value}"
+msgstr "hinzugefügt von {value}"
+
+msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
+msgstr "So zeigst du es auf einer Seite: <code>[[File:{name}|Eine Bildunterschrift]]</code>, oder rechts und 300 Pixel breit: <code2>[[File:{name2}|300px|right|Eine Bildunterschrift]]</code2>"
+
+msgid "Pages that show it"
+msgstr "Seiten, die es zeigen"
+
+msgid "Only those this server has a copy of."
+msgstr "Nur die, von denen dieser Server eine Kopie hat."
+
+msgid "None."
+msgstr "Keine."
+
+msgid "Replace it"
+msgstr "Ersetzen"
+
+msgid "The new picture shows on every page that has this one."
+msgstr "Das neue Bild erscheint auf allen Seiten, die dieses zeigen."
+
+msgid "What it was before is kept."
+msgstr "Das bisherige bleibt erhalten."
+
+msgid "What it was before is kept on {domain}."
+msgstr "Das bisherige bleibt auf {domain} erhalten."
+
+msgid "{domain} only takes this from {value} and people with a role in the subwiki."
+msgstr "{domain} nimmt das nur von {value} an und von Leuten mit einer Rolle im Subwiki."
+
+msgid "File"
+msgstr "Datei"
+
+msgid "The same kind of file, {value}, up to {picture_limit}."
+msgstr "Dieselbe Art von Datei, {value}, bis {picture_limit}."
+
+msgid "Who made it, and its licence"
+msgstr "Von wem es ist, und seine Lizenz"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "What it was before"
+msgstr "Frühere Fassungen"
+
+msgid "{size}, added {when} by {uploader}"
+msgstr "{size}, hinzugefügt {when} von {uploader}"
+
+msgid "Put back"
+msgstr "Wiederherstellen"
+
+msgid "Delete it"
+msgstr "Löschen"
+
+msgid "It goes away for good"
+msgstr "Es verschwindet endgültig"
+
+msgid ", with its older versions"
+msgstr ", mit seinen früheren Fassungen"
+
+msgid "The pages above will show an empty place instead."
+msgstr "Auf den Seiten oben bleibt an seiner Stelle eine Lücke."
+
+msgid "Delete picture"
+msgstr "Bild löschen"
+
+msgid "All pictures"
+msgstr "Alle Bilder"
+
+msgid "someone"
+msgstr "jemandem"
+
+msgid "whoever added it"
+msgstr "der Person, die es hinzugefügt hat,"
+
+# ---- files.html
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "{domain} can't be reached right now, so its pictures can't be listed."
+msgstr "{domain} ist gerade nicht erreichbar, deshalb können seine Bilder nicht aufgelistet werden."
+
+msgid "Open one to see the pages that show it, or to replace it."
+msgstr "Öffne eins, um zu sehen, welche Seiten es zeigen, oder um es zu ersetzen."
+
+msgid "Yours, not there yet"
+msgstr "Deine, die noch nicht dort sind"
+
+msgid "replacement"
+msgstr "Ersatz"
+
+msgid "On its way to {domain}"
+msgstr "Unterwegs zu {domain}"
+
+msgid "Take off this list"
+msgstr "Aus dieser Liste nehmen"
+
+msgid "All of them"
+msgstr "Alle"
+
+msgid "None yet."
+msgstr "Noch keine."
+
+msgid "There are more. <a>All pictures on {domain}</a>"
+msgstr "Es gibt mehr. <a>Alle Bilder auf {domain}</a>"
+
+msgid "Add a picture"
+msgstr "Bild hinzufügen"
+
+msgid "JPEG, PNG, GIF or WebP, up to {picture_limit}. Details hidden in the file, such as where it was taken, are removed."
+msgstr "JPEG, PNG, GIF oder WebP, bis {picture_limit}. Versteckte Angaben in der Datei, etwa der Aufnahmeort, werden entfernt."
+
+msgid "Taken from the file if empty"
+msgstr "Wenn leer: aus der Datei"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "My own photo, CC BY-SA 4.0"
+msgstr "Mein eigenes Foto, CC BY-SA 4.0"
+
+msgid "It's sent to {domain}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures."
+msgstr "Es wird an {domain} geschickt, und dort wird entschieden, ob es angenommen wird. Werden Neulinge dort geprüft, müssen erst deine ersten Bearbeitungen freigegeben sein, bevor du Bilder hinzufügen kannst."
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "{domain} doesn't take pictures from other servers."
+msgstr "{domain} nimmt keine Bilder von anderen Servern an."
+
+msgid "Not accepted"
+msgstr "Nicht angenommen"
+
+msgid "No answer"
+msgstr "Keine Antwort"
+
+# ---- fork.html
+msgid "Fork {title}"
+msgstr "{title} forken"
+
+msgid "Fork “{title}”"
+msgstr "„{title}“ forken"
+
+msgid "A fork is a copy of this page in another subwiki, which goes its own way from there. It's for when people disagree about what a page should say. It takes the text, the pictures and the history with everyone's names, and it always says where it came from."
+msgstr "Ein Fork ist eine Kopie dieser Seite in einem anderen Subwiki, die von da an eigene Wege geht. Er ist für den Fall gedacht, dass Leute sich nicht einig sind, was auf einer Seite stehen soll. Text, Bilder und die Versionsgeschichte mit allen Namen kommen mit, und es steht immer dabei, woher die Seite stammt."
+
+msgid "Put it in"
+msgstr "Wohin"
+
+msgid "This can take a moment if the page has pictures."
+msgstr "Wenn die Seite Bilder hat, kann das einen Moment dauern."
+
+msgid "Fork this page"
+msgstr "Diese Seite forken"
+
+msgid "There's no subwiki here that you can put it in yet. You can fork it into one you start yourself, or where your first edits have been approved, if its licence allows text under {license}."
+msgstr "Hier gibt es noch kein Subwiki, in das du sie stecken kannst. Das geht mit einem, das du selbst anlegst, oder mit einem, wo deine ersten Bearbeitungen freigegeben wurden, wenn seine Lizenz Text unter {license} zulässt."
+
+# ---- front.html
+msgid "Go to {title}"
+msgstr "Zu {title}"
+
+msgid "Wikis that link across servers"
+msgstr "Wikis, die über Server hinweg verbunden sind"
+
+msgid "Read and edit any wiki on the network with one account. Start your own in a minute, and take it with you if you ever leave."
+msgstr "Lies und bearbeite mit einem einzigen Konto jedes Wiki im Netzwerk. Leg in einer Minute dein eigenes an, und nimm es mit, falls du einmal gehst."
+
+msgid "Subwikis here"
+msgstr "Subwikis hier"
+
+msgid "<a>Start the first one</a>."
+msgstr "<a>Leg das erste an</a>."
+
+msgid "From other servers"
+msgstr "Von anderen Servern"
+
+msgid "Directory of all subwikis"
+msgstr "Verzeichnis aller Subwikis"
+
+msgid "To open a subwiki on another server, search for its address, like <code>!baking@example.org</code>."
+msgstr "Um ein Subwiki auf einem anderen Server zu öffnen, such nach seiner Adresse, zum Beispiel <code>!backen@example.org</code>."
+
+msgid "In the subwikis you follow"
+msgstr "In den Subwikis, denen du folgst"
+
+msgid "Recent changes here"
+msgstr "Letzte Änderungen hier"
+
+msgid "Nothing yet."
+msgstr "Noch nichts."
+
+# ---- help.html
+msgid "You write"
+msgstr "Du schreibst"
+
+msgid "It links to"
+msgstr "Der Link führt zu"
+
+msgid "The page Bread in this subwiki"
+msgstr "Die Seite Bread in diesem Subwiki"
+
+msgid "The same page, with other words"
+msgstr "Dieselbe Seite, mit anderen Worten"
+
+msgid "A section of it. The # beside a heading copies a link to that section, for use anywhere"
+msgstr "Ein Abschnitt davon. Das # neben einer Überschrift kopiert einen Link auf den Abschnitt, den du überall verwenden kannst"
+
+msgid "A page in another subwiki on the same server"
+msgstr "Eine Seite in einem anderen Subwiki auf demselben Server"
+
+msgid "A page on another server"
+msgstr "Eine Seite auf einem anderen Server"
+
+msgid "Any web address"
+msgstr "Eine beliebige Webadresse"
+
+msgid "A link to a page nobody has written yet is shown in another colour. Follow it to write the page."
+msgstr "Ein Link auf eine Seite, die noch niemand geschrieben hat, hat eine andere Farbe. Folge ihm, um die Seite zu schreiben."
+
+msgid "**bold**"
+msgstr "**fett**"
+
+msgid "bold"
+msgstr "fett"
+
+msgid "*italic*"
+msgstr "*kursiv*"
+
+msgid "italic"
+msgstr "kursiv"
+
+msgid "## Heading"
+msgstr "## Überschrift"
+
+msgid "A heading. More # make it smaller"
+msgstr "Eine Überschrift. Mehr # machen sie kleiner"
+
+msgid "<code>- item</code> or <code2>1. item</code2>"
+msgstr "<code>- Punkt</code> oder <code2>1. Punkt</code2>"
+
+msgid "A list"
+msgstr "Eine Liste"
+
+msgid "&gt; words"
+msgstr "&gt; Worte"
+
+msgid "A quotation"
+msgstr "Ein Zitat"
+
+msgid "<code>A fact.[^1]</code> and <code2>[^1]: Where it's from</code2>"
+msgstr "<code>Eine Tatsache.[^1]</code> und <code2>[^1]: Woher sie stammt</code2>"
+
+msgid "A footnote"
+msgstr "Eine Fußnote"
+
+msgid "A table"
+msgstr "Eine Tabelle"
+
+msgid "Leave an empty line between paragraphs."
+msgstr "Lass zwischen Absätzen eine Zeile leer."
+
+msgid "Shows a picture from the subwiki's Pictures, with a caption"
+msgstr "Zeigt ein Bild aus den Bildern des Subwikis, mit Bildunterschrift"
+
+msgid "The same, 300 dots wide, with the text beside it. <code>left</code> and <code2>center</code2> work too"
+msgstr "Dasselbe, 300 Pixel breit, mit dem Text daneben. <code>left</code> (links) und <code2>center</code2> (Mitte) gehen auch"
+
+msgid "loaf.jpg | A loaf"
+msgstr "brot.jpg | Ein Brot"
+
+msgid "rolls.jpg | Rolls"
+msgstr "broetchen.jpg | Brötchen"
+
+msgid "Several pictures together, one on each line"
+msgstr "Mehrere Bilder zusammen, eins pro Zeile"
+
+msgid "To add a picture, open Pictures at the side of the subwiki. That works for subwikis on other servers too: theirs decides, usually within a few seconds. Whoever added a picture can replace it, from its page there. The older ones are kept."
+msgstr "Um ein Bild hinzuzufügen, öffne „Bilder“ an der Seite des Subwikis. Das geht auch bei Subwikis auf anderen Servern: Dort wird entschieden, meist innerhalb weniger Sekunden. Wer ein Bild hinzugefügt hat, kann es auf der Seite des Bildes ersetzen. Die älteren bleiben erhalten."
+
+msgid "Infoboxes"
+msgstr "Infoboxen"
+
+msgid "An infobox is a box of facts beside the text. Put it at the top of the page:"
+msgstr "Eine Infobox ist ein Kasten mit Fakten neben dem Text. Sie gehört an den Anfang der Seite:"
+
+msgid "Each line is a fact: its name, a colon, and what it is. A name with nothing after the colon is a heading. Only <code>title</code> and <code2>image</code2> are special."
+msgstr "Jede Zeile ist ein Fakt: sein Name, ein Doppelpunkt und der Inhalt. Ein Name, nach dessen Doppelpunkt nichts steht, ist eine Überschrift. Nur <code>title</code> (Titel) und <code2>image</code2> (Bild) haben eine besondere Bedeutung."
+
+msgid "Navboxes"
+msgstr "Navigationsleisten"
+
+msgid "A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:"
+msgstr "Eine Navigationsleiste ist ein Kasten mit Links auf verwandte Seiten. Sie gehört ans Ende einer Seite, und ein Klick auf ihren Titel klappt sie zu:"
+
+msgid "Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
+msgstr "Jede Zeile ist eine Gruppe: ihr Name, ein Doppelpunkt und ihre Links. Eine Zeile ohne Doppelpunkt geht über die ganze Breite. Mit <code>folded: yes</code> ist der Kasten anfangs zugeklappt. Die Seite, auf der du bist, ist fett gedruckt. Soll dieselbe Navigationsleiste auf vielen Seiten stehen, mach eine Vorlage daraus."
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "A template is a text that several pages show. Change it once, and it changes on all of them. Give a new page a title that starts with <code>Template:</code>, such as <code2>Template:Bread</code2>, and write the text there. Then put this in each page that should show it:"
+msgstr "Eine Vorlage ist ein Text, den mehrere Seiten anzeigen. Änderst du ihn einmal, ändert er sich auf allen. Gib einer neuen Seite einen Titel, der mit <code>Template:</code> anfängt, etwa <code2>Template:Bread</code2>, und schreib den Text dort hinein. Füge dann in jede Seite, die ihn zeigen soll, dies ein:"
+
+msgid "Shows the page Template:Bread of the same subwiki. Put it on a line of its own, unless its text is a single paragraph or a few words"
+msgstr "Zeigt die Seite Template:Bread desselben Subwikis. Stell es in eine eigene Zeile, außer wenn der Text nur ein einzelner Absatz ist oder aus wenigen Wörtern besteht"
+
+msgid "Fills in a blank of the template"
+msgstr "Füllt ein Feld der Vorlage aus"
+
+msgid "Fills in the first blank without a name, which the template calls 1"
+msgstr "Füllt das erste Feld ohne Namen aus, das in der Vorlage 1 heißt"
+
+msgid "Shown as it's written"
+msgstr "Wird genau so angezeigt"
+
+msgid "In the template itself:"
+msgstr "In der Vorlage selbst:"
+
+msgid "A blank. If a page leaves it empty, nothing is shown there. In an infobox or navbox, a line that's left without a value isn't shown at all"
+msgstr "Ein Feld zum Ausfüllen. Lässt eine Seite es leer, steht dort nichts. In einer Infobox oder Navigationsleiste entfällt eine Zeile, die ohne Inhalt bleibt, ganz"
+
+msgid "A blank with words to show if it's left empty"
+msgstr "Ein Feld mit Worten, die erscheinen, wenn es leer bleibt"
+
+msgid "The title of the page that shows the template"
+msgstr "Der Titel der Seite, die die Vorlage anzeigt"
+
+msgid "On a line of its own: other pages don't show what's below it. Use it to explain the template"
+msgstr "In einer eigenen Zeile: Was darunter steht, zeigen andere Seiten nicht. Damit kannst du die Vorlage erklären"
+
+msgid "Category: Breads"
+msgstr "Category: Brotsorten"
+
+msgid "Puts every page that shows the template in the category. Below the line with “end”, it's only for the template"
+msgstr "Steckt jede Seite, die die Vorlage anzeigt, in die Kategorie. Unter der Zeile mit „end“ gilt es nur für die Vorlage"
+
+msgid "A template can show in many pages at once, so it's locked: only moderators can change it, unless they unlock it. If you start one and aren't a moderator, one looks at it first. “Links here” on a template's page lists the pages that use it."
+msgstr "Eine Vorlage kann auf vielen Seiten zugleich stehen, deshalb ist sie geschützt: Nur die Moderation kann sie ändern, solange sie den Schutz nicht aufhebt. Legst du eine an und moderierst nicht, sieht sie sich erst die Moderation an. „Links hierher“ auf der Seite einer Vorlage zeigt, welche Seiten sie verwenden."
+
+msgid "Code and formulas"
+msgstr "Code und Formeln"
+
+msgid "Code, in colour if you give its language"
+msgstr "Code, farbig, wenn du die Sprache angibst"
+
+msgid "A formula in the text, in LaTeX. Write {value} for a dollar sign, if one is ever taken for a formula"
+msgstr "Eine Formel im Text, in LaTeX. Schreib {value} für ein Dollarzeichen, falls einmal eins für eine Formel gehalten wird"
+
+msgid "A formula on a line of its own"
+msgstr "Eine Formel in einer eigenen Zeile"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Category: Recipes"
+msgstr "Category: Rezepte"
+
+msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
+msgstr "In einer eigenen Zeile: steckt die Seite in eine Kategorie. Im Text erscheint die Zeile nicht. Die Seite bekommt unten einen Kasten mit ihren Kategorien, und jede führt zu einer Liste ihrer Seiten. <code>[[Category:Rezepte]]</code> geht auch"
+
+msgid "Links to a category, without putting the page in it"
+msgstr "Verlinkt eine Kategorie, ohne die Seite hineinzustecken"
+
+msgid "On the first line: sends readers to another page"
+msgstr "In der ersten Zeile: leitet auf eine andere Seite weiter"
+
+msgid "To rename a page, edit its title. Moderators can also use “Rename page”, under “Moderate this page” at its end. Links to the old title still work, unless a moderator removes it under “Old addresses”. Some subwikis only let moderators or approved editors rename pages."
+msgstr "Um eine Seite umzubenennen, ändere beim Bearbeiten ihren Titel. Die Moderation kann auch „Seite umbenennen“ unter „Diese Seite moderieren“ am Seitenende benutzen. Links auf den alten Titel funktionieren weiter, außer die Moderation entfernt ihn unter „Alte Adressen“. In manchen Subwikis dürfen nur die Moderation oder bestätigte Mitglieder Seiten umbenennen."
+
+msgid "A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another."
+msgstr "Eine Kategorie kann einen eigenen Text haben: Öffne sie und wähle „Über diese Kategorie schreiben“. Eine Zeile wie <code>Category: Essen</code> in diesem Text steckt die ganze Kategorie in eine andere."
+
+msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
+msgstr "Unter „Alle Seiten“ stehen auch Seiten, auf die nichts verlinkt, und Links auf Seiten, die noch niemand geschrieben hat."
+
+msgid "Editing with others"
+msgstr "Gemeinsam bearbeiten"
+
+msgid "If someone else on this server has the page open in the editor, you're told so. You can both go on: changes to different parts are combined. If you both change the same lines, the second one to save sorts it out."
+msgstr "Hat jemand anderes auf diesem Server die Seite im Editor offen, wird dir das angezeigt. Ihr könnt beide weitermachen: Änderungen an verschiedenen Stellen werden zusammengeführt. Ändert ihr beide dieselben Zeilen, bringt sie in Einklang, wer als Zweites speichert."
+
+msgid "Mark an edit as <strong>minor</strong> if nobody needs to check it, like a corrected spelling mistake. Recent changes can be shown without those."
+msgstr "Markiere eine Bearbeitung als <strong>klein</strong>, wenn sie niemand überprüfen muss, etwa einen korrigierten Tippfehler. Die letzten Änderungen lassen sich ohne solche anzeigen."
+
+msgid "While you write, your text is kept as a draft every few seconds, and “Save draft” keeps it at once. Only you can see your drafts. They're under Your edits, in the menu with your name."
+msgstr "Während du schreibst, wird dein Text alle paar Sekunden als Entwurf gesichert, und „Entwurf speichern“ sichert ihn sofort. Nur du kannst deine Entwürfe sehen. Du findest sie unter „Deine Bearbeitungen“ im Menü mit deinem Namen."
+
+msgid "Forks"
+msgstr "Forks"
+
+msgid "If people can't agree about a page, anyone can <strong>fork</strong> it: copy it, with its history, into another subwiki, where it goes its own way. The link is at the end of each page. A fork always says where it came from, and “Other versions” lists a page's forks. From there you can compare two versions, and bring changes from one into the other."
+msgstr "Werden sich Leute über eine Seite nicht einig, kann sie jeder <strong>forken</strong>: sie mitsamt ihrer Versionsgeschichte in ein anderes Subwiki kopieren, wo sie eigene Wege geht. Der Link steht am Ende jeder Seite. Bei einem Fork steht immer, woher er stammt, und „Andere Fassungen“ zeigt die Forks einer Seite. Dort kannst du zwei Fassungen vergleichen und Änderungen aus der einen in die andere übernehmen."
+
+msgid "Talking about pages"
+msgstr "Über Seiten reden"
+
+msgid "Every page has a <strong>Talk</strong> tab for questions and disagreements about it. Start a topic, or reply in one. The same wiki text works there."
+msgstr "Jede Seite hat einen Reiter <strong>Diskussion</strong> für Fragen und Meinungsverschiedenheiten. Beginne ein Thema oder antworte in einem. Auch dort gilt der Wikitext."
+
+msgid "To hear about a page, <strong>watch</strong> it with the star at its top. You then hear about changes and comments. You also hear about replies in topics you've taken part in."
+msgstr "Um von einer Seite zu hören, <strong>beobachte</strong> sie mit dem Stern oben. Dann erfährst du von Änderungen und Kommentaren. Du erfährst auch von Antworten in Themen, bei denen du mitgeredet hast."
+
+msgid "The <strong>bell</strong> at the top shows how many of these are new. For moderators and admins it also counts edits to review and reports. The <strong2>envelope</strong2> beside it counts new private messages."
+msgstr "Die <strong>Glocke</strong> oben zeigt, wie viele davon neu sind. Für Moderation und Admins zählt sie auch Bearbeitungen, die zu prüfen sind, und Meldungen. Der <strong2>Umschlag</strong2> daneben zählt neue private Nachrichten."
+
+msgid "To write to someone in private, use “Send a message” on their page, or “Messages” in the menu with your name. It works for people on other servers, Mastodon and most other Fediverse software too: write to <code>name@example.org</code>. They can write to you at your own address, with a private post."
+msgstr "Um jemandem privat zu schreiben, benutze „Nachricht senden“ auf der Seite der Person oder „Nachrichten“ im Menü mit deinem Namen. Das geht auch mit Leuten auf anderen Servern, auf Mastodon und mit der meisten anderen Fediverse-Software: Schreib an <code>name@example.org</code>. Dir können sie mit einem privaten Beitrag an deine eigene Adresse schreiben."
+
+msgid "You choose who can write to you in <a>Settings</a>. At the end of a conversation you can block the person, report them to the admins here, or delete your copy. Messages aren't encrypted, so don't send passwords or other secrets."
+msgstr "Wer dir schreiben darf, bestimmst du in den <a>Einstellungen</a>. Am Ende einer Unterhaltung kannst du die Person blockieren, sie den Admins hier melden oder deine Kopie löschen. Nachrichten sind nicht verschlüsselt, also schick keine Passwörter oder andere Geheimnisse."
+
+msgid "Your page can have a short description of you, which you can also write in Settings."
+msgstr "Auf deiner Seite kann eine kurze Beschreibung von dir stehen. Auch die schreibst du in den Einstellungen."
+
+msgid "Subwikis nobody looks after"
+msgstr "Subwikis, um die sich niemand kümmert"
+
+msgid "If none of a subwiki's moderators has been here for {adoption_days} days, you can offer to run it. Its front page and the <a>directory</a> say so. An admin of this server decides."
+msgstr "War von der Moderation eines Subwikis seit {adoption_days} Tagen niemand hier, kannst du anbieten, es zu übernehmen. Auf seiner Hauptseite und im <a>Verzeichnis</a> steht das dann. Ein Admin dieses Servers entscheidet."
+
+# ---- history.html
+msgid "History of {title}"
+msgstr "Versionsgeschichte von {title}"
+
+msgid "History of “{title}”"
+msgstr "Versionsgeschichte von „{title}“"
+
+msgid "This page has been deleted. Only moderators can see this."
+msgstr "Diese Seite wurde gelöscht. Nur die Moderation kann das hier sehen."
+
+msgid "Bring it back"
+msgstr "Zurückholen"
+
+msgid "Some older versions are missing, because {domain} couldn't be reached."
+msgstr "Einige ältere Versionen fehlen, weil {domain} nicht erreichbar war."
+
+msgid "From"
+msgstr "Von"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Who and when"
+msgstr "Wer und wann"
+
+msgid "What changed"
+msgstr "Was geändert wurde"
+
+msgid "Compare from version {number}"
+msgstr "Vergleichen ab Version {number}"
+
+msgid "Compare to version {number}"
+msgstr "Vergleichen mit Version {number}"
+
+msgid ", approved by {accepted_by}"
+msgstr ", freigegeben von {accepted_by}"
+
+msgid "hidden by a moderator"
+msgstr "von der Moderation verborgen"
+
+msgid "See changes"
+msgstr "Änderungen ansehen"
+
+msgid "Compare the chosen versions"
+msgstr "Ausgewählte Versionen vergleichen"
+
+msgid "Feed of changes to this page"
+msgstr "Feed der Änderungen an dieser Seite"
+
+msgid "Everyone who wrote it"
+msgstr "Alle, die daran geschrieben haben"
+
+# ---- import.html
+msgid "Import !{name}"
+msgstr "!{name} importieren"
+
+msgid "Import !{name}?"
+msgstr "!{name} importieren?"
+
+msgid "{person} asked {when}, and would be its moderator. <a>Download the file</a> ({size})"
+msgstr "{person} hat das {when} eingereicht und würde es moderieren. <a>Datei herunterladen</a> ({size})"
+
+msgid "Everything below is only what the file says. Whoever made it could have changed any of it, including who wrote what."
+msgstr "Alles Folgende ist nur das, was in der Datei steht. Wer sie gemacht hat, kann alles daran verändert haben, auch wer was geschrieben hat."
+
+msgid "Said to be from"
+msgstr "Angebliche Herkunft"
+
+msgid "Licence"
+msgstr "Lizenz"
+
+msgid ", says {person}. A MediaWiki file doesn't give it, so check it on the old wiki"
+msgstr ", laut {person}. In einer MediaWiki-Datei steht sie nicht, also sieh im alten Wiki nach"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Left out"
+msgstr "Weggelassen"
+
+msgid "It credits versions to accounts on this server, marked below. If they didn't write them, turn it down."
+msgstr "Darin werden Versionen Konten auf diesem Server zugeschrieben, unten markiert. Wenn diese Leute sie nicht geschrieben haben, lehne ab."
+
+msgid "Credited authors"
+msgstr "Genannte Urheber"
+
+msgid "on this server"
+msgstr "auf diesem Server"
+
+msgid "Pages with another title here"
+msgstr "Seiten, die hier anders heißen"
+
+msgid "Templates that stay as text"
+msgstr "Vorlagen, die als Text stehen bleiben"
+
+msgid "Pictures to be added by hand"
+msgstr "Bilder, die von Hand hinzuzufügen sind"
+
+msgid "Approve and import"
+msgstr "Freigeben und importieren"
+
+msgid "A large wiki takes a while. The import goes on even if your browser stops waiting."
+msgstr "Ein großes Wiki dauert eine Weile. Der Import läuft weiter, auch wenn dein Browser nicht mehr wartet."
+
+msgid "Why (they'll see this, and so will the public log)"
+msgstr "Grund (wird der Person und im öffentlichen Protokoll angezeigt)"
+
+msgid "Back to Admin"
+msgstr "Zurück zur Verwaltung"
+
+msgid "(none)"
+msgstr "(keiner)"
+
+msgid "(not given)"
+msgstr "(nicht angegeben)"
+
+msgid "(nothing)"
+msgstr "(nichts)"
+
+msgid "{n} version"
+msgid_plural "{n} versions"
+msgstr[0] "{n} Version"
+msgstr[1] "{n} Versionen"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} Bild"
+msgstr[1] "{n} Bilder"
+
+msgid "And {n} more."
+msgstr "Und {n} weitere."
+
+msgid "on {n} page"
+msgid_plural "on {n} pages"
+msgstr[0] "auf {n} Seite"
+msgstr[1] "auf {n} Seiten"
+
+# ---- links.html
+msgid "Links to {title}"
+msgstr "Links auf {title}"
+
+msgid "Pages that use or link to “{title}”"
+msgstr "Seiten, die „{title}“ verwenden oder verlinken"
+
+msgid "Pages that link to “{title}”"
+msgstr "Seiten, die „{title}“ verlinken"
+
+msgid "None that this server knows of."
+msgstr "Keine, von denen dieser Server weiß."
+
+# ---- login.html
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "No account? <a>Sign up</a>"
+msgstr "Kein Konto? <a>Registrieren</a>"
+
+msgid "Forgot your password? <a>An admin of this server</a> can give you a link to choose a new one."
+msgstr "Passwort vergessen? <a>Ein Admin dieses Servers</a> kann dir einen Link geben, mit dem du ein neues wählst."
+
+msgid "Your account lives on one server, but you can edit subwikis on any of them from there. If yours is elsewhere, log in there and search for the subwiki's address."
+msgstr "Dein Konto liegt auf einem Server, aber du kannst von dort aus Subwikis auf allen bearbeiten. Liegt deins woanders, melde dich dort an und such nach der Adresse des Subwikis."
+
+# ---- macros.html
+msgid "deleted user"
+msgstr "gelöschtes Konto"
+
+msgid "This version is from before the fork. It's copied from the original."
+msgstr "Diese Version ist älter als der Fork. Sie ist vom Original kopiert."
+
+msgid "from the original"
+msgstr "vom Original"
+
+msgid "This version was imported. The name is as the file gave it."
+msgstr "Diese Version wurde importiert. Der Name stammt aus der Datei."
+
+msgid "restored"
+msgstr "importiert"
+
+msgid "The author's own server didn't confirm that they wrote this."
+msgstr "Der Server der genannten Person hat nicht bestätigt, dass sie das geschrieben hat."
+
+msgid "author not confirmed"
+msgstr "Urheber unbestätigt"
+
+msgid "Combined with changes someone else made at the same time"
+msgstr "Mit gleichzeitigen Änderungen von jemand anderem zusammengeführt"
+
+msgid "merged"
+msgstr "zusammengeführt"
+
+msgid "Its author says this is only a small change"
+msgstr "Laut Urheber nur eine kleine Änderung"
+
+msgid "minor"
+msgstr "klein"
+
+msgid "hidden"
+msgstr "verborgen"
+
+msgid "(<a>changes</a>)"
+msgstr "(<a>Änderungen</a>)"
+
+msgid "The text is the same."
+msgstr "Der Text ist derselbe."
+
+msgid "Sent to {domain}"
+msgstr "An {domain} gesendet"
+
+msgid "Waiting for a moderator"
+msgstr "Wartet auf die Moderation"
+
+msgid "Live"
+msgstr "Veröffentlicht"
+
+msgid "Withdrawn"
+msgstr "Zurückgenommen"
+
+msgid "Needs sorting out"
+msgstr "Muss zusammengeführt werden"
+
+# ---- messages.html
+msgid "name or name@server"
+msgstr "name oder name@server"
+
+msgid "Who to write to"
+msgstr "An wen du schreibst"
+
+msgid "Write"
+msgstr "Schreiben"
+
+msgid "People on Mastodon and most other Fediverse software can get messages too, and write to you at {username}. You choose who can, in <a>Settings</a>."
+msgstr "Auch auf Mastodon und mit der meisten anderen Fediverse-Software kann man Nachrichten bekommen und dir an {username} schreiben. Wer das darf, bestimmst du in den <a>Einstellungen</a>."
+
+msgid "{unread} new"
+msgstr "{unread} neu"
+
+# ---- missing.html
+msgid "{domain} can't be reached right now, and this server has no copy of this page. Try again in a minute."
+msgstr "{domain} ist gerade nicht erreichbar, und dieser Server hat keine Kopie der Seite. Versuch es in einer Minute noch einmal."
+
+msgid "Nobody has written this page yet."
+msgstr "Diese Seite hat noch niemand geschrieben."
+
+msgid "Write it"
+msgstr "Schreib sie"
+
+msgid "Where else it may be"
+msgstr "Wo sie sonst sein könnte"
+
+msgid "Some pages here are forks. The subwikis they came from may have this page:"
+msgstr "Einige Seiten hier sind Forks. Vielleicht gibt es diese Seite in den Subwikis, aus denen sie stammen:"
+
+msgid "Pages with a similar title"
+msgstr "Seiten mit ähnlichem Titel"
+
+msgid "Search {title} for “{title2}”"
+msgstr "{title} nach „{title2}“ durchsuchen"
+
+# ---- new_wiki.html
+msgid "Baking"
+msgstr "Backen"
+
+msgid "baking"
+msgstr "backen"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use lower-case letters, digits and _. It can't be changed later."
+msgstr "Mit <code>backen</code> findet man es unter <code2>!backen@{domain}</code2>. Erlaubt sind Kleinbuchstaben ohne Umlaute, Ziffern und _. Das lässt sich später nicht ändern."
+
+msgid "What it's about"
+msgstr "Worum es geht"
+
+msgid "Language it's written in"
+msgstr "Sprache, in der es geschrieben ist"
+
+msgid "Who can edit"
+msgstr "Wer bearbeiten darf"
+
+msgid "Licence of the text"
+msgstr "Lizenz des Textes"
+
+msgid "Everyone who writes here agrees to it, so it can't be changed later."
+msgstr "Alle, die hier schreiben, stimmen ihr zu. Deshalb lässt sie sich später nicht ändern."
+
+msgid "Start it"
+msgstr "Anlegen"
+
+msgid "Your import"
+msgstr "Dein Import"
+
+msgid "An admin turned down importing {name}"
+msgstr "Ein Admin hat es abgelehnt, {name} zu importieren"
+
+msgid "{name} is waiting for an admin of this server. It appears here as a subwiki once they approve it."
+msgstr "{name} wartet auf einen Admin dieses Servers. Sobald es freigegeben ist, erscheint es hier als Subwiki."
+
+msgid "Import a subwiki instead"
+msgstr "Stattdessen ein Subwiki importieren"
+
+msgid "If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits."
+msgstr "Hast du eine Datei, die von einem Subwiki hier oder auf einem anderen Server heruntergeladen wurde, kann es hier weiterleben, mit Versionsgeschichte und Urhebern."
+
+msgid "An admin of this server looks at it first."
+msgstr "Ein Admin dieses Servers sieht es sich vorher an."
+
+msgid "Address for it here"
+msgstr "Adresse, die es hier bekommt"
+
+msgid "Up to {restore_max_mb} MB."
+msgstr "Bis {restore_max_mb} MB."
+
+msgid "Import a wiki from MediaWiki"
+msgstr "Ein Wiki aus MediaWiki importieren"
+
+msgid "On the old wiki, open <b>Special:Export</b>, list the pages, untick “Include only the current revision” to keep their history, and save the file it makes. If you run the old wiki, <code>dumpBackup.php --full</code> makes one of everything."
+msgstr "Öffne im alten Wiki <b>Spezial:Exportieren</b>, liste die Seiten auf, entferne das Häkchen bei „Nur die aktuelle Version der Seite exportieren“, damit die Versionsgeschichte mitkommt, und speichere die erzeugte Datei. Betreibst du das alte Wiki, erstellt <code>dumpBackup.php --full</code> eine Datei mit allem."
+
+msgid "An admin of this server looks at the file first."
+msgstr "Ein Admin dieses Servers sieht sich die Datei vorher an."
+
+msgid "The pages come with their history, authors, categories and redirects. Simple templates do too. Talk pages, pages about users and pictures don't. A page called “Import notes” lists what's left to do."
+msgstr "Die Seiten kommen mit Versionsgeschichte, Urhebern, Kategorien und Weiterleitungen, dazu einfache Vorlagen. Diskussionsseiten, Benutzerseiten und Bilder kommen nicht mit. Eine Seite namens „Import notes“ führt auf, was noch zu tun ist."
+
+msgid "Licence of the old wiki's text"
+msgstr "Lizenz des Textes im alten Wiki"
+
+msgid "Choose…"
+msgstr "Auswählen …"
+
+msgid "It's usually at the bottom of its pages. If it isn't one of these, the text can't be brought here."
+msgstr "Sie steht meist unten auf den Seiten. Ist es keine von diesen, kann der Text nicht hierher."
+
+msgid "Up to {restore_max_mb} MB. It can be packed with gzip."
+msgstr "Bis {restore_max_mb} MB. Die Datei darf mit gzip gepackt sein."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Withdraw it"
+msgstr "Zurückziehen"
+
+msgid "Import it"
+msgstr "Importieren"
+
+msgid "Send it to an admin"
+msgstr "An einen Admin schicken"
+
+# ---- page.html
+msgid "{domain} can't be reached right now. This is the copy from {fetched_at}."
+msgstr "{domain} ist gerade nicht erreichbar. Das ist die Kopie vom {fetched_at}."
+
+msgid "Nobody is looking after this subwiki at the moment. <a>Would you like to run it?</a>"
+msgstr "Um dieses Subwiki kümmert sich zurzeit niemand. <a>Möchtest du es übernehmen?</a>"
+
+msgid "<a>Your edit of {published_at}</a>: {edit_state}"
+msgstr "<a>Deine Bearbeitung {published_at}</a>: {edit_state}"
+
+msgid "Forked from {fork_title} in !{fork_wiki}, version {fork_number}. <a>Compare</a>"
+msgstr "Fork von {fork_title} in !{fork_wiki}, Version {fork_number}. <a>Vergleichen</a>"
+
+msgid "You came here from “{came_from}”."
+msgstr "Du kommst von „{came_from}“."
+
+msgid "This page only points to {value}."
+msgstr "Diese Seite verweist nur auf {value}."
+
+msgid "This is a template, a text that other pages can show. Put it in a page with {usage}. <a>Pages that use it</a>"
+msgstr "Das ist eine Vorlage, ein Text, den andere Seiten anzeigen können. Füge sie mit {usage} in eine Seite ein. <a>Seiten, die sie verwenden</a>"
+
+msgid "Contents"
+msgstr "Inhalt"
+
+msgid "Categories"
+msgstr "Kategorien"
+
+msgid "Written by {names}"
+msgstr "Geschrieben von {names}"
+
+msgid "<a>and others</a>."
+msgstr "<a>und anderen</a>."
+
+msgid "Written by {names}."
+msgstr "Geschrieben von {names}."
+
+msgid "Last changed {when}."
+msgstr "Zuletzt geändert {when}."
+
+msgid "It's locked until {locked_until}, so only moderators can edit it."
+msgstr "Sie ist bis zum {locked_until} geschützt, deshalb kann nur die Moderation sie bearbeiten."
+
+msgid "It's locked, so only moderators can edit it."
+msgstr "Sie ist geschützt, deshalb kann nur die Moderation sie bearbeiten."
+
+msgid "Text: {license}."
+msgstr "Text: {license}."
+
+msgid "<a>This page on {domain}</a>."
+msgstr "<a>Diese Seite auf {domain}</a>."
+
+msgid "Other versions"
+msgstr "Andere Fassungen"
+
+msgid "Moderate this page"
+msgstr "Diese Seite moderieren"
+
+msgid "Unlock page"
+msgstr "Schutz aufheben"
+
+msgid "It's locked: only moderators can edit it."
+msgstr "Sie ist geschützt: Nur die Moderation kann sie bearbeiten."
+
+msgid "Lock page"
+msgstr "Seite schützen"
+
+msgid "How long"
+msgstr "Wie lange"
+
+msgid "Then only moderators can edit it."
+msgstr "Dann kann nur die Moderation sie bearbeiten."
+
+msgid "Rename page"
+msgstr "Seite umbenennen"
+
+msgid "New title"
+msgstr "Neuer Titel"
+
+msgid "Shown in the log and the page's history"
+msgstr "Steht im Protokoll und in der Versionsgeschichte der Seite"
+
+msgid "Why?"
+msgstr "Warum?"
+
+msgid "The address changes with the title. The old address and links to it still work."
+msgstr "Mit dem Titel ändert sich die Adresse. Die alte Adresse und Links darauf funktionieren weiter."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Old addresses ({old_titles})"
+msgstr "Alte Adressen ({old_titles})"
+
+msgid "The page used to have these titles, and they still lead to it. Remove one to free it for another page. Links to it will then show as missing."
+msgstr "Diese Titel hatte die Seite früher, und sie führen noch immer zu ihr. Entferne einen, um ihn für eine andere Seite frei zu machen. Links darauf erscheinen dann als fehlend."
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Why? (shown in the log)"
+msgstr "Warum? (steht im Protokoll)"
+
+msgid "Why it's being deleted"
+msgstr "Grund für das Löschen"
+
+msgid "Delete page"
+msgstr "Seite löschen"
+
+msgid "Category"
+msgid_plural "Categories"
+msgstr[0] "Kategorie"
+msgstr[1] "Kategorien"
+
+msgid "{n} page links to it"
+msgid_plural "{n} pages link to it"
+msgstr[0] "{n} Seite verlinkt ihn"
+msgstr[1] "{n} Seiten verlinken ihn"
+
+# ---- page_tabs.html
+msgid "This page"
+msgstr "Diese Seite"
+
+msgid "Read"
+msgstr "Lesen"
+
+msgid "Talk"
+msgstr "Diskussion"
+
+msgid "History"
+msgstr "Versionen"
+
+msgid "Links here"
+msgstr "Links hierher"
+
+msgid "You're watching this page. Click to stop"
+msgstr "Du beobachtest diese Seite. Klick, um damit aufzuhören"
+
+msgid "Stop watching this page"
+msgstr "Diese Seite nicht mehr beobachten"
+
+msgid "Watch this page: get an alert when it changes or someone comments"
+msgstr "Diese Seite beobachten: Du wirst benachrichtigt, wenn sie sich ändert oder jemand kommentiert"
+
+msgid "Watch this page"
+msgstr "Diese Seite beobachten"
+
+msgid "Locked"
+msgstr "Geschützt"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+# ---- pages.html
+msgid "All pages"
+msgstr "Alle Seiten"
+
+msgid "These are the pages this server has copies of."
+msgstr "Das sind die Seiten, von denen dieser Server eine Kopie hat."
+
+msgid "Texts that other pages can show."
+msgstr "Texte, die andere Seiten anzeigen können."
+
+msgid "Nothing links to these"
+msgstr "Auf diese verlinkt nichts"
+
+msgid "People can only find them in a list or by searching. Link to them from another page, or from the menu."
+msgstr "Man findet sie nur in einer Liste oder über die Suche. Verlinke sie auf einer anderen Seite oder im Menü."
+
+msgid "Linked to, but not written yet"
+msgstr "Verlinkt, aber noch nicht geschrieben"
+
+msgid "Deleted"
+msgstr "Gelöscht"
+
+# ---- recent.html
+msgid "Recent changes"
+msgstr "Letzte Änderungen"
+
+msgid "Without minor edits. <a>Show them too</a>"
+msgstr "Ohne kleine Änderungen. <a>Auch diese zeigen</a>"
+
+msgid "Hide minor edits"
+msgstr "Kleine Änderungen ausblenden"
+
+msgid "On talk pages"
+msgstr "Auf Diskussionsseiten"
+
+msgid "Feed of changes"
+msgstr "Feed der Änderungen"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "about {title}"
+msgstr "zu {title}"
+
+# ---- register.html
+msgid "You'll be <code>@name@{domain}</code>. It can't be changed later."
+msgstr "Du heißt dann <code>@name@{domain}</code>. Das lässt sich später nicht ändern."
+
+msgid "Display name (optional)"
+msgstr "Anzeigename (freiwillig)"
+
+msgid "A distorted picture of five letters and digits"
+msgstr "Ein verzerrtes Bild mit fünf Buchstaben und Ziffern"
+
+msgid "The characters in the picture"
+msgstr "Die Zeichen im Bild"
+
+msgid "Show another picture"
+msgstr "Anderes Bild zeigen"
+
+msgid "Have an account? <a>Log in</a>"
+msgstr "Du hast schon ein Konto? <a>Anmelden</a>"
+
+msgid "This server isn't taking new accounts."
+msgstr "Dieser Server nimmt keine neuen Konten an."
+
+# ---- reset.html
+msgid "New password"
+msgstr "Neues Passwort"
+
+msgid "Choose a new password"
+msgstr "Wähle ein neues Passwort"
+
+msgid "For the account {username}. You'll be logged out everywhere else."
+msgstr "Für das Konto {username}. Überall sonst wirst du abgemeldet."
+
+msgid "Change it"
+msgstr "Ändern"
+
+# ---- reset_link.html
+msgid "A reset link for {username}"
+msgstr "Ein Link für {username}"
+
+msgid "Send this to them in a way only they can read. Whoever opens it can choose a new password for the account, so first make sure it's really them asking."
+msgstr "Schick ihn der Person so, dass nur sie ihn lesen kann. Wer ihn öffnet, kann ein neues Passwort für das Konto wählen. Vergewissere dich also erst, dass die Anfrage wirklich von ihr kommt."
+
+msgid "Link"
+msgstr "Link"
+
+msgid "It works once, for {days} days, and it isn't shown again. Making another one cancels it."
+msgstr "Er funktioniert einmal, {days} Tage lang, und wird nicht noch einmal angezeigt. Ein neuer Link macht ihn ungültig."
+
+# ---- review.html
+msgid "To review"
+msgstr "Zu prüfen"
+
+msgid "You don't review edits in any subwiki. If you're made a moderator or a trusted editor of one, what's waiting there shows here."
+msgstr "Du prüfst in keinem Subwiki Bearbeitungen. Gehörst du irgendwo zur Moderation oder zu den vertrauten Mitgliedern, steht hier, was dort wartet."
+
+msgid "Nothing is waiting."
+msgstr "Nichts wartet."
+
+msgid "Comments"
+msgstr "Kommentare"
+
+msgid "{person}, {when}, about {title}"
+msgstr "{person}, {when}, zu {title}"
+
+msgid "from the Fediverse"
+msgstr "aus dem Fediverse"
+
+msgid "Why the comment is turned down"
+msgstr "Grund für die Ablehnung des Kommentars"
+
+msgid "Forks to list"
+msgstr "Forks für die Liste"
+
+msgid "People forked these pages. If you list a fork, it shows under “Other versions” of the page. The fork itself exists either way."
+msgstr "Diese Seiten wurden geforkt. Nimmst du einen Fork in die Liste auf, erscheint er unter „Andere Fassungen“ der Seite. Den Fork selbst gibt es so oder so."
+
+msgid "{person}, {when}. Forked from {title} !{name}"
+msgstr "{person}, {when}. Fork von {title} !{name}"
+
+msgid "List it"
+msgstr "Aufnehmen"
+
+msgid "Don't list it"
+msgstr "Nicht aufnehmen"
+
+msgid "{n} accepted before."
+msgstr "Bisher {n} angenommen."
+
+msgid "Re: {title}"
+msgstr "Antwort auf: {title}"
+
+msgid "a comment"
+msgstr "einen Kommentar"
+
+# ---- revision.html
+msgid "{title}, version {number}"
+msgstr "{title}, Version {number}"
+
+msgid "Version {number} of {revision_number}, by {credit}, {when}."
+msgstr "Version {number} von {revision_number}, von {credit}, {when}."
+
+msgid "<a>What it changed</a>."
+msgstr "<a>Was sie geändert hat</a>."
+
+msgid "Put this version back"
+msgstr "Diese Version wiederherstellen"
+
+msgid "This version is hidden: only moderators can read it."
+msgstr "Diese Version ist verborgen: Nur die Moderation kann sie lesen."
+
+msgid "Stop hiding it"
+msgstr "Nicht mehr verbergen"
+
+msgid "Hide this version"
+msgstr "Diese Version verbergen"
+
+msgid "Why it's being hidden"
+msgstr "Grund für das Verbergen"
+
+msgid "Hide it"
+msgstr "Verbergen"
+
+msgid "For private details, abuse and the like. What it says and its note can then only be read by moderators. Who wrote it and when stays."
+msgstr "Für private Angaben, Beleidigungen und dergleichen. Ihren Text und ihre Anmerkung kann dann nur noch die Moderation lesen. Wer sie wann geschrieben hat, bleibt sichtbar."
+
+msgid "Its wiki text"
+msgstr "Ihr Wikitext"
+
+# ---- search.html
+msgid "Search"
+msgstr "Suche"
+
+msgid "Search for"
+msgstr "Suchen nach"
+
+msgid "In {title} only. <a>Search everything here</a>"
+msgstr "Nur in {title}. <a>Alles hier durchsuchen</a>"
+
+msgid "Nothing here matches “{q}”."
+msgstr "Zu „{q}“ passt hier nichts."
+
+# ---- settings.html
+msgid "Display name"
+msgstr "Anzeigename"
+
+msgid "About you"
+msgstr "Über dich"
+
+msgid "Up to {max_bio} characters. Everyone can see this on <a>your page</a>, and so can other servers. Web addresses become links."
+msgstr "Bis zu {max_bio} Zeichen. Alle können das auf <a>deiner Seite</a> sehen, andere Server auch. Webadressen werden zu Links."
+
+msgid "Who can send you messages"
+msgstr "Wer dir Nachrichten schicken darf"
+
+msgid "People you've blocked"
+msgstr "Leute, die du blockiert hast"
+
+msgid "Current password"
+msgstr "Jetziges Passwort"
+
+msgid "Delete your account"
+msgstr "Konto löschen"
+
+msgid "Your name, page, messages, follows and roles go, here and on other servers that cooperate. What you wrote in subwikis stays, credited to “deleted user”. Nobody can take your username afterwards. This can't be undone."
+msgstr "Dein Name, deine Seite, Nachrichten, Folgen und Rollen verschwinden, hier und auf anderen Servern, die mitmachen. Was du in Subwikis geschrieben hast, bleibt und steht dann unter „gelöschtes Konto“. Deinen Benutzernamen kann danach niemand mehr bekommen. Das lässt sich nicht rückgängig machen."
+
+msgid "Delete my account"
+msgstr "Mein Konto löschen"
+
+# ---- talk.html
+msgid "Talk: {title}"
+msgstr "Diskussion: {title}"
+
+msgid "This comment was removed."
+msgstr "Dieser Kommentar wurde entfernt."
+
+msgid "A public reply from software that isn't a wiki"
+msgstr "Eine öffentliche Antwort aus Software, die kein Wiki ist"
+
+msgid "On its way to {domain}. Others will see it once it's there."
+msgstr "Unterwegs zu {domain}. Andere sehen ihn, sobald er dort ist."
+
+msgid "Only you can see this. {note}"
+msgstr "Nur du kannst ihn sehen. {note}"
+
+msgid "Only you can see this. {value}"
+msgstr "Nur du kannst ihn sehen. {value}"
+
+msgid "Why it's being removed"
+msgstr "Grund für das Entfernen"
+
+msgid "Remove this comment"
+msgstr "Diesen Kommentar entfernen"
+
+msgid "Talk about “{value}”"
+msgstr "Diskussion über „{value}“"
+
+msgid "{domain} doesn't have talk pages yet."
+msgstr "{domain} hat noch keine Diskussionsseiten."
+
+msgid "{domain} can't be reached right now, so the newest comments may be missing."
+msgstr "{domain} ist gerade nicht erreichbar, deshalb fehlen vielleicht die neuesten Kommentare."
+
+msgid "Your first few comments here wait for a moderator. After that they show at once."
+msgstr "Deine ersten Kommentare hier warten auf die Moderation. Danach erscheinen sie sofort."
+
+msgid "Start a topic"
+msgstr "Thema beginnen"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Du kannst [[Links]] und den übrigen <a>Wikitext</a> verwenden. Kommentare sind öffentlich, stehen unter {license}, und andere Server behalten Kopien."
+
+msgid "Post"
+msgstr "Veröffentlichen"
+
+msgid "<a>Log in</a> to comment."
+msgstr "<a>Melde dich an</a>, um zu kommentieren."
+
+msgid "Join in from another app"
+msgstr "Mit einer anderen App mitreden"
+
+msgid "In Mastodon, Lemmy and other Fediverse apps, this page is a post, and its talk page is the replies to it."
+msgstr "In Mastodon, Lemmy und anderen Fediverse-Apps ist diese Seite ein Beitrag, und ihre Diskussionsseite sind die Antworten darauf."
+
+msgid "Log in to your app, and paste this address into its search: {ap_id}"
+msgstr "Melde dich in deiner App an und füge diese Adresse in ihre Suche ein: {ap_id}"
+
+msgid "(click it to copy)"
+msgstr "(zum Kopieren anklicken)"
+
+msgid "Open the post it finds, and reply to it. The reply has to be public."
+msgstr "Öffne den gefundenen Beitrag und antworte darauf. Die Antwort muss öffentlich sein."
+
+msgid "Your reply then shows here, though a moderator may look at it first."
+msgstr "Deine Antwort erscheint dann hier. Vielleicht sieht sie sich vorher die Moderation an."
+
+msgid "Your reply then shows here."
+msgstr "Deine Antwort erscheint dann hier."
+
+msgid "Some apps don't show everyone else's comments, so this page is the place to read them all."
+msgstr "Manche Apps zeigen nicht alle Kommentare der anderen. Vollständig stehen sie auf dieser Seite."
+
+msgid "Nobody has said anything about this page yet."
+msgstr "Zu dieser Seite hat noch niemand etwas gesagt."
+
+msgid "Reply"
+msgstr "Antworten"
+
+msgid "Your reply"
+msgstr "Deine Antwort"
+
+msgid "Post reply"
+msgstr "Antwort veröffentlichen"
+
+msgid "Removed topic"
+msgstr "Entferntes Thema"
+
+msgid "Comment by {name}"
+msgstr "Kommentar von {name}"
+
+# ---- user.html
+msgid "You haven't said anything about yourself yet."
+msgstr "Du hast noch nichts über dich geschrieben."
+
+msgid "Send a message"
+msgstr "Nachricht senden"
+
+msgid "Their page on {domain}"
+msgstr "Die Seite der Person auf {domain}"
+
+msgid "Subwikis started"
+msgstr "Angelegte Subwikis"
+
+msgid "Edits"
+msgstr "Bearbeitungen"
+
+msgid "Edit your description"
+msgstr "Beschreibung ändern"
+
+msgid "Write a description"
+msgstr "Beschreibung schreiben"
+
+# ---- versions.html
+msgid "Other versions of {title}"
+msgstr "Andere Fassungen von {title}"
+
+msgid "Other versions of “{title}”"
+msgstr "Andere Fassungen von „{title}“"
+
+msgid "Forked from"
+msgstr "Fork von"
+
+msgid "Version {fork_number}. <a>Compare</a>"
+msgstr "Version {fork_number}. <a>Vergleichen</a>"
+
+msgid "Forks of it"
+msgstr "Forks davon"
+
+msgid "waiting for a moderator"
+msgstr "wartet auf die Moderation"
+
+msgid "not listed"
+msgstr "nicht aufgeführt"
+
+msgid "By {person}."
+msgstr "Von {person}."
+
+msgid "Compare"
+msgstr "Vergleichen"
+
+msgid "This subwiki's moderators decide which forks are listed here."
+msgstr "Die Moderation dieses Subwikis entscheidet, welche Forks hier stehen."
+
+msgid "Take it off the list"
+msgstr "Aus der Liste nehmen"
+
+# ---- wiki.html
+msgid "Changes in {title}"
+msgstr "Änderungen in {title}"
+
+msgid "on {name}"
+msgstr "auf {name}"
+
+msgid "This subwiki has moved to {title} {address}. This is an old copy, which can't be edited."
+msgstr "Dieses Subwiki ist umgezogen: {title} {address}. Das hier ist eine alte Kopie, die nicht bearbeitet werden kann."
+
+msgid "A copy from {domain}, its home. You can read and edit it here."
+msgstr "Eine Kopie von {domain}, wo es zu Hause ist. Du kannst es hier lesen und bearbeiten."
+
+msgid "This subwiki"
+msgstr "Dieses Subwiki"
+
+msgid "Subwiki settings"
+msgstr "Subwiki-Einstellungen"
+
+msgid "stop"
+msgstr "beenden"
+
+msgid "Follow"
+msgstr "Folgen"
+
+msgid "Following"
+msgstr "Du folgst"
+
+msgid "Asked to follow"
+msgstr "Folgen angefragt"
+
+# ---- wiki_settings.html
+msgid "Not set"
+msgstr "Nicht angegeben"
+
+msgid "Who can comment on talk pages"
+msgstr "Wer auf Diskussionsseiten kommentieren darf"
+
+msgid "Who can rename pages"
+msgstr "Wer Seiten umbenennen darf"
+
+msgid "Leave it out of the directory, and of the list on the front page"
+msgstr "Nicht im Verzeichnis und in der Liste auf der Startseite aufführen"
+
+msgid "Licence: {license}. It can't be changed, because people agreed to it when they wrote."
+msgstr "Lizenz: {license}. Sie lässt sich nicht ändern, weil ihr alle beim Schreiben zugestimmt haben."
+
+msgid "How it looks"
+msgstr "Aussehen"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Shown small beside the title. A square picture works best."
+msgstr "Wird klein neben dem Titel gezeigt. Am besten passt ein quadratisches Bild."
+
+msgid "The logo now"
+msgstr "Das jetzige Logo"
+
+msgid "Take the logo away"
+msgstr "Logo entfernen"
+
+msgid "Colour of links and buttons"
+msgstr "Farbe der Links und Schaltflächen"
+
+msgid "### Start here&#10;- [[About this wiki]]&#10;- [[Recipes]]"
+msgstr "### Für den Anfang&#10;- [[Über dieses Wiki]]&#10;- [[Rezepte]]"
+
+msgid "Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]]."
+msgstr "Eigene Links an der Seite jeder Seite, als Wikitext: eine Überschrift mit ### und eine Liste mit [[Links]]."
+
+msgid "name, or name@server"
+msgstr "name oder name@server"
+
+msgid "Who"
+msgstr "Wer"
+
+msgid "Make them"
+msgstr "Rolle"
+
+msgid "an approved editor: never reviewed"
+msgstr "bestätigtes Mitglied: wird nie geprüft"
+
+msgid "a trusted editor: also approves others' edits"
+msgstr "vertrautes Mitglied: gibt auch Bearbeitungen anderer frei"
+
+msgid "a moderator"
+msgstr "Moderation"
+
+msgid "banned from editing"
+msgstr "vom Bearbeiten ausgeschlossen"
+
+msgid "For a ban, how long"
+msgstr "Bei einem Ausschluss: wie lange"
+
+msgid "Shown in the public log"
+msgstr "Steht im öffentlichen Protokoll"
+
+msgid "Other servers"
+msgstr "Andere Server"
+
+msgid "A rule for everyone from one server. It doesn't apply to people who have a role above."
+msgstr "Eine Regel für alle von einem Server. Sie gilt nicht für Leute, die oben eine Rolle haben."
+
+msgid "What to do"
+msgstr "Was geschehen soll"
+
+msgid "Spam filter"
+msgstr "Spamfilter"
+
+msgid "cheap watches&#10;casino.example"
+msgstr "billige uhren&#10;casino.example"
+
+msgid "Words, phrases and web addresses to stop"
+msgstr "Wörter, Wendungen und Webadressen, die aufgehalten werden"
+
+msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list."
+msgstr "Eins pro Zeile. Eine Bearbeitung oder ein Kommentar damit wartet auf die Moderation, egal von wem, außer von Leuten, die oben eine Rolle haben. Nur die Moderation sieht diese Liste."
+
+msgid "Any number"
+msgstr "Beliebig viele"
+
+msgid "Most web links a newcomer can add at once"
+msgstr "Wie viele Weblinks ein Neuling höchstens auf einmal einfügen darf"
+
+msgid "Download everything"
+msgstr "Alles herunterladen"
+
+msgid "A file with every page, version, picture and credit. It can be restored on this server or any other that runs Fediwiki."
+msgstr "Eine Datei mit allen Seiten, Versionen, Bildern und Urhebern. Sie lässt sich auf diesem und jedem anderen Server mit Fediwiki wiederherstellen."
+
+msgid "Download {title}"
+msgstr "{title} herunterladen"
+
+msgid "until {day}"
+msgstr "bis zum {day}"
+
+msgid "Unban"
+msgstr "Ausschluss aufheben"
+
+msgid "Always reviewed"
+msgstr "Immer geprüft"
+
+msgid "Refused"
+msgstr "Abgelehnt"
+
+# ---- accounts.py
+msgid "Nobody can use the name {name}, because it could be mistaken for the server itself. Pick another one."
+msgstr "Den Namen {name} kann niemand verwenden, weil man ihn für den Server selbst halten könnte. Wähle einen anderen."
+
+msgid "The name {name} is taken."
+msgstr "Der Name {name} ist vergeben."
+
+msgid "The password needs at least 8 characters."
+msgstr "Das Passwort braucht mindestens 8 Zeichen."
+
+msgid "That password is too long."
+msgstr "Dieses Passwort ist zu lang."
+
+msgid "A username is 2 to 32 characters: a-z, 0-9 and _."
+msgstr "Ein Benutzername hat 2 bis 32 Zeichen: a-z, 0-9 und _."
+
+msgid "This account is suspended."
+msgstr "Dieses Konto ist gesperrt."
+
+msgid "The current password isn't right."
+msgstr "Das jetzige Passwort stimmt nicht."
+
+msgid "Only admins can do that."
+msgstr "Das können nur Admins."
+
+msgid "This account is suspended. Lift the suspension first."
+msgstr "Dieses Konto ist gesperrt. Heb zuerst die Sperre auf."
+
+msgid "This link has been used already, or is too old. Ask an admin for a new one."
+msgstr "Dieser Link wurde schon benutzt oder ist zu alt. Bitte einen Admin um einen neuen."
+
+msgid "The password isn't right."
+msgstr "Das Passwort stimmt nicht."
+
+msgid "You're the only admin. Make someone else an admin first."
+msgstr "Du bist der einzige Admin. Mach zuerst jemand anderen zum Admin."
+
+# ---- adoption.py
+msgid "This subwiki has a moderator who still comes here. Ask them on a talk page instead."
+msgstr "Die Moderation dieses Subwikis kommt noch hierher. Frag sie lieber auf einer Diskussionsseite."
+
+msgid "You're banned from this subwiki."
+msgstr "Du bist von diesem Subwiki ausgeschlossen."
+
+msgid "Say what you'd like to do with the subwiki."
+msgstr "Sag, was du mit dem Subwiki vorhast."
+
+msgid "You've offered already. An admin will look at it."
+msgstr "Du hast es bereits angeboten. Ein Admin sieht es sich an."
+
+msgid "An admin turned your offer down. You can offer again after a month."
+msgstr "Ein Admin hat dein Angebot abgelehnt. Nach einem Monat kannst du es wieder anbieten."
+
+msgid "You've offered to run {n} subwikis already. Wait for an answer first."
+msgstr "Du hast schon für {n} Subwikis angeboten, sie zu übernehmen. Warte zuerst auf eine Antwort."
+
+msgid "Only an admin can do that."
+msgstr "Das kann nur ein Admin."
+
+msgid "That offer isn't waiting any more."
+msgstr "Dieses Angebot wartet nicht mehr."
+
+msgid "One of the subwiki's moderators is back, so it doesn't need a new one. Turn the offer down, or ask them to share the work."
+msgstr "Jemand aus der Moderation des Subwikis ist zurück, also braucht es keine neue. Lehne das Angebot ab, oder bitte die Beteiligten, sich die Arbeit zu teilen."
+
+msgid "This person can't run the subwiki: their account is suspended, or banned there."
+msgstr "Diese Person kann das Subwiki nicht übernehmen: Ihr Konto ist gesperrt oder dort ausgeschlossen."
+
+# ---- alerts.py
+msgid "This page has been deleted."
+msgstr "Diese Seite wurde gelöscht."
+
+# ---- app.py
+msgid "There's nothing at this address."
+msgstr "Unter dieser Adresse gibt es nichts."
+
+msgid "This address can't be opened like that."
+msgstr "Diese Adresse lässt sich so nicht öffnen."
+
+# ---- archive.py
+msgid "This isn't a subwiki download that can be restored: {what}."
+msgstr "Das ist keine Subwiki-Datei, die sich wiederherstellen lässt: {what}."
+
+msgid "it's too large unpacked"
+msgstr "sie ist ausgepackt zu groß"
+
+msgid "fediwiki.json isn't what it should be"
+msgstr "fediwiki.json ist nicht das, was es sein sollte"
+
+msgid "it was made by a newer version of fediwiki"
+msgstr "sie stammt von einer neueren Version von Fediwiki"
+
+msgid "fediwiki.json is incomplete"
+msgstr "fediwiki.json ist unvollständig"
+
+msgid "its licence is missing"
+msgstr "die Lizenz fehlt"
+
+msgid "{name} is damaged"
+msgstr "{name} ist beschädigt"
+
+msgid "it isn't a zip file"
+msgstr "es ist keine ZIP-Datei"
+
+msgid "two pages are called {value}"
+msgstr "zwei Seiten heißen {value}"
+
+msgid "its list of pictures is damaged"
+msgstr "die Liste der Bilder ist beschädigt"
+
+msgid "the list of older versions of {value} is damaged"
+msgstr "die Liste der früheren Fassungen von {value} ist beschädigt"
+
+msgid "{name} is missing or damaged"
+msgstr "{name} fehlt oder ist beschädigt"
+
+msgid "{name} is too large"
+msgstr "{name} ist zu groß"
+
+msgid "its list of pages is damaged"
+msgstr "die Liste der Seiten ist beschädigt"
+
+msgid "{value} has no revisions"
+msgstr "{value} hat keine Versionen"
+
+msgid "a comment in {path} is damaged"
+msgstr "ein Kommentar in {path} ist beschädigt"
+
+msgid "its logo is damaged"
+msgstr "das Logo ist beschädigt"
+
+msgid "the picture {value} is damaged"
+msgstr "das Bild {value} ist beschädigt"
+
+msgid "version {n} in {value} is damaged"
+msgstr "Version {n} in {value} ist beschädigt"
+
+msgid "version {n} in {value} has a title that can't be used"
+msgstr "Version {n} in {value} hat einen unzulässigen Titel"
+
+# ---- bell.py
+msgid "{n} about pages"
+msgstr "{n} zu Seiten"
+
+msgid "{n} report about messages"
+msgid_plural "{n} reports about messages"
+msgstr[0] "{n} Meldung zu Nachrichten"
+msgstr[1] "{n} Meldungen zu Nachrichten"
+
+msgid "{n} subwiki to import"
+msgid_plural "{n} subwikis to import"
+msgstr[0] "{n} Subwiki zu importieren"
+msgstr[1] "{n} Subwikis zu importieren"
+
+msgid "{n} offer to run a subwiki"
+msgid_plural "{n} offers to run a subwiki"
+msgstr[0] "{n} Angebot, ein Subwiki zu übernehmen"
+msgstr[1] "{n} Angebote, ein Subwiki zu übernehmen"
+
+msgid "{n} edit, comment or fork to review"
+msgid_plural "{n} edits, comments and forks to review"
+msgstr[0] "{n} Bearbeitung, Kommentar oder Fork zu prüfen"
+msgstr[1] "{n} Bearbeitungen, Kommentare und Forks zu prüfen"
+
+msgid "{n} reported"
+msgstr "{n} gemeldet"
+
+msgid "{n} to import"
+msgstr "{n} zu importieren"
+
+msgid "{n} to adopt"
+msgstr "{n} zu übernehmen"
+
+msgid "{n} to review"
+msgstr "{n} zu prüfen"
+
+# ---- comments.py
+msgid "{server} doesn't have talk pages yet."
+msgstr "{server} hat noch keine Diskussionsseiten."
+
+msgid "The topic you're replying to has been removed."
+msgstr "Das Thema, auf das du antwortest, wurde entfernt."
+
+msgid "The comment is empty."
+msgstr "Der Kommentar ist leer."
+
+msgid "Say in a few words what the topic is."
+msgstr "Sag in ein paar Worten, worum es geht."
+
+msgid "A comment can be at most {n} KB."
+msgstr "Ein Kommentar darf höchstens {n} KB haben."
+
+msgid "This comment has already been settled."
+msgstr "Über diesen Kommentar wurde schon entschieden."
+
+# ---- drafts.py
+msgid "There's nothing to save yet."
+msgstr "Es gibt noch nichts zu speichern."
+
+msgid "The text is too long to keep as a draft."
+msgstr "Der Text ist zu lang für einen Entwurf."
+
+msgid "You have {n} drafts already. Finish some or throw them away first."
+msgstr "Du hast schon {n} Entwürfe. Beende oder verwirf zuerst einige."
+
+# ---- editing.py
+msgid "This subwiki has been deleted."
+msgstr "Dieses Subwiki wurde gelöscht."
+
+msgid "This subwiki's server uses a version of the edit protocol that this one doesn't know."
+msgstr "Der Server dieses Subwikis verwendet eine Version des Protokolls, die dieser hier nicht kennt."
+
+msgid "The page is empty. Write something, or ask a moderator to delete it."
+msgstr "Die Seite ist leer. Schreib etwas, oder bitte die Moderation, sie zu löschen."
+
+msgid "Some changes are still marked with <<<<<<< and >>>>>>>. Keep the text you want from each, and take the marks out."
+msgstr "Einige Änderungen sind noch mit <<<<<<< und >>>>>>> markiert. Behalte jeweils den gewünschten Text und entferne die Markierungen."
+
+msgid "The page is too long: at most {n} KB."
+msgstr "Die Seite ist zu lang: höchstens {n} KB."
+
+msgid "The version this edit started from is missing. Open the page and edit it again."
+msgstr "Die Version, von der diese Bearbeitung ausging, fehlt. Öffne die Seite und bearbeite sie noch einmal."
+
+msgid "{value} The title is back to what it was. Save again to keep the rest of your edit."
+msgstr "{value} Der Titel ist wieder der alte. Speichere noch einmal, um den Rest deiner Bearbeitung zu behalten."
+
+msgid "That isn't your edit."
+msgstr "Das ist nicht deine Bearbeitung."
+
+msgid "This edit has already been settled."
+msgstr "Über diese Bearbeitung wurde schon entschieden."
+
+msgid "This is what the page says now. Put another version back first, then hide this one."
+msgstr "Das ist der jetzige Text der Seite. Stell zuerst eine andere Version wieder her und verbirg dann diese."
+
+msgid "That's the title it already has."
+msgstr "Diesen Titel hat sie bereits."
+
+msgid "The front page can't be renamed."
+msgstr "Die Hauptseite kann nicht umbenannt werden."
+
+msgid "Renamed from “{old}”"
+msgstr "Umbenannt, vorher „{old}“"
+
+msgid "That address doesn't lead to this page any more."
+msgstr "Diese Adresse führt nicht mehr zu dieser Seite."
+
+msgid "The front page can't be deleted. Edit it instead."
+msgstr "Die Hauptseite kann nicht gelöscht werden. Bearbeite sie stattdessen."
+
+msgid "There's another page with this title now. Rename that one first."
+msgstr "Inzwischen hat eine andere Seite diesen Titel. Benenne zuerst jene um."
+
+msgid "This edit renames the page. {value}"
+msgstr "Diese Bearbeitung benennt die Seite um. {value}"
+
+# ---- forks.py
+msgid "The page is already in this subwiki. Pick another one to fork it into."
+msgstr "Die Seite ist schon in diesem Subwiki. Wähle ein anderes für den Fork."
+
+msgid "There's no page to fork."
+msgstr "Es gibt keine Seite zum Forken."
+
+msgid "The page is under {license_name}, so it can't become part of a subwiki under {license_name2}."
+msgstr "Die Seite steht unter {license_name}, deshalb kann sie nicht Teil eines Subwikis unter {license_name2} werden."
+
+msgid "Only the subwiki's moderators can fork a template into it."
+msgstr "Eine Vorlage in dieses Subwiki forken kann nur seine Moderation."
+
+msgid "some older versions"
+msgstr "einige ältere Versionen"
+
+msgid "{n} template ({names}), which a moderator can fork too"
+msgid_plural "{n} templates ({names}), which a moderator can fork too"
+msgstr[0] "{n} Vorlage ({names}), die auch von der Moderation geforkt werden kann"
+msgstr[1] "{n} Vorlagen ({names}), die auch von der Moderation geforkt werden können"
+
+msgid "{n} picture ({names})"
+msgid_plural "{n} pictures ({names})"
+msgstr[0] "{n} Bild ({names})"
+msgstr[1] "{n} Bilder ({names})"
+
+msgid "This subwiki's spam filter doesn't let you fork the page there. {found}"
+msgstr "Der Spamfilter dieses Subwikis lässt nicht zu, dass du die Seite dorthin forkst. {found}"
+
+msgid "Changes can only be brought over between a page and its fork."
+msgstr "Änderungen lassen sich nur zwischen einer Seite und ihrem Fork übernehmen."
+
+msgid "That page is under {license_name}, so its changes can't be used in a subwiki under {license_name2}."
+msgstr "Jene Seite steht unter {license_name}, deshalb können ihre Änderungen nicht in ein Subwiki unter {license_name2} übernommen werden."
+
+msgid "The version they both started from can't be fetched right now, so their changes can't be combined. You can still compare them."
+msgstr "Die Version, von der beide ausgingen, lässt sich gerade nicht abrufen, deshalb können die Änderungen nicht zusammengeführt werden. Vergleichen kannst du sie trotzdem."
+
+msgid "Forked from {page}, version {number}"
+msgstr "Fork von {page}, Version {number}"
+
+msgid "Pick another one."
+msgstr "Wähle einen anderen."
+
+# ---- imports.py
+msgid "A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."
+msgstr "Die Adresse eines Subwikis hat 2 bis 32 Zeichen: a-z, 0-9 und _."
+
+msgid "You already have an import waiting for an admin. Withdraw it first to send another."
+msgstr "Ein Import von dir wartet schon auf einen Admin. Zieh ihn zurück, um einen anderen zu schicken."
+
+msgid "Someone is already waiting to import a subwiki as {name}."
+msgstr "Es wartet schon jemand darauf, ein Subwiki als {name} zu importieren."
+
+msgid "Too many imports are waiting for an admin. Try again when they've been looked at."
+msgstr "Zu viele Importe warten auf einen Admin. Versuch es wieder, wenn sie bearbeitet sind."
+
+msgid "An admin has just approved it."
+msgstr "Ein Admin hat ihn gerade freigegeben."
+
+msgid "That import isn't waiting any more."
+msgstr "Dieser Import wartet nicht mehr."
+
+msgid "The person who asked for this can't have a subwiki: their account is suspended or deleted."
+msgstr "Die Person, von der das kommt, kann kein Subwiki haben: Ihr Konto ist gesperrt oder gelöscht."
+
+msgid "Another admin is already importing this."
+msgstr "Ein anderer Admin importiert das gerade."
+
+msgid "You already have an import waiting for an admin."
+msgstr "Ein Import von dir wartet schon auf einen Admin."
+
+msgid "The file is missing from this server."
+msgstr "Die Datei fehlt auf diesem Server."
+
+# ---- mediawiki.py
+msgid "This isn't a MediaWiki export that can be imported: {what}."
+msgstr "Das ist kein MediaWiki-Export, der sich importieren lässt: {what}."
+
+msgid "it has a DOCTYPE, which MediaWiki never writes"
+msgstr "er hat einen DOCTYPE, den MediaWiki nie schreibt"
+
+msgid "it doesn't start as one"
+msgstr "er fängt nicht wie einer an"
+
+msgid "it's damaged"
+msgstr "er ist beschädigt"
+
+msgid "it has no pages with their text"
+msgstr "er enthält keine Seiten mit Text"
+
+msgid "one of its pages is too large"
+msgstr "eine der Seiten ist zu groß"
+
+msgid "its XML is damaged or incomplete at line {lineno}"
+msgstr "das XML ist in Zeile {lineno} beschädigt oder unvollständig"
+
+msgid "the file is damaged"
+msgstr "die Datei ist beschädigt"
+
+msgid "a version of {value} has no date"
+msgstr "eine Version von {value} hat kein Datum"
+
+msgid "a page has no title"
+msgstr "eine Seite hat keinen Titel"
+
+msgid "a page has no proper namespace"
+msgstr "eine Seite hat keinen gültigen Namensraum"
+
+msgid "a page"
+msgstr "einer Seite"
+
+# ---- messages.py
+msgid "Choose who can send you messages."
+msgstr "Wähle aus, wer dir Nachrichten schicken darf."
+
+msgid "The message is empty."
+msgstr "Die Nachricht ist leer."
+
+msgid "A message can have at most {n} characters."
+msgstr "Eine Nachricht darf höchstens {n} Zeichen haben."
+
+msgid "You can't send a message to yourself."
+msgstr "Du kannst dir nicht selbst schreiben."
+
+msgid "You've blocked this person. Unblock them first."
+msgstr "Du hast diese Person blockiert. Heb das zuerst auf."
+
+msgid "{name} doesn't take messages from you."
+msgstr "{name} nimmt keine Nachrichten von dir an."
+
+msgid "This server doesn't connect to that one."
+msgstr "Dieser Server verbindet sich nicht mit jenem."
+
+msgid "Messages can't be sent to {name}."
+msgstr "An {name} können keine Nachrichten gesendet werden."
+
+msgid "That's many messages at once. Try again in {time}."
+msgstr "Das sind viele Nachrichten auf einmal. Wartezeit bis zum nächsten Versuch: {time}."
+
+msgid "You've written to many new people today. Try again tomorrow."
+msgstr "Du hast heute schon vielen neuen Leuten geschrieben. Versuch es morgen wieder."
+
+msgid "There's nothing from them to report."
+msgstr "Von dieser Person gibt es nichts zu melden."
+
+msgid "You can't block yourself."
+msgstr "Du kannst dich nicht selbst blockieren."
+
+# ---- pictures.py
+msgid "{server} doesn't take pictures from other servers."
+msgstr "{server} nimmt keine Bilder von anderen Servern an."
+
+msgid "You have many pictures on their way there already. Wait until they've been answered."
+msgstr "Viele Bilder von dir sind schon dorthin unterwegs. Warte, bis sie beantwortet sind."
+
+msgid "{server} takes pictures of up to {n} MB."
+msgstr "{server} nimmt Bilder bis {n} MB an."
+
+msgid "That picture is still on its way."
+msgstr "Dieses Bild ist noch unterwegs."
+
+# ---- ratelimit.py
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} Minute"
+msgstr[1] "{n} Minuten"
+
+# ---- transclude.py
+msgid "A template can't show itself"
+msgstr "Eine Vorlage kann sich nicht selbst anzeigen"
+
+msgid "There are too many templates inside each other here"
+msgstr "Hier sind zu viele Vorlagen ineinander verschachtelt"
+
+msgid "The page uses too many templates to show this one"
+msgstr "Die Seite verwendet zu viele Vorlagen, um diese noch anzuzeigen"
+
+msgid "There's no template with this name yet"
+msgstr "Es gibt noch keine Vorlage mit diesem Namen"
+
+msgid "Pages that use this template don't show what's below."
+msgstr "Was hier drunter steht, zeigen Seiten mit dieser Vorlage nicht an."
+
+msgid "This template has to be on a line of its own"
+msgstr "Diese Vorlage muss in einer eigenen Zeile stehen"
+
+# ---- web/account_routes.py
+msgid "Welcome! You're @{name}@{server}."
+msgstr "Willkommen! Du bist @{name}@{server}."
+
+msgid "Your password is changed. Log in with the new one."
+msgstr "Dein Passwort ist geändert. Melde dich mit dem neuen an."
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "Your password is changed. You've been logged out everywhere else."
+msgstr "Dein Passwort ist geändert. Überall sonst bist du jetzt abgemeldet."
+
+msgid "Your account is deleted."
+msgstr "Dein Konto ist gelöscht."
+
+msgid "The import of !{name} is turned down, and its file is deleted."
+msgstr "Der Import von !{name} ist abgelehnt und die Datei gelöscht."
+
+msgid "The report is closed, and its copy of the messages is deleted."
+msgstr "Die Meldung ist geschlossen und ihre Kopie der Nachrichten gelöscht."
+
+msgid "Trying {n} delivery again."
+msgid_plural "Trying {n} deliveries again."
+msgstr[0] "{n} Zustellung wird noch einmal versucht."
+msgstr[1] "{n} Zustellungen werden noch einmal versucht."
+
+msgid "Those weren't the characters in the picture. Here's another one."
+msgstr "Das waren nicht die Zeichen im Bild. Hier ist ein anderes."
+
+msgid "Too many new accounts from your network. Try again in {time}."
+msgstr "Zu viele neue Konten aus deinem Netzwerk. Wartezeit bis zum nächsten Versuch: {time}."
+
+msgid "Too many wrong passwords. Try again in {time}."
+msgstr "Zu viele falsche Passwörter. Wartezeit bis zum nächsten Versuch: {time}."
+
+msgid "That username and password don't match."
+msgstr "Benutzername und Passwort passen nicht zusammen."
+
+msgid "There's no such page."
+msgstr "Diese Seite gibt es nicht."
+
+msgid "Nobody by that name is known here."
+msgstr "Unter diesem Namen ist hier niemand bekannt."
+
+msgid "This account has been deleted."
+msgstr "Dieses Konto wurde gelöscht."
+
+msgid "Only admins can see this page."
+msgstr "Diese Seite können nur Admins sehen."
+
+msgid "{title} is imported as !{name}."
+msgstr "{title} ist als !{name} importiert."
+
+msgid "That can't be done."
+msgstr "Das geht nicht."
+
+msgid "{name} is a moderator of !{name2} now."
+msgstr "{name} moderiert jetzt !{name2}."
+
+msgid "Turned down. {name} gets an alert."
+msgstr "Abgelehnt. {name} wird benachrichtigt."
+
+msgid "There's no such account here."
+msgstr "Dieses Konto gibt es hier nicht."
+
+msgid "You can't do that to your own account."
+msgstr "Mit deinem eigenen Konto geht das nicht."
+
+msgid "{name} is suspended."
+msgstr "{name} ist gesperrt."
+
+msgid "{name} is no longer suspended."
+msgstr "{name} ist nicht mehr gesperrt."
+
+msgid "{name} is an admin now."
+msgstr "{name} ist jetzt Admin."
+
+msgid "{name} is no longer an admin."
+msgstr "{name} ist nicht mehr Admin."
+
+msgid "Give the server's domain, like example.com."
+msgstr "Gib die Domain des Servers an, zum Beispiel example.com."
+
+msgid "{server} is no longer blocked."
+msgstr "{server} ist nicht mehr blockiert."
+
+msgid "{server} is blocked."
+msgstr "{server} ist blockiert."
+
+msgid "There's no such subwiki here."
+msgstr "Dieses Subwiki gibt es hier nicht."
+
+msgid "{name} is deleted."
+msgstr "{name} ist gelöscht."
+
+msgid "{name} is back."
+msgstr "{name} ist wieder da."
+
+msgid "Nobody here by that name"
+msgstr "Niemand hier heißt so"
+
+msgid "That's this server."
+msgstr "Das ist dieser Server."
+
+# ---- web/deps.py
+msgid "just now"
+msgstr "gerade eben"
+
+msgid "{n} year ago"
+msgid_plural "{n} years ago"
+msgstr[0] "vor {n} Jahr"
+msgstr[1] "vor {n} Jahren"
+
+msgid "{n} month ago"
+msgid_plural "{n} months ago"
+msgstr[0] "vor {n} Monat"
+msgstr[1] "vor {n} Monaten"
+
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "vor {n} Tag"
+msgstr[1] "vor {n} Tagen"
+
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "vor {n} Stunde"
+msgstr[1] "vor {n} Stunden"
+
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "vor {n} Minute"
+msgstr[1] "vor {n} Minuten"
+
+msgid "{day} {month} {year}"
+msgstr "{day}. {month} {year}"
+
+msgid "This form has expired. Go back, reload the page and try again."
+msgstr "Dieses Formular ist abgelaufen. Geh zurück, lade die Seite neu und versuch es noch einmal."
+
+# ---- web/feeds.py
+msgid "{title} (new page)"
+msgstr "{title} (neue Seite)"
+
+msgid "A new page."
+msgstr "Eine neue Seite."
+
+msgid "No note about what changed."
+msgstr "Keine Anmerkung zur Änderung."
+
+# ---- web/message_routes.py
+msgid "The admins of this server can see your report now."
+msgstr "Die Admins dieses Servers können deine Meldung jetzt sehen."
+
+msgid "Your messages with {name} are deleted here. {name} still has theirs."
+msgstr "Deine Nachrichten mit {name} sind hier gelöscht. {name} hat die eigene Kopie noch."
+
+msgid "Say who it's for."
+msgstr "Sag, an wen es geht."
+
+msgid "You've looked up many things on other servers. Try again later."
+msgstr "Du hast vieles auf anderen Servern nachgeschlagen. Versuch es später wieder."
+
+msgid "That's you."
+msgstr "Das bist du."
+
+msgid "There's no such message."
+msgstr "Diese Nachricht gibt es nicht."
+
+msgid "{name} can send you messages again, if your settings let them."
+msgstr "{name} kann dir wieder schreiben, wenn deine Einstellungen es zulassen."
+
+msgid "{name} can't send you messages any more. They aren't told."
+msgstr "{name} kann dir nicht mehr schreiben und erfährt nichts davon."
+
+msgid "{name} couldn't be found: {why}."
+msgstr "{name} wurde nicht gefunden: {why}."
+
+msgid "That didn't work: {why}."
+msgstr "Das hat nicht geklappt: {why}."
+
+# ---- web/routes.py
+msgid "{names} is editing this page right now."
+msgid_plural "{names} are editing this page right now."
+msgstr[0] "{names} bearbeitet diese Seite gerade auch."
+msgstr[1] "{names} bearbeiten diese Seite gerade auch."
+
+msgid "{title} is ready. This is its front page."
+msgstr "{title} ist fertig. Das ist die Hauptseite."
+
+msgid "{title} is imported, with its history and credits."
+msgstr "{title} ist importiert, mit Versionsgeschichte und Urhebern."
+
+msgid "Changes to {page}, in {title}"
+msgstr "Änderungen an {page}, in {title}"
+
+msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
+msgstr "Hinzugefügt. Schreib [[File:{name}|Eine Bildunterschrift]] in eine Seite, um es zu zeigen."
+
+msgid "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."
+msgstr "Ersetzt, auf allen Seiten, die es zeigen. Browser zeigen vielleicht noch ein paar Minuten das alte."
+
+msgid "Your draft is saved. Only you can see it, and you'll find it under Your edits."
+msgstr "Dein Entwurf ist gespeichert. Nur du kannst ihn sehen, und du findest ihn unter „Deine Bearbeitungen“."
+
+msgid "The draft is gone."
+msgstr "Der Entwurf ist weg."
+
+msgid "Put back version {number}"
+msgstr "Version {number} wiederhergestellt"
+
+msgid "The edit is withdrawn. Its text is still here if you want it."
+msgstr "Die Bearbeitung ist zurückgezogen. Ihr Text ist noch hier, falls du ihn brauchst."
+
+msgid "Turned down. {name} has been told."
+msgstr "Abgelehnt. {name} wurde benachrichtigt."
+
+msgid "The comment is removed."
+msgstr "Der Kommentar ist entfernt."
+
+msgid "Turned down."
+msgstr "Abgelehnt."
+
+msgid "“{title}” doesn't lead here any more."
+msgstr "„{title}“ führt nicht mehr hierher."
+
+msgid "A download can be at most {n} MB here."
+msgstr "Eine Datei darf hier höchstens {n} MB haben."
+
+msgid "Sent. An admin of this server will look at it before it's imported."
+msgstr "Abgeschickt. Ein Admin dieses Servers sieht es sich an, bevor es importiert wird."
+
+msgid "There's no such picture."
+msgstr "Dieses Bild gibt es nicht."
+
+msgid "{name} is on its way to {server}."
+msgstr "{name} ist unterwegs zu {server}."
+
+msgid "{server} can't be reached right now. Try again in a minute."
+msgstr "{server} ist gerade nicht erreichbar. Versuch es in einer Minute noch einmal."
+
+msgid "The new {name} is on its way to {server}."
+msgstr "Das neue {name} ist unterwegs zu {server}."
+
+msgid "There's no such version of the picture."
+msgstr "Diese Fassung des Bildes gibt es nicht."
+
+msgid "That version is back. The one it took the place of is kept below."
+msgstr "Jene Fassung ist wieder da. Die bisherige bleibt unten erhalten."
+
+msgid "That version is deleted."
+msgstr "Jene Fassung ist gelöscht."
+
+msgid "This subwiki is on {server}, so only someone with an account there can run it."
+msgstr "Dieses Subwiki liegt auf {server}, deshalb kann es nur jemand mit einem Konto dort übernehmen."
+
+msgid "Your offer is withdrawn."
+msgstr "Dein Angebot ist zurückgezogen."
+
+msgid "Sent. An admin of this server will look at it, and you'll get an alert with the answer."
+msgstr "Abgeschickt. Ein Admin dieses Servers sieht es sich an, und du wirst über die Antwort benachrichtigt."
+
+msgid "Nobody called {who} is known here. For someone on another server, use name@server; they're known once they've edited something here."
+msgstr "{who} ist hier nicht bekannt. Für jemanden auf einem anderen Server schreib name@server. Bekannt ist, wer hier schon einmal etwas bearbeitet hat."
+
+msgid "Give the number of links as a number."
+msgstr "Gib die Anzahl der Links als Zahl an."
+
+msgid "A moderator has hidden what version {number} of this page said."
+msgstr "Die Moderation hat den Text von Version {number} dieser Seite verborgen."
+
+msgid "There's no such version."
+msgstr "Diese Version gibt es nicht."
+
+msgid "{n} others"
+msgstr "{n} andere"
+
+msgid "In “{section}”"
+msgstr "In „{section}“"
+
+msgid "That section isn't in the page any more, so this is the whole page."
+msgstr "Diesen Abschnitt gibt es auf der Seite nicht mehr, deshalb siehst du hier die ganze Seite."
+
+msgid "The section this edit was for can't be found. Go back, copy your text, and edit the page again."
+msgstr "Der Abschnitt, zu dem diese Bearbeitung gehört, ist nicht zu finden. Geh zurück, kopiere deinen Text und bearbeite die Seite noch einmal."
+
+msgid "This can't be kept as a draft."
+msgstr "Das lässt sich nicht als Entwurf speichern."
+
+msgid "There's no such draft."
+msgstr "Diesen Entwurf gibt es nicht."
+
+msgid "This is your fork. It's a page of its own now, so change it as you like."
+msgstr "Das ist dein Fork. Er ist jetzt eine eigene Seite, also ändere ihn, wie du möchtest."
+
+msgid "This page isn't a fork."
+msgstr "Diese Seite ist kein Fork."
+
+msgid "There's no such fork."
+msgstr "Diesen Fork gibt es nicht."
+
+msgid "There's nothing to bring over: this page already has all of the other one's changes."
+msgstr "Es gibt nichts zu übernehmen: Diese Seite enthält schon alle Änderungen der anderen."
+
+msgid "With changes from {page}"
+msgstr "Mit Änderungen aus {page}"
+
+msgid "This can't be previewed."
+msgstr "Davon gibt es keine Vorschau."
+
+msgid "There's no such edit."
+msgstr "Diese Bearbeitung gibt es nicht."
+
+msgid "This edit can't be sent again."
+msgstr "Diese Bearbeitung kann nicht noch einmal gesendet werden."
+
+msgid "Approved: {title} is updated."
+msgstr "Freigegeben: {title} ist aktualisiert."
+
+msgid "It couldn't be applied, and {name} has been told why: {why}"
+msgstr "Sie ließ sich nicht anwenden, und {name} hat den Grund erfahren: {why}"
+
+msgid "Sent. A moderator looks at people's first few comments here before others can see them."
+msgstr "Abgeschickt. Die ersten Kommentare einer Person sieht sich hier die Moderation an, bevor andere sie sehen."
+
+msgid "There's no such comment."
+msgstr "Diesen Kommentar gibt es nicht."
+
+msgid "Approved. Everyone can see the comment now."
+msgstr "Freigegeben. Jetzt können alle den Kommentar sehen."
+
+msgid "It couldn't be shown. {why}"
+msgstr "Er konnte nicht angezeigt werden. {why}"
+
+msgid "Locked. Only moderators can edit this page now."
+msgstr "Geschützt. Nur die Moderation kann diese Seite jetzt bearbeiten."
+
+msgid "Unlocked. Others can edit this page again."
+msgstr "Schutz aufgehoben. Andere können diese Seite wieder bearbeiten."
+
+msgid "Version {number} can be read again."
+msgstr "Version {number} ist wieder lesbar."
+
+msgid "Version {number} is hidden. Only moderators can read it, and other servers are told to remove it."
+msgstr "Version {number} ist verborgen. Nur die Moderation kann sie lesen, und andere Server werden aufgefordert, sie zu entfernen."
+
+msgid "Renamed to {title}. The old address leads here too."
+msgstr "Umbenannt in {title}. Auch die alte Adresse führt hierher."
+
+msgid "{name} is deleted. Moderators can bring it back from All pages."
+msgstr "{name} ist gelöscht. Die Moderation kann sie unter „Alle Seiten“ zurückholen."
+
+msgid "You've opened many pages from other servers. "
+msgstr "Du hast viele Seiten von anderen Servern geöffnet. "
+
+msgid "There's no subwiki called !{name} on this server."
+msgstr "Auf diesem Server gibt es kein Subwiki namens !{name}."
+
+msgid "Couldn't open {address}: {why}."
+msgstr "{address} ließ sich nicht öffnen: {why}."
+
+msgid "Say which licence the wiki's text is under. It's usually at the bottom of its pages."
+msgstr "Gib an, unter welcher Lizenz der Text des Wikis steht. Sie steht meist unten auf den Seiten."
+
+msgid "There's no such subwiki here"
+msgstr "Dieses Subwiki gibt es hier nicht"
+
+msgid "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
+msgstr "Gespeichert. Jemand anderes hatte die Seite inzwischen geändert, deshalb wurden eure Änderungen zusammengeführt."
+
+msgid "That version couldn't be opened: {why}."
+msgstr "Diese Version ließ sich nicht öffnen: {why}."
+
+msgid "Pick a subwiki to put it in."
+msgstr "Wähle ein Subwiki dafür aus."
+
+msgid "Try again later."
+msgstr "Versuch es später wieder."
+
+msgid "Log in, or try again later."
+msgstr "Melde dich an, oder versuch es später wieder."
+
+msgid "That version's text couldn't be fetched: {why}."
+msgstr "Der Text dieser Version ließ sich nicht abrufen: {why}."
+
+msgid "This couldn't be copied: {what}."
+msgstr "Das ließ sich nicht kopieren: {what}."
+
+msgid "{server} couldn't be reached. Try again in a minute."
+msgstr "{server} war nicht erreichbar. Versuch es in einer Minute noch einmal."
+
+msgid "!{name}@{server} couldn't be opened: {why}."
+msgstr "!{name}@{server} ließ sich nicht öffnen: {why}."
+
+# ---- wikis.py
+msgid "Start the wiki"
+msgstr "Wiki angelegt"
+
+msgid "Only admins can start subwikis on this server."
+msgstr "Auf diesem Server können nur Admins Subwikis anlegen."
+
+msgid "You can start {n} subwikis a day. Try again tomorrow."
+msgstr "Du kannst pro Tag {n} Subwikis anlegen. Versuch es morgen wieder."
+
+msgid "Pick who can edit."
+msgstr "Wähle aus, wer bearbeiten darf."
+
+msgid "Pick a licence for the text."
+msgstr "Wähle eine Lizenz für den Text."
+
+msgid "Pick who can comment."
+msgstr "Wähle aus, wer kommentieren darf."
+
+msgid "Pick who can rename pages."
+msgstr "Wähle aus, wer Seiten umbenennen darf."
+
+msgid "Pick one of the colours."
+msgstr "Wähle eine der Farben."
+
+msgid "The menu is too long: at most {n} characters."
+msgstr "Das Menü ist zu lang: höchstens {n} Zeichen."
+
+msgid "Pick how long it lasts."
+msgstr "Wähle aus, wie lange es gelten soll."
+
+msgid "Only this subwiki's moderators can do that."
+msgstr "Das kann nur die Moderation dieses Subwikis."
+
+msgid "Only this subwiki's moderators and trusted editors can do that."
+msgstr "Das können nur die Moderation und die vertrauten Mitglieder dieses Subwikis."
+
+msgid "This subwiki has moved. Open its new address, which is at the top of its pages."
+msgstr "Dieses Subwiki ist umgezogen. Öffne seine neue Adresse, die oben auf seinen Seiten steht."
+
+msgid "That's too many: at most {n}."
+msgstr "Das sind zu viele: höchstens {n}."
+
+msgid "Each line needs at least 3 characters, or it would catch nearly everything."
+msgstr "Jede Zeile braucht mindestens 3 Zeichen, sonst würde sie fast alles treffen."
+
+msgid "Pick what to do with their edits."
+msgstr "Wähle aus, was mit den Bearbeitungen von dort geschehen soll."
+
+msgid "There's no such role."
+msgstr "Diese Rolle gibt es nicht."
+
+msgid "That account can't have a role."
+msgstr "Dieses Konto kann keine Rolle haben."
+
+msgid "{role}: this takes an account on this server."
+msgstr "{role}: Dafür braucht es ein Konto auf diesem Server."
+
+msgid "An admin can't be banned."
+msgstr "Ein Admin kann nicht ausgeschlossen werden."
+
+msgid "A subwiki needs a moderator. Add another one first."
+msgstr "Ein Subwiki braucht eine Moderation. Füge zuerst jemand anderen hinzu."
+
+msgid "Give the picture a name."
+msgstr "Gib dem Bild einen Namen."
+
+msgid "You can add pictures once your first edits here have been approved."
+msgstr "Du kannst Bilder hinzufügen, sobald deine ersten Bearbeitungen hier freigegeben sind."
+
+msgid "This server doesn't take pictures."
+msgstr "Dieser Server nimmt keine Bilder an."
+
+msgid "A picture can be at most {n} MB."
+msgstr "Ein Bild darf höchstens {n} MB haben."
+
+msgid "Say who made the picture, and why it can be shared here."
+msgstr "Sag, von wem das Bild ist und warum es hier geteilt werden darf."
+
+msgid "There's already a picture called {name}. Pick another name, or open that one to replace it."
+msgstr "Es gibt schon ein Bild namens {name}. Wähle einen anderen Namen, oder öffne jenes, um es zu ersetzen."
+
+msgid "Only the person who added a picture, or someone with a role in this subwiki, can replace it."
+msgstr "Ersetzen kann ein Bild nur, wer es hinzugefügt hat oder eine Rolle in diesem Subwiki hat."
+
+msgid "That's the picture that's there already."
+msgstr "Dieses Bild ist schon da."
+
+msgid "{name} is a {kind} picture, so what replaces it has to be one too."
+msgstr "{name} ist ein {kind}-Bild, deshalb muss der Ersatz auch eins sein."
+
+msgid "Only the person who added a picture, or someone with a role in this subwiki, can do that."
+msgstr "Das kann nur, wer das Bild hinzugefügt hat oder eine Rolle in diesem Subwiki hat."
+
+msgid "About this wiki"
+msgstr "Über dieses Wiki"
+
+msgid "That picture can't be read."
+msgstr "Dieses Bild lässt sich nicht lesen."
+
+msgid "That isn't a JPEG, PNG, GIF or WebP picture."
+msgstr "Das ist kein Bild im Format JPEG, PNG, GIF oder WebP."
+
+msgid "This is the front page. Edit it to say what this wiki is about, and link to its first pages:"
+msgstr "Das ist die Hauptseite. Bearbeite sie, um zu sagen, worum es in diesem Wiki geht, und verlinke seine ersten Seiten:"
+
+msgid "Welcome to **{title}**."
+msgstr "Willkommen bei **{title}**."
+
+# ---- wikitext.py
+msgid "{title} (not written yet)"
+msgstr "{title} (noch nicht geschrieben)"
+
+msgid "A title can't contain control characters."
+msgstr "Ein Titel darf keine Steuerzeichen enthalten."
+
+msgid "A page needs a title."
+msgstr "Eine Seite braucht einen Titel."
+
+msgid "A title can be at most {n} characters."
+msgstr "Ein Titel darf höchstens {n} Zeichen haben."
+
+msgid "A title can't contain “{sign}”."
+msgstr "Ein Titel darf „{sign}“ nicht enthalten."
+
+msgid "A title can't start with “!”, which marks another subwiki."
+msgstr "Ein Titel darf nicht mit „!“ anfangen, denn das steht für ein anderes Subwiki."
+
+msgid "A title can't start or end with “/”, or have an empty part between two."
+msgstr "Ein Titel darf nicht mit „/“ anfangen oder enden und zwischen zweien nicht leer sein."
+
+msgid "A title can't start with “File:”."
+msgstr "Ein Titel darf nicht mit „File:“ anfangen."
+
+msgid "That can't be the name of a category."
+msgstr "So kann eine Kategorie nicht heißen."
+
+msgid "That can't be the name of a template."
+msgstr "So kann eine Vorlage nicht heißen."
+
+msgid "Link to this section"
+msgstr "Link auf diesen Abschnitt"
+
+msgid "Edit this section"
+msgstr "Diesen Abschnitt bearbeiten"
+
+# ---- site.js
+msgid "Address copied"
+msgstr "Adresse kopiert"
+
+msgid "Click to copy"
+msgstr "Zum Kopieren klicken"
+
+msgid "words"
+msgstr "Worte"
+
+msgid "Where it's from"
+msgstr "Woher es stammt"
+
+msgid "What it shows"
+msgstr "Was es zeigt"
+
+msgid "Name of a group"
+msgstr "Name einer Gruppe"
+
+msgid "First page"
+msgstr "Erste Seite"
+
+msgid "Second page"
+msgstr "Zweite Seite"
+
+msgid "Name of a fact"
+msgstr "Name eines Fakts"
+
+msgid "What it is"
+msgstr "Was es ist"
+
+msgid "Draft saved"
+msgstr "Entwurf gespeichert"
+
+msgid "Draft not saved"
+msgstr "Entwurf nicht gespeichert"
+
+msgid "Update preview"
+msgstr "Vorschau aktualisieren"
+
+msgid "This couldn't be updated. Your text is safe here, but copy it before leaving the page."
+msgstr "Das ließ sich nicht aktualisieren. Dein Text ist hier sicher, aber kopiere ihn, bevor du die Seite verlässt."
+
+# ---- choices and reasons
+msgid "Someone else changed the same lines first."
+msgstr "Jemand anderes hat dieselben Zeilen zuerst geändert."
+
+msgid "This account can't edit here."
+msgstr "Dieses Konto darf hier nicht bearbeiten."
+
+msgid "This account is banned from this subwiki."
+msgstr "Dieses Konto ist von diesem Subwiki ausgeschlossen."
+
+msgid "This page is locked: only moderators can edit it."
+msgstr "Diese Seite ist geschützt: Nur die Moderation kann sie bearbeiten."
+
+msgid "A moderator turned this edit down."
+msgstr "Die Moderation hat diese Bearbeitung abgelehnt."
+
+msgid "The subwiki's licence isn't the one this edit was made under."
+msgstr "Das Subwiki hat eine andere Lizenz als die, unter der diese Bearbeitung entstand."
+
+msgid "There's already a page with this title."
+msgstr "Es gibt schon eine Seite mit diesem Titel."
+
+msgid "The version this edit started from isn't one of this page's."
+msgstr "Die Version, von der diese Bearbeitung ausging, gehört nicht zu dieser Seite."
+
+msgid "The text is too long."
+msgstr "Der Text ist zu lang."
+
+msgid "Too many edits in a short time. Wait a few minutes, then try again."
+msgstr "Zu viele Bearbeitungen in kurzer Zeit. Warte ein paar Minuten und versuch es noch einmal."
+
+msgid "The edit was made too long ago."
+msgstr "Die Bearbeitung ist zu alt."
+
+msgid "The edit couldn't be understood."
+msgstr "Die Bearbeitung war nicht zu verstehen."
+
+msgid "This account can't comment here."
+msgstr "Dieses Konto darf hier nicht kommentieren."
+
+msgid "A moderator turned this comment down."
+msgstr "Die Moderation hat diesen Kommentar abgelehnt."
+
+msgid "The subwiki's licence isn't the one this comment was made under."
+msgstr "Das Subwiki hat eine andere Lizenz als die, unter der dieser Kommentar entstand."
+
+msgid "The page has been deleted."
+msgstr "Die Seite wurde gelöscht."
+
+msgid "The topic this replies to has been removed."
+msgstr "Das Thema, auf das sich das bezieht, wurde entfernt."
+
+msgid "The comment is too long."
+msgstr "Der Kommentar ist zu lang."
+
+msgid "Too many comments in a short time. Wait a few minutes, then try again."
+msgstr "Zu viele Kommentare in kurzer Zeit. Warte ein paar Minuten und versuch es noch einmal."
+
+msgid "The comment was made too long ago."
+msgstr "Der Kommentar ist zu alt."
+
+msgid "The comment couldn't be understood."
+msgstr "Der Kommentar war nicht zu verstehen."
+
+msgid "This account can't add pictures here."
+msgstr "Dieses Konto darf hier keine Bilder hinzufügen."
+
+msgid "There's already a picture with this name."
+msgstr "Es gibt schon ein Bild mit diesem Namen."
+
+msgid "The picture couldn't be fetched from the server it was sent from."
+msgstr "Das Bild ließ sich nicht von dem Server abrufen, von dem es geschickt wurde."
+
+msgid "Too many pictures in a short time. Wait a few minutes, then try again."
+msgstr "Zu viele Bilder in kurzer Zeit. Warte ein paar Minuten und versuch es noch einmal."
+
+msgid "The picture was sent too long ago."
+msgstr "Das Bild wurde vor zu langer Zeit geschickt."
+
+msgid "The picture couldn't be read."
+msgstr "Das Bild war nicht lesbar."
+
+msgid "Review newcomers: each person's first few edits wait for a moderator"
+msgstr "Neulinge prüfen: Die ersten Bearbeitungen jeder Person warten auf die Moderation"
+
+msgid "Open: everyone's edits go live at once"
+msgstr "Offen: Alle Bearbeitungen erscheinen sofort"
+
+msgid "Approved editors: everyone else's edits wait for a moderator"
+msgstr "Bestätigte Mitglieder: Bearbeitungen aller anderen warten auf die Moderation"
+
+msgid "Everyone who can edit"
+msgstr "Alle, die bearbeiten dürfen"
+
+msgid "Moderators, and people with the role of trusted or approved editor"
+msgstr "Moderation sowie vertraute und bestätigte Mitglieder"
+
+msgid "Moderators only"
+msgstr "Nur die Moderation"
+
+msgid "Only moderators and approved editors can rename pages here."
+msgstr "Nur die Moderation und bestätigte Mitglieder können hier Seiten umbenennen."
+
+msgid "Only moderators can rename pages here."
+msgstr "Nur die Moderation kann hier Seiten umbenennen."
+
+msgid "Each reader's own"
+msgstr "Wie von der lesenden Person eingestellt"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Gold"
+msgstr "Gold"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Teal"
+msgstr "Blaugrün"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Violet"
+msgstr "Violett"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Grey"
+msgstr "Grau"
+
+msgid "Moderator"
+msgstr "Moderation"
+
+msgid "Trusted editor"
+msgstr "Vertrautes Mitglied"
+
+msgid "Approved editor"
+msgstr "Bestätigtes Mitglied"
+
+msgid "Banned"
+msgstr "Ausgeschlossen"
+
+msgid "always review their edits"
+msgstr "Bearbeitungen von dort immer prüfen"
+
+msgid "refuse their edits"
+msgstr "Bearbeitungen von dort ablehnen"
+
+msgid "until someone changes it"
+msgstr "bis es jemand ändert"
+
+msgid "for a day"
+msgstr "für einen Tag"
+
+msgid "for a week"
+msgstr "für eine Woche"
+
+msgid "for a month"
+msgstr "für einen Monat"
+
+msgid "for three months"
+msgstr "für drei Monate"
+
+msgid "for a year"
+msgstr "für ein Jahr"
+
+msgid "People on Fediwiki servers"
+msgstr "Leute auf Fediwiki-Servern"
+
+msgid "Anyone on the Fediverse: public replies from Mastodon and other software show here too"
+msgstr "Alle im Fediverse: Auch öffentliche Antworten aus Mastodon und anderer Software erscheinen hier"
+
+msgid "Anyone on the Fediverse"
+msgstr "Alle im Fediverse"
+
+msgid "People on this server, and people you've written to"
+msgstr "Leute auf diesem Server und alle, denen du geschrieben hast"
+
+msgid "Only people you've written to"
+msgstr "Nur Leute, denen du geschrieben hast"
+
+msgid "Latest changes first"
+msgstr "Neueste Änderungen zuerst"
+
+msgid "Most pages first"
+msgstr "Meiste Seiten zuerst"
+
+msgid "By title"
+msgstr "Nach Titel"
+
+msgid "Moss"
+msgstr "Moos"
+
+msgid "Classic"
+msgstr "Klassisch"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "Ocean"
+msgstr "Ozean"
+
+msgid "Plum"
+msgstr "Pflaume"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "High contrast"
+msgstr "Hoher Kontrast"
+
+# ---- what an import leaves out
+msgid "pages about its users"
+msgstr "Benutzerseiten"
+
+msgid "pages about pictures"
+msgstr "Bildseiten"
+
+msgid "pages of its interface"
+msgstr "Seiten der Oberfläche"
+
+msgid "templates"
+msgstr "Vorlagen"
+
+msgid "talk pages"
+msgstr "Diskussionsseiten"
+
+msgid "other pages"
+msgstr "andere Seiten"
+
+msgid "pages without their text"
+msgstr "Seiten ohne ihren Text"
+
+msgid "redirects that aren't needed here"
+msgstr "Weiterleitungen, die hier unnötig sind"
+
+msgid "pages whose titles can't be used"
+msgstr "Seiten mit unzulässigem Titel"
+
+# ---- kept
+msgid "Every edit from {server} waits for a moderator here."
+msgstr "Jede Bearbeitung von {server} wartet hier auf die Moderation."
+
+msgid "Every comment from {server} waits for a moderator here."
+msgstr "Jeder Kommentar von {server} wartet hier auf die Moderation."
+
+msgid "Only approved editors' changes go live at once here."
+msgstr "Hier erscheinen nur die Änderungen bestätigter Mitglieder sofort."
+
+msgid "A moderator looks at people's first few edits here."
+msgstr "Die ersten Bearbeitungen einer Person sieht sich hier die Moderation an."
+
+msgid "A moderator looks at people's first few comments here."
+msgstr "Die ersten Kommentare einer Person sieht sich hier die Moderation an."
+
+msgid "The subwiki's spam filter stopped this edit."
+msgstr "Der Spamfilter des Subwikis hat diese Bearbeitung aufgehalten."
+
+msgid "The subwiki's spam filter stopped this comment."
+msgstr "Der Spamfilter des Subwikis hat diesen Kommentar aufgehalten."
+
+msgid "Templates show in many pages, so a moderator looks at each new one."
+msgstr "Vorlagen stehen auf vielen Seiten, deshalb sieht sich die Moderation jede neue an."
+
+msgid "It adds {n} web links."
+msgstr "Damit kommen {n} Weblinks dazu."
+
+msgid "It adds “{words}”."
+msgstr "Damit kommt „{words}“ dazu."
+
+msgid "The subwiki's server didn't take the edit ({error})."
+msgstr "Der Server des Subwikis hat die Bearbeitung nicht angenommen ({error})."
+
+msgid "The subwiki's server didn't take the picture ({error})."
+msgstr "Der Server des Subwikis hat das Bild nicht angenommen ({error})."
+
+msgid "The subwiki's server didn't take the comment ({error})."
+msgstr "Der Server des Subwikis hat den Kommentar nicht angenommen ({error})."
+
+msgid "The subwiki's server hasn't answered for a week."
+msgstr "Der Server des Subwikis antwortet seit einer Woche nicht."
+
+msgid "It doesn't say who made the picture, and why it can be shared."
+msgstr "Es fehlt, von wem das Bild ist und warum es geteilt werden darf."
+
+msgid "The picture it would replace isn't here any more."
+msgstr "Das Bild, das ersetzt werden soll, gibt es hier nicht mehr."
+
+msgid "{person} doesn't take messages from you, or their server doesn't."
+msgstr "{person} nimmt keine Nachrichten von dir an, oder der Server nimmt sie nicht an."
+
+msgid "Someone else runs it now."
+msgstr "Jemand anderes hat es inzwischen übernommen."
+
+msgid "{server} couldn't be reached"
+msgstr "{server} war nicht erreichbar"
+
+msgid "{server} is blocked here"
+msgstr "{server} ist hier blockiert"
+
+msgid "{server} is too slow"
+msgstr "{server} ist zu langsam"
+
+msgid "can't find {address}"
+msgstr "{address} ist nicht zu finden"
+
+msgid "that isn't a subwiki"
+msgstr "das ist kein Subwiki"
+
+msgid "{address} is a person, not a subwiki"
+msgstr "{address} ist eine Person, kein Subwiki"
+
+msgid "{address} is a group on other software, not a subwiki"
+msgstr "{address} ist eine Gruppe aus anderer Software, kein Subwiki"
+
+msgid "{address} isn't a subwiki this server can use"
+msgstr "{address} ist kein Subwiki, mit dem dieser Server umgehen kann"
+
+msgid "that's a subwiki, not a person"
+msgstr "das ist ein Subwiki, keine Person"
+
+msgid "there's nobody by that name on this server"
+msgstr "auf diesem Server heißt niemand so"
+
+msgid "an address looks like name@example.com"
+msgstr "eine Adresse sieht so aus: name@example.com"
+
+msgid "it was down a moment ago"
+msgstr "vor einem Moment war der Server nicht erreichbar"
+
+msgid "too many people are opening this at once"
+msgstr "zu viele Leute öffnen das gerade gleichzeitig"
+
+msgid "the subwiki's server has no talk pages"
+msgstr "der Server des Subwikis hat keine Diskussionsseiten"
+
+msgid "made a password reset link"
+msgstr "hat einen Link für ein neues Passwort erstellt"
+
+msgid "gave an abandoned subwiki a new moderator"
+msgstr "hat einem verlassenen Subwiki eine neue Moderation gegeben"
+
+msgid "imported this subwiki from MediaWiki"
+msgstr "hat dieses Subwiki aus MediaWiki importiert"
+
+msgid "restored this subwiki from a download"
+msgstr "hat dieses Subwiki aus einer Datei wiederhergestellt"
+
+msgid "approved a comment"
+msgstr "hat einen Kommentar freigegeben"
+
+msgid "turned down a comment"
+msgstr "hat einen Kommentar abgelehnt"
+
+msgid "removed a comment"
+msgstr "hat einen Kommentar entfernt"
+
+msgid "approved an edit"
+msgstr "hat eine Bearbeitung freigegeben"
+
+msgid "turned down an edit"
+msgstr "hat eine Bearbeitung abgelehnt"
+
+msgid "unlocked a page"
+msgstr "hat den Schutz einer Seite aufgehoben"
+
+msgid "locked a page"
+msgstr "hat eine Seite geschützt"
+
+msgid "locked a page for a day"
+msgstr "hat eine Seite für einen Tag geschützt"
+
+msgid "locked a page for a week"
+msgstr "hat eine Seite für eine Woche geschützt"
+
+msgid "locked a page for a month"
+msgstr "hat eine Seite für einen Monat geschützt"
+
+msgid "locked a page for three months"
+msgstr "hat eine Seite für drei Monate geschützt"
+
+msgid "locked a page for a year"
+msgstr "hat eine Seite für ein Jahr geschützt"
+
+msgid "hid a version"
+msgstr "hat eine Version verborgen"
+
+msgid "stopped hiding a version"
+msgstr "verbirgt eine Version nicht mehr"
+
+msgid "renamed a page"
+msgstr "hat eine Seite umbenannt"
+
+msgid "removed an old address"
+msgstr "hat eine alte Adresse entfernt"
+
+msgid "deleted a page"
+msgstr "hat eine Seite gelöscht"
+
+msgid "restored a page"
+msgstr "hat eine Seite wiederhergestellt"
+
+msgid "listed a fork"
+msgstr "hat einen Fork in die Liste aufgenommen"
+
+msgid "took a fork off the list"
+msgstr "hat einen Fork aus der Liste genommen"
+
+msgid "approved an import"
+msgstr "hat einen Import freigegeben"
+
+msgid "turned down an import"
+msgstr "hat einen Import abgelehnt"
+
+msgid "suspended an account"
+msgstr "hat ein Konto gesperrt"
+
+msgid "lifted a suspension"
+msgstr "hat eine Sperre aufgehoben"
+
+msgid "made an admin"
+msgstr "hat Admin-Rechte vergeben"
+
+msgid "removed an admin"
+msgstr "hat Admin-Rechte entzogen"
+
+msgid "unblocked a server"
+msgstr "blockiert einen Server nicht mehr"
+
+msgid "blocked a server"
+msgstr "hat einen Server blockiert"
+
+msgid "changed who can rename pages"
+msgstr "hat geändert, wer Seiten umbenennen darf"
+
+msgid "changed who can comment"
+msgstr "hat geändert, wer kommentieren darf"
+
+msgid "changed who can edit"
+msgstr "hat geändert, wer bearbeiten darf"
+
+msgid "changed how the subwiki looks"
+msgstr "hat das Aussehen des Subwikis geändert"
+
+msgid "deleted a subwiki"
+msgstr "hat ein Subwiki gelöscht"
+
+msgid "restored a subwiki"
+msgstr "hat ein Subwiki wiederhergestellt"
+
+msgid "changed the spam filter"
+msgstr "hat den Spamfilter geändert"
+
+msgid "lifted the rule for"
+msgstr "hat die Regel für einen Server aufgehoben"
+
+msgid "started reviewing every edit from"
+msgstr "lässt jede Bearbeitung von einem Server prüfen"
+
+msgid "banned everyone from"
+msgstr "hat alle von einem Server ausgeschlossen"
+
+msgid "made a moderator"
+msgstr "hat die Moderation übertragen"
+
+msgid "made a trusted editor"
+msgstr "hat zum vertrauten Mitglied gemacht"
+
+msgid "made an approved editor"
+msgstr "hat zum bestätigten Mitglied gemacht"
+
+msgid "removed as moderator"
+msgstr "hat die Moderation entzogen"
+
+msgid "removed as trusted editor"
+msgstr "hat die Rolle „vertrautes Mitglied“ entzogen"
+
+msgid "removed as approved editor"
+msgstr "hat die Rolle „bestätigtes Mitglied“ entzogen"
+
+msgid "banned until someone changes it"
+msgstr "hat bis auf Weiteres ausgeschlossen"
+
+msgid "banned for a day"
+msgstr "hat für einen Tag ausgeschlossen"
+
+msgid "banned for a week"
+msgstr "hat für eine Woche ausgeschlossen"
+
+msgid "banned for a month"
+msgstr "hat für einen Monat ausgeschlossen"
+
+msgid "banned for three months"
+msgstr "hat für drei Monate ausgeschlossen"
+
+msgid "banned for a year"
+msgstr "hat für ein Jahr ausgeschlossen"
+
+msgid "banned"
+msgstr "hat ausgeschlossen"
+
+msgid "unbanned"
+msgstr "hat den Ausschluss aufgehoben"
+
+msgid "deleted a picture"
+msgstr "hat ein Bild gelöscht"
+
+msgid "replaced a picture"
+msgstr "hat ein Bild ersetzt"
+
+msgid "put back an older version of a picture"
+msgstr "hat eine frühere Fassung eines Bildes wiederhergestellt"
+
+msgid "deleted an older version of a picture"
+msgstr "hat eine frühere Fassung eines Bildes gelöscht"
+
+# ---- lists, and the decimal point in numbers
+msgid "{first} and {last}"
+msgstr "{first} und {last}"
+
+msgid "."
+msgstr ","
+
+# ---- months
+msgid "January"
+msgstr "Januar"
+
+msgid "February"
+msgstr "Februar"
+
+msgid "March"
+msgstr "März"
+
+msgid "April"
+msgstr "April"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juni"
+
+msgid "July"
+msgstr "Juli"
+
+msgid "August"
+msgstr "August"
+
+msgid "September"
+msgstr "September"
+
+msgid "October"
+msgstr "Oktober"
+
+msgid "November"
+msgstr "November"
+
+msgid "December"
+msgstr "Dezember"

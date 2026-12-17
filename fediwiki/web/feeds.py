@@ -10,6 +10,7 @@ from fastapi.responses import Response
 
 from ..ap import iso
 from ..config import settings
+from ..lang import tr
 from ..models import Revision, utcnow
 
 ATOM = "http://www.w3.org/2005/Atom"
@@ -34,13 +35,13 @@ def atom(request: Request, title: str, path: str, revisions: list[Revision]) -> 
             continue
         entry = add(root, "entry")
         add(entry, "id", r.ap_id)
-        add(entry, "title", f"{r.title} (new page)" if r.number == 1 else r.title)
+        add(entry, "title", tr("{title} (new page)", title=r.title) if r.number == 1 else r.title)
         address = f"/page/{r.page_id}/diff?new={r.number}" if r.number > 1 else r.page.path
         add(entry, "link", rel="alternate", type="text/html", href=settings.base_url + address)
         add(entry, "updated", iso(r.published_at))
         author = add(entry, "author")
         add(author, "name", r.author.label if r.author.deleted else f"{r.author.username}@{r.author.domain}")
-        add(entry, "summary", r.summary or ("A new page." if r.number == 1 else "No note about what changed."))
+        add(entry, "summary", r.summary or (tr("A new page.") if r.number == 1 else tr("No note about what changed.")))
     body = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
     # Feed readers ask often; most of the time, nothing is new.
     tag = f'"{hashlib.sha256(body).hexdigest()[:20]}"' if revisions else ""

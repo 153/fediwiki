@@ -17,6 +17,7 @@ from . import alerts, pages, urls, wikis
 from .config import settings
 from .db import SessionLocal
 from .errors import ServiceError
+from .lang import tr, tr_in
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
 from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, is_template, normalize_text, title_key
@@ -57,31 +58,31 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
     """An edit made here. It's settled on return if the subwiki is here; otherwise it's on its way."""
     from .ap import outbound
     if author.suspended or author.deleted:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     if wiki.deleted:
-        raise ServiceError("This subwiki has been deleted.", 410)
+        raise ServiceError(tr("This subwiki has been deleted."), 410)
     wikis.check_not_moved(wiki)
     if wiki.protocol != wikis.PROTOCOL:
-        raise ServiceError("This subwiki's server uses a version of the edit protocol that this one doesn't know.")
+        raise ServiceError(tr("This subwiki's server uses a version of the edit protocol that this one doesn't know."))
     try:
         title = clean_title(title)
     except TitleError as e:
         raise ServiceError(str(e)) from None
     source = normalize_text(source)
     if not source:
-        raise ServiceError("The page is empty. Write something, or ask a moderator to delete it.")
+        raise ServiceError(tr("The page is empty. Write something, or ask a moderator to delete it."))
     if has_markers(source):
-        raise ServiceError("Some changes are still marked with <<<<<<< and >>>>>>>. "
-                           "Keep the text you want from each, and take the marks out.")
+        raise ServiceError(tr("Some changes are still marked with <<<<<<< and >>>>>>>. "
+                           "Keep the text you want from each, and take the marks out."))
     if len(source.encode()) > wiki.max_source_bytes:
-        raise ServiceError(f"The page is too long: at most {wiki.max_source_bytes // 1000} KB.", 413)
+        raise ServiceError(tr("The page is too long: at most {n} KB.", n=wiki.max_source_bytes // 1000), 413)
     if page is not None and base is None:
-        raise ServiceError("The version this edit started from is missing. Open the page and edit it again.")
+        raise ServiceError(tr("The version this edit started from is missing. Open the page and edit it again."))
     if base is not None and (problem := _wrong_kind(base.title, title)):
-        raise ServiceError(problem)
+        raise ServiceError(tr(problem))
     if base is not None and title != base.title and not wikis.can_rename(db, author, wiki):
-        raise ServiceError(f"{wikis.RENAME_REFUSED[wiki.rename_policy]} The title is back to what it was. Save again to keep "
-                           "the rest of your edit.", 403)
+        raise ServiceError(tr("{value} The title is back to what it was. Save again to keep "
+                           "the rest of your edit.", value=tr(wikis.RENAME_REFUSED[wiki.rename_policy])), 403)
     ap_id = urls.new_edit()
     edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
                 minor=minor and page is not None, wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
@@ -134,11 +135,11 @@ def starts_template(db: Session, edit: Edit) -> bool:
 def withdraw(db: Session, author: User, edit: Edit) -> None:
     from .ap import outbound
     if edit.author_id != author.id:
-        raise ServiceError("That isn't your edit.", 403)
+        raise ServiceError(tr("That isn't your edit."), 403)
     with LOCK:
         db.refresh(edit)
         if edit.status not in ("sending", "held"):
-            raise ServiceError("This edit has already been settled.")
+            raise ServiceError(tr("This edit has already been settled."))
         edit.status = "withdrawn"
         if not edit.wiki.local:
             outbound.send_withdrawal(db, edit)
@@ -185,7 +186,8 @@ def approve(db: Session, moderator: User, edit: Edit) -> None:
             if starts_template(db, edit) or (edit.page is not None and edit.page.protected):
                 wikis.require_moderator(db, moderator, edit.wiki)
             if _renames(db, edit) and not any(wikis.can_rename(db, u, edit.wiki) for u in (edit.author, moderator)):
-                raise ServiceError(f"This edit renames the page. {wikis.RENAME_REFUSED[edit.wiki.rename_policy]}", 403)
+                raise ServiceError(tr("This edit renames the page. {value}",
+                                      value=tr(wikis.RENAME_REFUSED[edit.wiki.rename_policy])), 403)
             _apply(db, edit, moderator.ap_id)
             wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.author.handle}")
         except Refused as e:
@@ -213,7 +215,7 @@ def refuse_unread(db: Session, edit: Edit, reason: str) -> None:
 def _reload_held(db: Session, edit: Edit) -> None:
     db.refresh(edit)
     if edit.status != "held":
-        raise ServiceError("This edit has already been settled.")
+        raise ServiceError(tr("This edit has already been settled."))
 
 
 def _finish(db: Session) -> None:
@@ -401,7 +403,7 @@ def set_hidden(db: Session, moderator: User, revision: Revision, hidden: bool, n
         if revision.hidden == hidden:
             return
         if hidden and revision.id == page.revision_id:
-            raise ServiceError("This is what the page says now. Put another version back first, then hide this one.")
+            raise ServiceError(tr("This is what the page says now. Put another version back first, then hide this one."))
         revision.hidden = hidden
         wikis.log(db, page.wiki, moderator, "hid a version" if hidden else "stopped hiding a version",
                   f"{page.title}, version {revision.number}" + (f": {note}" if note else ""))
@@ -422,17 +424,17 @@ def rename(db: Session, moderator: User, page: Page, title: str, note: str = "")
         except TitleError as e:
             raise ServiceError(str(e)) from None
         if title == old:
-            raise ServiceError("That's the title it already has.")
+            raise ServiceError(tr("That's the title it already has."))
         if page.title_key == title_key(HOME):
-            raise ServiceError("The front page can't be renamed.")
+            raise ServiceError(tr("The front page can't be renamed."))
         if problem := _wrong_kind(old, title):
-            raise ServiceError(problem)
+            raise ServiceError(tr(problem))
         if title_taken(db, page.wiki, title, page):
-            raise ServiceError(REASONS["title-taken"])
+            raise ServiceError(tr(REASONS["title-taken"]))
         current = db.get(Revision, page.revision_id)
-        edit = propose(db, moderator, page.wiki, page, title, current.source, note or f"Renamed from “{old}”", current)
+        edit = propose(db, moderator, page.wiki, page, title, current.source, note or tr_in(page.wiki.language, "Renamed from “{old}”", old=old), current)
         if edit.status != "accepted":
-            raise ServiceError(REASONS.get(edit.reason or "", "The page couldn't be renamed."))
+            raise ServiceError(tr(REASONS.get(edit.reason or "", "The page couldn't be renamed.")))
         wikis.log(db, page.wiki, moderator, "renamed a page", f"{old} to {title}" + (f": {note}" if note else ""))
         _finish(db)
 
@@ -444,7 +446,7 @@ def remove_old_title(db: Session, moderator: User, page: Page, title: str) -> No
     with LOCK:
         alias = db.get(Alias, (page.wiki_id, title_key(title)), populate_existing=True)
         if alias is None or alias.page_id != page.id:
-            raise ServiceError("That address doesn't lead to this page any more.")
+            raise ServiceError(tr("That address doesn't lead to this page any more."))
         db.delete(alias)
         wikis.log(db, page.wiki, moderator, "removed an old address", f"{alias.title}, which led to {page.title}")
         db.flush()
@@ -463,9 +465,9 @@ def set_deleted(db: Session, moderator: User, page: Page, deleted: bool, note: s
         if page.deleted == deleted:
             return
         if deleted and page.title_key == title_key(HOME):
-            raise ServiceError("The front page can't be deleted. Edit it instead.")
+            raise ServiceError(tr("The front page can't be deleted. Edit it instead."))
         if not deleted and title_taken(db, page.wiki, page.title, page):
-            raise ServiceError("There's another page with this title now. Rename that one first.")
+            raise ServiceError(tr("There's another page with this title now. Rename that one first."))
         page.deleted = deleted
         db.flush()
         pages.index(db, page, page.revision.source)

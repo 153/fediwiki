@@ -20,6 +20,7 @@ from ..ap.serialize import wiki_actor
 from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
+from ..lang import WRITTEN, Table, joined, many, say, tr, tr_in
 from ..merge import diff_rows
 from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, PictureOffer, Revision, User, Version, Wiki, utcnow
 from ..models import File as Picture
@@ -38,8 +39,8 @@ router = APIRouter()
 def _may_fetch(request: Request, user: User | None) -> None:
     limiter, key = ((ratelimit.fetches_member, (user.id,)) if user else (ratelimit.fetches_guest, (address(request),)))
     if not limiter.allow(key):
-        raise ServiceError("You've opened many pages from other servers. " +
-                           ("Try again later." if user else "Log in, or try again later."), 429)
+        raise ServiceError(tr("You've opened many pages from other servers. ") +
+                           (tr("Try again later.") if user else tr("Log in, or try again later.")), 429)
 
 
 def _can_fetch(request: Request, user: User | None) -> bool:
@@ -56,20 +57,20 @@ def find_wiki(request: Request, db: Session, handle: str, user: User | None) -> 
     wiki = wikis.find(db, handle)
     if not domain or domain == settings.domain:
         if wiki is None:
-            raise HTTPException(404, f"There's no subwiki called !{name} on this server.")
+            raise HTTPException(404, tr("There's no subwiki called !{name} on this server.", name=name))
     elif wiki is None or (wiki.fetched_at and (utcnow() - wiki.fetched_at) > remote.ACTOR_REFRESH and remote.reachable(domain)):
         if wiki is None:
             if not remote.reachable(domain):
-                raise ServiceError(f"{domain} couldn't be reached. Try again in a minute.", 502)
+                raise ServiceError(tr("{server} couldn't be reached. Try again in a minute.", server=domain), 502)
             _may_fetch(request, user)
         try:
             wiki = remote.get_wiki(db, name, domain)
         except remote.FetchError as e:
-            raise ServiceError(f"!{name}@{domain} couldn't be opened: {e}.", 404 if e.gone else 502) from None
+            raise ServiceError(tr("!{name}@{server} couldn't be opened: {why}.", name=name, server=domain, why=say(str(e))), 404 if e.gone else 502) from None
     if remote.is_blocked(db, wiki.domain):
-        raise HTTPException(403, "This server doesn't connect to that one.")
+        raise HTTPException(403, tr("This server doesn't connect to that one."))
     if wiki.deleted:
-        raise HTTPException(410, "This subwiki has been deleted.")
+        raise HTTPException(410, tr("This subwiki has been deleted."))
     return wiki
 
 
@@ -87,14 +88,14 @@ def wiki_context(db: Session, wiki: Wiki, user: User | None, page: Page | None =
 def _page(db: Session, page_id: int) -> Page:
     page = db.get(Page, page_id)
     if page is None or page.revision is None or page.wiki.deleted or remote.is_blocked(db, page.wiki.domain):
-        raise HTTPException(404, "There's no such page.")
+        raise HTTPException(404, tr("There's no such page."))
     return page
 
 
 def _live_page(db: Session, page_id: int) -> Page:
     page = _page(db, page_id)
     if page.deleted:
-        raise HTTPException(410, "This page has been deleted.")
+        raise HTTPException(410, tr("This page has been deleted."))
     return page
 
 
@@ -122,13 +123,15 @@ def about(request: Request, user: User | None = Depends(current_user), db: Sessi
 
 
 @router.get("/directory")
-def directory_page(request: Request, find: str = "", order: str = "recent", user: User | None = Depends(current_user),
+def directory_page(request: Request, find: str = "", order: str = "recent", language: str = "", user: User | None = Depends(current_user),
                    db: Session = Depends(get_db)):
     find, order = find.strip()[:200], order if order in directory.ORDERS else "recent"
     found = directory.entries(db, find, order)
+    languages = sorted({(e.language, WRITTEN[e.language]) for e in found if e.language}, key=lambda row: row[1])
+    found = [e for e in found if not language or e.language == language]
     return render(request, "directory.html", user, entries=found[:500], count=len(found), find=find, order=order,
                   abandoned=[w for w in adoption.abandoned(db) if w.listed] if not find else [],
-                  ORDERS=directory.ORDERS)
+                  ORDERS=Table(directory.ORDERS), written=language, languages=languages)
 
 
 @router.get("/help")
@@ -162,7 +165,7 @@ def search_page(request: Request, q: str = "", wiki: str = "", user: User | None
             if found is not None:
                 return go(found.path)
         except remote.FetchError as e:
-            error = f"Couldn't open {q}: {e}."
+            error = tr("Couldn't open {address}: {why}.", address=q, why=say(str(e)))
     inside = wikis.find(db, wiki) if wiki else None
     hits = [(db.get(Page, i), snippet) for i, snippet in search.find(db, q, inside.id if inside else None)] \
         if not error else []
@@ -181,16 +184,16 @@ def new_wiki_page(request: Request, user: User = Depends(require_user), db: Sess
 
 @router.post("/new-wiki", dependencies=FORM)
 def new_wiki(request: Request, name: str = Form(""), title: str = Form(""), description: str = Form(""),
-             license: str = Form(""), policy: str = Form("reviewNewcomers"), user: User = Depends(require_user),
+             license: str = Form(""), policy: str = Form("reviewNewcomers"), language: str = Form(""), user: User = Depends(require_user),
              db: Session = Depends(get_db)):
     try:
-        wiki = wikis.create(db, user, name, title, description, license, policy)
+        wiki = wikis.create(db, user, name, title, description, license, policy, language)
     except ServiceError as e:
         db.rollback()
-        form = {"name": name, "title": title, "description": description, "license": license, "policy": policy}
+        form = {"name": name, "title": title, "description": description, "license": license, "policy": policy, "language": language}
         return render(request, "new_wiki.html", user, status=e.status, form=form, licenses=wikis.LICENSES, import_licenses=wikis.IMPORT_LICENSES,
                       error=e.message, asked=imports.of(db, user))
-    flash(request, f"{wiki.title} is ready. This is its front page.")
+    flash(request, tr("{title} is ready. This is its front page.", title=wiki.title))
     return go(wiki.path)
 
 
@@ -200,16 +203,16 @@ def restore(request: Request, name: str = Form(""), kind: str = Form(""), licens
     if kind != "mediawiki":
         license = ""
     elif license not in wikis.IMPORT_LICENSES:
-        raise ServiceError("Say which licence the wiki's text is under. It's usually at the bottom of its pages.")
+        raise ServiceError(tr("Say which licence the wiki's text is under. It's usually at the bottom of its pages."))
     if (download.size or 0) > settings.restore_max_mb * 1_000_000:
-        raise ServiceError(f"A download can be at most {settings.restore_max_mb} MB here.", 413)
+        raise ServiceError(tr("A download can be at most {n} MB here.", n=settings.restore_max_mb), 413)
     if not user.is_admin:
         imports.ask(db, user, download.file, download.size or 0, name, license)
-        flash(request, "Sent. An admin of this server will look at it before it's imported.")
+        flash(request, tr("Sent. An admin of this server will look at it before it's imported."))
         return go("/new-wiki")
     wikis.check_can_create(db, user)
     wiki = archive.restore(db, user, download.file, name, license)
-    flash(request, f"{wiki.title} is imported, with its history and credits.")
+    flash(request, tr("{title} is imported, with its history and credits.", title=wiki.title))
     return go(wiki.path)
 
 
@@ -227,7 +230,7 @@ def wiki_home(request: Request, handle: str, user: User | None = Depends(current
     if wants_activitypub(request.headers.get("accept")):
         wiki = wikis.find(db, handle)
         if wiki is None or not wiki.local:
-            raise HTTPException(404, "There's no such subwiki here")
+            raise HTTPException(404, tr("There's no such subwiki here"))
         return tombstone(wiki.ap_id) if wiki.deleted else ap(wiki_actor(wiki))
     return show_page(request, db, find_wiki(request, db, handle, user), HOME, user)
 
@@ -359,14 +362,14 @@ def wiki_feed(request: Request, handle: str, db: Session = Depends(get_db)):
     """A copy's feed has what this server has been told. It never asks another server."""
     wiki = wikis.find(db, handle)
     if wiki is None or wiki.deleted or remote.is_blocked(db, wiki.domain):
-        raise HTTPException(404, "There's no such subwiki here.")
-    return atom(request, f"Changes in {wiki.title}", wiki.path, pages.recent(db, [wiki.id], limit=50))
+        raise HTTPException(404, tr("There's no such subwiki here."))
+    return atom(request, tr("Changes in {title}", title=wiki.title), wiki.path, pages.recent(db, [wiki.id], limit=50))
 
 
 @router.get("/page/{page_id}/feed")
 def page_feed(request: Request, page_id: int, db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
-    return atom(request, f"Changes to {page.title}, in {page.wiki.title}", page.path, pages.history(db, page)[:50])
+    return atom(request, tr("Changes to {page}, in {title}", page=page.title, title=page.wiki.title), page.path, pages.history(db, page)[:50])
 
 
 @router.get("/wiki/{handle}/log")
@@ -397,7 +400,7 @@ def picture(request: Request, name: str, filename: str, width: int = 0, version:
     file = wikis.find_file(db, wiki, filename) if wiki and wiki.local and not wiki.deleted else None
     old = db.get(FileVersion, version) if version else None
     if file is None or (version and (old is None or old.file_id != file.id)):
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     # It may be replaced at any time, so browsers ask now and then whether it's still the same.
     tag = f'"{file.id}-{version}-{file.created_at:%Y%m%d%H%M%S%f}-{max(width, 0)}"'
     headers = {"Cache-Control": "public, max-age=600", "ETag": tag}
@@ -438,27 +441,27 @@ def add_file(request: Request, handle: str, name: str = Form(""), credit: str = 
     data = picture.file.read(settings.upload_max_mb * 1_000_000 + 1)
     if not wiki.local:
         offer = pictures.offer(db, user, wiki, name or picture.filename or "", data, credit)
-        flash(request, f"{offer.name} is on its way to {wiki.domain}.")
+        flash(request, tr("{name} is on its way to {server}.", name=offer.name, server=wiki.domain))
         return go(f"/wiki/{wiki.handle}/files#yours")
     file = wikis.add_file(db, user, wiki, name or picture.filename or "", data, credit)
-    flash(request, f"Added. Put [[File:{file.name}|A caption]] in a page to show it.")
+    flash(request, tr("Added. Put [[File:{name}|A caption]] in a page to show it.", name=file.name))
     return go(f"/wiki/{wiki.handle}/files")
 
 
 def _picture(db: Session, wiki: Wiki, name: str) -> Picture:
     file = wikis.find_file(db, wiki, name) if wiki.local else None
     if file is None:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     return file
 
 
 def _picture_elsewhere(request: Request, db: Session, wiki: Wiki, name: str, user: User | None) -> remote.Listed:
     rows = _pictures_elsewhere(request, db, wiki, user)
     if rows is None:
-        raise ServiceError(f"{wiki.domain} can't be reached right now. Try again in a minute.", 502)
+        raise ServiceError(tr("{server} can't be reached right now. Try again in a minute.", server=wiki.domain), 502)
     file = next((f for f in rows if f.name.lower() == name.lower()), None)
     if file is None:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     return file
 
 
@@ -467,14 +470,14 @@ def offered_picture(token: str, db: Session = Depends(get_db)):
     """One that someone here sends to a subwiki elsewhere, for that server to fetch."""
     offer = db.scalar(select(PictureOffer).where(PictureOffer.ap_id == f"{urls.base()}/picture/{token}"))
     if offer is None or offer.data is None:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     return Response(offer.data, media_type=offer.media_type, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 def _offer(db: Session, offer_id: int, user: User) -> PictureOffer:
     offer = db.get(PictureOffer, offer_id)
     if offer is None or offer.author_id != user.id:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     return offer
 
 
@@ -515,11 +518,11 @@ def replace_file(request: Request, handle: str, name: str, credit: str = Form(""
     if not wiki.local:
         file = _picture_elsewhere(request, db, wiki, name, user)
         pictures.offer(db, user, wiki, "", data, credit, replaces=file.name)
-        flash(request, f"The new {file.name} is on its way to {wiki.domain}.")
+        flash(request, tr("The new {name} is on its way to {server}.", name=file.name, server=wiki.domain))
         return go(f"/wiki/{wiki.handle}/files#yours")
     file = _picture(db, wiki, name)
     wikis.replace_file(db, user, wiki, file, data, credit)
-    flash(request, "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more.")
+    flash(request, tr("Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."))
     return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
 
 
@@ -529,13 +532,13 @@ def change_file_version(request: Request, handle: str, name: str, version_id: in
     wiki = find_wiki(request, db, handle, user)
     file, version = _picture(db, wiki, name), db.get(FileVersion, version_id)
     if version is None or version.file_id != file.id or action not in ("back", "delete"):
-        raise HTTPException(404, "There's no such version of the picture.")
+        raise HTTPException(404, tr("There's no such version of the picture."))
     if action == "back":
         wikis.put_back_file(db, user, wiki, version)
-        flash(request, "That version is back. The one it took the place of is kept below.")
+        flash(request, tr("That version is back. The one it took the place of is kept below."))
     else:
         wikis.delete_file_version(db, user, wiki, version)
-        flash(request, "That version is deleted.")
+        flash(request, tr("That version is deleted."))
     return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
 
 
@@ -545,9 +548,9 @@ def delete_file(request: Request, handle: str, name: str = Form(""), user: User 
     wiki = find_wiki(request, db, handle, user)
     file = wikis.find_file(db, wiki, name)
     if file is None:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     wikis.delete_file(db, user, wiki, file)
-    flash(request, f"{name} is deleted.")
+    flash(request, tr("{name} is deleted.", name=name))
     return go(f"/wiki/{wiki.handle}/files")
 
 
@@ -558,7 +561,8 @@ def delete_file(request: Request, handle: str, name: str = Form(""), user: User 
 def adopt_form(request: Request, handle: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     if not wiki.local:
-        raise ServiceError(f"This subwiki is on {wiki.domain}, so only someone with an account there can run it.")
+        raise ServiceError(tr("This subwiki is on {server}, so only someone with an account there can run it.",
+                              server=wiki.domain))
     return render(request, "adopt.html", user, abandoned=adoption.is_abandoned(db, wiki), last_seen=adoption.last_seen(db, wiki),
                   offer=adoption.offer_of(db, user, wiki), **wiki_context(db, wiki, user))
 
@@ -569,10 +573,10 @@ def adopt(request: Request, handle: str, note: str = Form(""), withdraw: str = F
     wiki = find_wiki(request, db, handle, user)
     if withdraw:
         adoption.withdraw(db, user, wiki)
-        flash(request, "Your offer is withdrawn.")
+        flash(request, tr("Your offer is withdrawn."))
     else:
         adoption.offer(db, user, wiki, note)
-        flash(request, "Sent. An admin of this server will look at it, and you'll get an alert with the answer.")
+        flash(request, tr("Sent. An admin of this server will look at it, and you'll get an alert with the answer."))
     return go(f"/wiki/{wiki.handle}/adopt")
 
 
@@ -589,12 +593,12 @@ def wiki_settings(request: Request, handle: str, user: User = Depends(require_us
 
 @router.post("/wiki/{handle}/settings", dependencies=FORM)
 def save_wiki_settings(request: Request, handle: str, title: str = Form(""), description: str = Form(""),
-                       policy: str = Form(""), talk: str = Form("wikis"), rename: str = Form(""), unlisted: str = Form(""),
+                       policy: str = Form(""), talk: str = Form("wikis"), rename: str = Form(""), unlisted: str = Form(""), language: str = Form(""),
                        user: User = Depends(require_user),
                        db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted, rename)
-    flash(request, "Saved.")
+    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted, rename, language)
+    flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings")
 
 
@@ -604,7 +608,7 @@ def save_look(request: Request, handle: str, accent: str = Form(""), menu: str =
     wiki = find_wiki(request, db, handle, user)
     data = b"" if logo is None else logo.file.read(settings.upload_max_mb * 1_000_000 + 1)
     wikis.set_look(db, user, wiki, accent, menu, data, bool(no_logo))
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings#look")
 
 
@@ -613,7 +617,7 @@ def logo(name: str, db: Session = Depends(get_db)):
     wiki = wikis.find(db, name)
     picture = db.get(Logo, wiki.id) if wiki and wiki.local and not wiki.deleted else None
     if picture is None:
-        raise HTTPException(404, "There's no such picture.")
+        raise HTTPException(404, tr("There's no such picture."))
     return Response(picture.data, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
@@ -623,10 +627,10 @@ def set_role(request: Request, handle: str, who: str = Form(""), role: str = For
     wiki = find_wiki(request, db, handle, user)
     target = accounts.find_handle(db, who)
     if target is None:
-        raise ServiceError(f"Nobody called {who} is known here. For someone on another server, use name@server; "
-                           "they're known once they've edited something here.", 404)
+        raise ServiceError(tr("Nobody called {who} is known here. For someone on another server, use name@server; "
+                           "they're known once they've edited something here.", who=who), 404)
     wikis.set_role(db, user, wiki, target, role, note, days)
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings#people")
 
 
@@ -635,7 +639,7 @@ def set_server_rule(request: Request, handle: str, domain: str = Form(""), rule:
                     user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     wikis.set_server_rule(db, user, wiki, domain, rule, note)
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings#servers")
 
 
@@ -645,9 +649,9 @@ def set_filters(request: Request, handle: str, filters: str = Form(""), link_lim
     wiki = find_wiki(request, db, handle, user)
     limit = link_limit.strip()[:6] or "0"
     if not limit.isdecimal():
-        raise ServiceError("Give the number of links as a number.")
+        raise ServiceError(tr("Give the number of links as a number."))
     wikis.set_filters(db, user, wiki, filters[:100_000], int(limit))
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings#spam")
 
 
@@ -681,7 +685,7 @@ def history(request: Request, page_id: int, user: User | None = Depends(current_
     page = _page(db, page_id)
     ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
-        raise HTTPException(410, "This page has been deleted.")
+        raise HTTPException(410, tr("This page has been deleted."))
     incomplete = False
     if not page.wiki.local:
         try:
@@ -710,13 +714,13 @@ def _source(db: Session, revision: Revision) -> str:
             else:
                 remote.fetch_source(db, revision)
         except remote.FetchError as e:
-            raise ServiceError(f"That version's text couldn't be fetched: {e}.", 502) from None
+            raise ServiceError(tr("That version's text couldn't be fetched: {why}.", why=say(str(e))), 502) from None
     return revision.source or ""
 
 
 def _may_see(revision: Revision | None, moderator: bool) -> None:
     if revision is not None and revision.hidden and not (moderator and revision.source is not None):
-        raise ServiceError(f"A moderator has hidden what version {revision.number} of this page said.", 403)
+        raise ServiceError(tr("A moderator has hidden what version {number} of this page said.", number=revision.number), 403)
 
 
 @router.get("/rev/{revision_id}")
@@ -726,11 +730,11 @@ def revision_page(request: Request, revision_id: int, user: User | None = Depend
     if wants_activitypub(request.headers.get("accept")):
         return revision_response(db, revision)
     if revision is None:
-        raise HTTPException(404, "There's no such version.")
+        raise HTTPException(404, tr("There's no such version."))
     page = _page(db, revision.page_id)
     ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
-        raise HTTPException(410, "This page has been deleted.")
+        raise HTTPException(410, tr("This page has been deleted."))
     _may_see(revision, ctx["moderator"])
     source = _source(db, revision)
     return render(request, "revision.html", user, page=page, revision=revision, source=source,
@@ -744,7 +748,7 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
     page = _page(db, page_id)
     ctx = wiki_context(db, page.wiki, user, page)
     if page.deleted and not ctx["moderator"]:
-        raise HTTPException(410, "This page has been deleted.")
+        raise HTTPException(410, tr("This page has been deleted."))
     old = new - 1 if old is None else old
     if old > new:
         old, new = new, old
@@ -759,7 +763,7 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
             db.rollback()
         after, before = get(new), get(old) if old else None
     if after is None or (old and before is None):
-        raise HTTPException(404, "There's no such version.")
+        raise HTTPException(404, tr("There's no such version."))
     _may_see(before, ctx["moderator"])
     _may_see(after, ctx["moderator"])
     rows = diff_rows(_source(db, before) if before else "", _source(db, after))
@@ -795,8 +799,10 @@ def _also_editing(db: Session, page: Page | None, user: User) -> str:
     ids = presence.others(page.id, user.id) if page is not None else []
     names = list(db.scalars(select(User.username).where(User.id.in_(ids), User.deleted.is_(False)).order_by(User.username)))
     if len(names) > 3:
-        names = [*names[:2], f"{len(names) - 2} others"]
-    return "" if not names else names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+        names = [*names[:2], tr("{n} others", n=len(names) - 2)]
+    if not names:
+        return ""
+    return many("{names} is editing this page right now.", "{names} are editing this page right now.", len(names), names=joined(names))
 
 
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
@@ -805,7 +811,7 @@ def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     whole, note = source, summary
     if section:
         whole = section.replaced(source)
-        note = f"In “{section.title}”" + (f": {summary.strip()}" if summary.strip() else "")
+        note = tr_in(wiki.language, "In “{section}”", section=section.title) + (f": {summary.strip()}" if summary.strip() else "")
     try:
         edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces, minor)
     except ServiceError as e:
@@ -816,8 +822,8 @@ def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     if page is not None:
         presence.leave(page.id, user.id)
     if edit.status == "accepted":
-        flash(request, "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
-              if edit.revision.merged else "Saved.")
+        flash(request, tr("Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs.")
+              if edit.revision.merged else tr("Saved."))
         return go(edit.page.path + (_back_to(section, source, edit.revision.source or "") if section else ""))
     return go(f"/edits/{edit.id}")
 
@@ -867,7 +873,7 @@ def edit_form(request: Request, page_id: int, section: str = "", user: User = De
     source = page.revision.source or ""
     part = find_section(source, section) if section else None
     if section and part is None:
-        flash(request, "That section isn't in the page any more, so this is the whole page.")
+        flash(request, tr("That section isn't in the page any more, so this is the whole page."))
     return _editor(request, db, user, page.wiki, page, title=page.title, source=part.text if part else source,
                    base=page.revision, section=part)
 
@@ -882,7 +888,7 @@ def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = 
         start = None
     part = find_section(_source(db, start), section) if section and start else None
     if section and part is None:                # never take a section's text for the whole page
-        raise ServiceError("The section this edit was for can't be found. Go back, copy your text, and edit the page again.")
+        raise ServiceError(tr("The section this edit was for can't be found. Go back, copy your text, and edit the page again."))
     return _submit(request, db, user, page.wiki, page, title or page.title, source, summary, base=start,
                    replaces=_replaced(db, user, replaces), section=part, minor=bool(minor),
                    draft=drafts.behind(db, user, draft, page.wiki, page))
@@ -912,12 +918,12 @@ def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), d
     about = db.get(Page, int(page)) if page.isdecimal() else None
     start = db.get(Revision, base) if base and about else None
     if wiki is None or (page and (about is None or about.wiki_id != wiki.id)) or (start and start.page_id != about.id):
-        raise ServiceError("This can't be kept as a draft.")
+        raise ServiceError(tr("This can't be kept as a draft."))
     kept = drafts.save(db, user, wiki, about, title, source, summary, start, section,
                        drafts.behind(db, user, draft, wiki, about), bool(minor))
     if "application/json" in request.headers.get("accept", ""):
         return JSONResponse({"draft": kept.id})
-    flash(request, "Your draft is saved. Only you can see it, and you'll find it under Your edits.")
+    flash(request, tr("Your draft is saved. Only you can see it, and you'll find it under Your edits."))
     return go(f"/drafts/{kept.id}")
 
 
@@ -925,7 +931,7 @@ def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), d
 def open_draft(request: Request, draft_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
     draft = drafts.get(db, user, draft_id)
     if draft is None:
-        raise HTTPException(404, "There's no such draft.")
+        raise HTTPException(404, tr("There's no such draft."))
     page = draft.page if draft.page and not draft.page.deleted else None
     base, section = db.get(Revision, draft.base_id) if page and draft.base_id else None, None
     if draft.section and base is not None:
@@ -939,7 +945,7 @@ def open_draft(request: Request, draft_id: int, user: User = Depends(require_use
 def delete_draft(request: Request, draft_id: int, back: str = Form(""), user: User = Depends(require_user),
                  db: Session = Depends(get_db)):
     drafts.drop(db, drafts.get(db, user, draft_id))
-    flash(request, "The draft is gone.")
+    flash(request, tr("The draft is gone."))
     return go(safe_path(back or "/edits"))
 
 
@@ -969,9 +975,9 @@ def _other(request: Request, db: Session, user: User | None, address: str) -> Pa
     try:
         found = remote.find_by_text(db, address)
     except remote.FetchError as e:
-        raise ServiceError(f"That version couldn't be opened: {e}.", 404 if e.gone else 502) from None
+        raise ServiceError(tr("That version couldn't be opened: {why}.", why=say(str(e))), 404 if e.gone else 502) from None
     if not isinstance(found, Page):
-        raise HTTPException(404, "There's no such page.")
+        raise HTTPException(404, tr("There's no such page."))
     return found
 
 
@@ -989,15 +995,15 @@ def fork_page(request: Request, page_id: int, into: str = Form(""), title: str =
     page, wiki = _fresh(db, page_id), wikis.find(db, into)
     try:
         if wiki is None:
-            raise ServiceError("Pick a subwiki to put it in.")
+            raise ServiceError(tr("Pick a subwiki to put it in."))
         copy, missing = forks.fork(db, user, page, wiki, title)
     except ServiceError as e:
         db.rollback()
         page = _live_page(db, page_id)
         return render(request, "fork.html", user, status=e.status, page=page, places=forks.destinations(db, user, page),
                       error=e.message, title=title, into=into, **wiki_context(db, page.wiki, user, page))
-    flash(request, "This is your fork. It's a page of its own now, so change it as you like." +
-          (f" This couldn't be copied: {' and '.join(missing)}." if missing else ""))
+    flash(request, tr("This is your fork. It's a page of its own now, so change it as you like.") +
+          (" " + tr("This couldn't be copied: {what}.", what=joined(missing)) if missing else ""))
     return go(copy.path)
 
 
@@ -1015,7 +1021,7 @@ def original(request: Request, page_id: int, user: User | None = Depends(current
     """The page this one was forked from, wherever it is now."""
     page = _live_page(db, page_id)
     if not page.fork_of:
-        raise HTTPException(404, "This page isn't a fork.")
+        raise HTTPException(404, tr("This page isn't a fork."))
     known = db.scalar(select(Page).where(Page.ap_id == page.fork_of))
     return go((known if known and not known.deleted else _other(request, db, user, page.fork_of)).path)
 
@@ -1025,7 +1031,7 @@ def decide_version(version_id: int, show: str = Form(""), back: str = Form(""), 
                    db: Session = Depends(get_db)):
     version = db.get(Version, version_id)
     if version is None:
-        raise HTTPException(404, "There's no such fork.")
+        raise HTTPException(404, tr("There's no such fork."))
     forks.set_status(db, user, version, bool(show))
     return go(safe_path(back or f"/page/{version.page_id}/versions"))
 
@@ -1047,10 +1053,11 @@ def bring(request: Request, page_id: int, to: str, user: User = Depends(require_
     merged = forks.bring(db, page, other)
     text = merged.marked()
     if text == page.revision.source:
-        flash(request, "There's nothing to bring over: this page already has all of the other one's changes.")
+        flash(request, tr("There's nothing to bring over: this page already has all of the other one's changes."))
         return go(f"/page/{page.id}/compare?to={quote(to, safe='')}")
     return _editor(request, db, user, page.wiki, page, title=page.title, source=text, base=page.revision,
-                   summary=f"With changes from !{other.wiki.name}@{other.wiki.domain}/{other.title}",
+                   summary=tr_in(page.wiki.language, "With changes from {page}",
+                                                                page=f"!{other.wiki.name}@{other.wiki.domain}/{other.title}"),
                    fixing=not merged.clean, bringing=other)
 
 
@@ -1061,9 +1068,9 @@ def revert(request: Request, page_id: int, number: int = Form(...), user: User =
     page = _live_page(db, page_id)
     target = db.scalar(select(Revision).where(Revision.page_id == page.id, Revision.number == number))
     if target is None:
-        raise HTTPException(404, "There's no such version.")
+        raise HTTPException(404, tr("There's no such version."))
     _may_see(target, wikis.can_moderate(db, user, page.wiki))
-    return _submit(request, db, user, page.wiki, page, page.title, _source(db, target), f"Put back version {number}",
+    return _submit(request, db, user, page.wiki, page, page.title, _source(db, target), tr_in(page.wiki.language, "Put back version {number}", number=number),
                    base=page.revision, revert_to=target)
 
 
@@ -1072,7 +1079,7 @@ def preview(handle: str = Form(""), title: str = Form(""), source: str = Form(""
             user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = wikis.find(db, handle)
     if wiki is None or len(source) > wiki.max_source_bytes * 2:
-        raise ServiceError("This can't be previewed.")
+        raise ServiceError(tr("This can't be previewed."))
     source = normalize_text(source)
     start = db.get(Revision, base) if section else None
     if start and start.page.wiki_id == wiki.id and not start.page.deleted and (part := find_section(start.source or "", section)):
@@ -1109,7 +1116,7 @@ def titles(q: str = "", wiki: str = "", db: Session = Depends(get_db)):
 def _edit(db: Session, edit_id: int, user: User) -> Edit:
     edit = db.get(Edit, edit_id)
     if edit is None or not (edit.author_id == user.id or wikis.can_review(db, user, edit.wiki)):
-        raise HTTPException(404, "There's no such edit.")
+        raise HTTPException(404, tr("There's no such edit."))
     return edit
 
 
@@ -1119,7 +1126,7 @@ def edit_by_token(request: Request, token: str, user: User | None = Depends(curr
         return edit_response(db, token)
     edit = db.scalar(select(Edit).where(Edit.ap_id == f"{urls.base()}/edit/{token}"))
     if edit is None or user is None or edit.author_id != user.id:
-        raise HTTPException(404, "There's no such edit.")
+        raise HTTPException(404, tr("There's no such edit."))
     return go(f"/edits/{edit.id}")
 
 
@@ -1152,7 +1159,7 @@ def edit_status_json(edit_id: int, user: User = Depends(require_user), db: Sessi
 @router.post("/edits/{edit_id}/withdraw", dependencies=FORM)
 def withdraw(request: Request, edit_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
     editing.withdraw(db, user, _edit(db, edit_id, user))
-    flash(request, "The edit is withdrawn. Its text is still here if you want it.")
+    flash(request, tr("The edit is withdrawn. Its text is still here if you want it."))
     return go(f"/edits/{edit_id}")
 
 
@@ -1161,7 +1168,7 @@ def fix_edit(request: Request, edit_id: int, user: User = Depends(require_user),
     """Open an edit that didn't go through in the editor again."""
     edit = _edit(db, edit_id, user)
     if edit.author_id != user.id or edit.status not in ("refused", "unanswered", "withdrawn"):
-        raise ServiceError("This edit can't be sent again.")
+        raise ServiceError(tr("This edit can't be sent again."))
     source, title = edit.source, edit.title
     base = db.scalar(select(Revision).where(Revision.ap_id == edit.base_ap_id)) if edit.base_ap_id else None
     merged = editing.conflict_of(edit)
@@ -1188,10 +1195,10 @@ def approve(request: Request, edit_id: int, user: User = Depends(require_user), 
     edit = _edit(db, edit_id, user)
     editing.approve(db, user, edit)
     if edit.status == "accepted":
-        flash(request, f"Approved: {edit.page.title} is updated.")
+        flash(request, tr("Approved: {title} is updated.", title=edit.page.title))
     else:
-        flash(request, f"It couldn't be applied, and {edit.author.handle} has been told why: "
-                       f"{editing.REASONS.get(edit.reason or '', edit.reason)}", "error")
+        flash(request, tr("It couldn't be applied, and {name} has been told why: {why}", name=edit.author.handle,
+                          why=tr(editing.REASONS.get(edit.reason or '', edit.reason))), "error")
     return go("/review")
 
 
@@ -1200,7 +1207,7 @@ def reject(request: Request, edit_id: int, note: str = Form(""), user: User = De
            db: Session = Depends(get_db)):
     edit = _edit(db, edit_id, user)
     editing.reject(db, user, edit, note)
-    flash(request, f"Turned down. {edit.author.handle} has been told.")
+    flash(request, tr("Turned down. {name} has been told.", name=edit.author.handle))
     return go("/review")
 
 
@@ -1240,20 +1247,20 @@ def add_comment(request: Request, page_id: int, source: str = Form(""), title: s
     about = db.get(Comment, topic) if topic else None
     try:
         if topic and about is None:
-            raise ServiceError("The topic you're replying to has been removed.")
+            raise ServiceError(tr("The topic you're replying to has been removed."))
         comment = comments.post(db, user, page, source, title, about)
     except ServiceError as e:
         db.rollback()
         return _talk(request, db, _live_page(db, page_id), user, e.status, e.message, source, title, topic)
     if comment.status == "held":
-        flash(request, "Sent. A moderator looks at people's first few comments here before others can see them.")
+        flash(request, tr("Sent. A moderator looks at people's first few comments here before others can see them."))
     return go(comment.path)
 
 
 def _comment(db: Session, comment_id: int) -> Comment:
     comment = db.get(Comment, comment_id)
     if comment is None or comment.author is None:
-        raise HTTPException(404, "There's no such comment.")
+        raise HTTPException(404, tr("There's no such comment."))
     return comment
 
 
@@ -1263,7 +1270,7 @@ def comment_by_token(request: Request, token: str, db: Session = Depends(get_db)
     if wants_activitypub(request.headers.get("accept")):
         return comment_response(db, comment)
     if comment is None or comment.status != "shown":
-        raise HTTPException(404, "There's no such comment.")
+        raise HTTPException(404, tr("There's no such comment."))
     return go(comment.path)
 
 
@@ -1271,7 +1278,7 @@ def comment_by_token(request: Request, token: str, db: Session = Depends(get_db)
 def comment_status(comment_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
     comment = _comment(db, comment_id)
     if comment.author_id != user.id:
-        raise HTTPException(404, "There's no such comment.")
+        raise HTTPException(404, tr("There's no such comment."))
     return JSONResponse({"status": comment.status})
 
 
@@ -1280,7 +1287,7 @@ def remove_comment(request: Request, comment_id: int, note: str = Form(""), user
                    db: Session = Depends(get_db)):
     comment = _comment(db, comment_id)
     comments.remove(db, user, comment, note)
-    flash(request, "The comment is removed.")
+    flash(request, tr("The comment is removed."))
     return go(f"/page/{comment.page_id}/talk")
 
 
@@ -1289,9 +1296,9 @@ def approve_comment(request: Request, comment_id: int, user: User = Depends(requ
     comment = _comment(db, comment_id)
     comments.approve(db, user, comment)
     if comment.status == "shown":
-        flash(request, "Approved. Everyone can see the comment now.")
+        flash(request, tr("Approved. Everyone can see the comment now."))
     else:
-        flash(request, f"It couldn't be shown. {comments.REASONS.get(comment.reason or '', '')}", "error")
+        flash(request, tr("It couldn't be shown. {why}", why=tr(comments.REASONS.get(comment.reason or '', ''))), "error")
     return go("/review")
 
 
@@ -1299,7 +1306,7 @@ def approve_comment(request: Request, comment_id: int, user: User = Depends(requ
 def reject_comment(request: Request, comment_id: int, note: str = Form(""), user: User = Depends(require_user),
                    db: Session = Depends(get_db)):
     comments.reject(db, user, _comment(db, comment_id), note)
-    flash(request, "Turned down.")
+    flash(request, tr("Turned down."))
     return go("/review")
 
 
@@ -1311,7 +1318,7 @@ def protect(request: Request, page_id: int, on: str = Form(""), days: str = Form
             user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
     editing.set_protected(db, user, page, bool(on), days)
-    flash(request, "Locked. Only moderators can edit this page now." if on else "Unlocked. Others can edit this page again.")
+    flash(request, tr("Locked. Only moderators can edit this page now.") if on else tr("Unlocked. Others can edit this page again."))
     return go(page.path)
 
 
@@ -1320,10 +1327,11 @@ def hide_revision(request: Request, revision_id: int, note: str = Form(""), undo
                   user: User = Depends(require_user), db: Session = Depends(get_db)):
     revision = db.get(Revision, revision_id)
     if revision is None:
-        raise HTTPException(404, "There's no such version.")
+        raise HTTPException(404, tr("There's no such version."))
     editing.set_hidden(db, user, revision, not undo, note)
-    flash(request, f"Version {revision.number} can be read again." if undo else
-          f"Version {revision.number} is hidden. Only moderators can read it, and other servers are told to remove it.")
+    flash(request, tr("Version {number} can be read again.", number=revision.number) if undo else
+          tr("Version {number} is hidden. Only moderators can read it, and other servers are told to remove it.",
+             number=revision.number))
     return go(f"/rev/{revision.id}")
 
 
@@ -1334,7 +1342,7 @@ def rename_page(request: Request, page_id: int, title: str = Form(""), note: str
     wikis.require_moderator(db, user, page.wiki)
     try:
         editing.rename(db, user, page, title, note)
-        flash(request, f"Renamed to {page.title}. The old address leads here too.")
+        flash(request, tr("Renamed to {title}. The old address leads here too.", title=page.title))
     except ServiceError as e:
         db.rollback()
         flash(request, e.message, "error")
@@ -1346,7 +1354,7 @@ def remove_old_title(request: Request, page_id: int, title: str = Form(""), user
                      db: Session = Depends(get_db)):
     page = _live_page(db, page_id)
     editing.remove_old_title(db, user, page, title)
-    flash(request, f"“{title}” doesn't lead here any more.")
+    flash(request, tr("“{title}” doesn't lead here any more.", title=title))
     return go(page.path)
 
 
@@ -1355,5 +1363,6 @@ def delete_page(request: Request, page_id: int, note: str = Form(""), undo: str 
                 user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
     editing.set_deleted(db, user, page, not undo, note)
-    flash(request, f"{page.title} is {'back' if undo else 'deleted. Moderators can bring it back from All pages'}.")
+    flash(request, tr("{name} is back.", name=page.title) if undo else
+          tr("{name} is deleted. Moderators can bring it back from All pages.", name=page.title))
     return go(page.path if undo else f"/wiki/{page.wiki.handle}/pages")

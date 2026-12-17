@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .errors import ServiceError
+from .lang import tr
 from .models import Alert, Comment, Page, Revision, User, Watch, Wiki
 
 CLOCKS_DIFFER = timedelta(minutes=5)           # between one server and another
@@ -21,7 +22,7 @@ def set_watching(db: Session, user: User, page: Page, on: bool) -> None:
     row = db.get(Watch, (user.id, page.id))
     if on and row is None:
         if page.deleted:
-            raise ServiceError("This page has been deleted.", 410)
+            raise ServiceError(tr("This page has been deleted."), 410)
         db.add(Watch(user_id=user.id, page_id=page.id))
     elif not on and row is not None:
         db.delete(row)

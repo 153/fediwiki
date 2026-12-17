@@ -9,6 +9,7 @@
   <label>Address <input name="name" value="{{ form.name or '' }}" required pattern="[a-z0-9_]{2,32}" placeholder="baking" autocapitalize="none"></label>
   <p class="hint">If you put <code>baking</code>, people find it at <code>!baking@{{ settings.domain }}</code>. Use lower-case letters, digits and _. It can't be changed later.</p>
   <label>What it's about <textarea name="description" rows="2" maxlength="500">{{ form.description or '' }}</textarea></label>
+  <label>Language it's written in <select name="language">{% for code, name in WRITTEN.items() %}<option value="{{ code }}" lang="{{ code }}"{% if code == (form.language or language) %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
   <fieldset><legend>Who can edit</legend>{% for key, text in POLICIES.items() %}<label class="choice"><input type="radio" name="policy" value="{{ key }}"{% if key == (form.policy or 'reviewNewcomers') %} checked{% endif %}> {{ text }}</label>{% endfor %}</fieldset>
   <label>Licence of the text <select name="license">{% for url, name in licenses.items() %}<option value="{{ url }}"{% if url == form.license %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
   <p class="hint">Everyone who writes here agrees to it, so it can't be changed later.</p>
@@ -16,22 +17,22 @@
 {% if asked %}<section class="card" id="import"><h2>Your import</h2>
   {% if asked.status == 'refused' %}<p>An admin turned down importing <b>!{{ asked.name }}</b>{% if asked.reason %}: {{ asked.reason }}{% else %}.{% endif %}</p>
   {% else %}<p><b>!{{ asked.name }}</b> is waiting for an admin of this server. It appears here as a subwiki once they approve it.</p>{% endif %}
-  {% if asked.status != 'working' %}<form method="post" action="/restore/withdraw">{{ token(csrf) }}<button class="quiet">{{ 'OK' if asked.status == 'refused' else 'Withdraw it' }}</button></form>{% endif %}</section>{% endif %}
+  {% if asked.status != 'working' %}<form method="post" action="/restore/withdraw">{{ token(csrf) }}<button class="quiet">{{ tr('OK') if asked.status == 'refused' else tr('Withdraw it') }}</button></form>{% endif %}</section>{% endif %}
 {% if not asked or asked.status == 'refused' %}<details class="card"><summary>Import a subwiki instead</summary>
   <form method="post" action="/restore" enctype="multipart/form-data">{{ token(csrf) }}
     <p>If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits.
       {% if not user.is_admin %}An admin of this server looks at it first.{% endif %}</p>
     <label>Address for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
     <label>File <input type="file" name="download" required accept=".zip,application/zip"></label>
-    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB.</p><button>{{ tr('Import it') if user.is_admin else tr('Send it to an admin') }}</button></form></details>
 <details class="card" id="mediawiki"><summary>Import a wiki from MediaWiki</summary>
   <form method="post" action="/restore" enctype="multipart/form-data">{{ token(csrf) }}<input type="hidden" name="kind" value="mediawiki">
     <p>On the old wiki, open <b>Special:Export</b>, list the pages, untick “Include only the current revision” to keep their history, and save the file it makes. If you run the old wiki, <code>dumpBackup.php --full</code> makes one of everything.
       {% if not user.is_admin %}An admin of this server looks at the file first.{% endif %}</p>
-    <p>The pages come with their history, authors, categories and redirects. Talk pages, pages about users, pictures and templates don't. A page called “Import notes” lists what's left to do.</p>
+    <p>The pages come with their history, authors, categories and redirects. Simple templates do too. Talk pages, pages about users and pictures don't. A page called “Import notes” lists what's left to do.</p>
     <label>Address for it here <input name="name" required pattern="[a-z0-9_]{2,32}"></label>
     <label>Licence of the old wiki's text <select name="license" required><option value="">Choose…</option>{% for url, name in import_licenses.items() %}<option value="{{ url }}">{{ name }}</option>{% endfor %}</select></label>
     <p class="hint">It's usually at the bottom of its pages. If it isn't one of these, the text can't be brought here.</p>
     <label>File <input type="file" name="download" required accept=".xml,.gz,application/xml,text/xml,application/gzip"></label>
-    <p class="hint">Up to {{ settings.restore_max_mb }} MB. It can be packed with gzip.</p><button>{{ 'Import it' if user.is_admin else 'Send it to an admin' }}</button></form></details>{% endif %}
+    <p class="hint">Up to {{ settings.restore_max_mb }} MB. It can be packed with gzip.</p><button>{{ tr('Import it') if user.is_admin else tr('Send it to an admin') }}</button></form></details>{% endif %}
 {% endblock %}

@@ -17,6 +17,7 @@ from xml.parsers import expat
 from .ap import parse_time
 from .config import settings
 from .errors import ServiceError
+from .lang import tr
 from .mwtext import LEFT_OUT, Site, code_span, convert, fence, fit_title, has_own
 from .wikitext import HOME, clean_line, digest, is_template, normalize_text, title_key
 
@@ -26,11 +27,12 @@ MAX_PAGE = 100_000_000              # characters in one page with its history, w
 NAMESPACES = {-2: "Media", -1: "Special", 1: "Talk", 2: "User", 3: "User talk", 4: "Project", 5: "Project talk", 6: "File",
               7: "File talk", 8: "MediaWiki", 9: "MediaWiki talk", 10: "Template", 11: "Template talk", 12: "Help",
               13: "Help talk", 14: "Category", 15: "Category talk"}
+LEFT = ("talk pages", "other pages", "pages without their text", "redirects that aren't needed here", "pages whose titles can't be used")
 KINDS = {2: "pages about its users", 6: "pages about pictures", 8: "pages of its interface", 10: "templates", 828: "templates"}
 
 
 def _bad(what: str) -> ServiceError:
-    return ServiceError(f"This isn't a MediaWiki export that can be imported: {what}.")
+    return ServiceError(tr("This isn't a MediaWiki export that can be imported: {what}.", what=what))
 
 
 class _Reader:
@@ -54,13 +56,15 @@ class _Reader:
         p.StartDoctypeDeclHandler = self._doctype
 
     def _doctype(self, *_) -> None:
-        raise _bad("it has a DOCTYPE, which MediaWiki never writes")       # and with it entities that grow without end
+        raise _bad(tr("it has a DOCTYPE, which MediaWiki never writes"))       # and with it entities that grow without end
 
     def _start(self, tag: str, attrs: dict) -> None:
         if not self.path and tag != "mediawiki":
-            raise _bad("it doesn't start as one")
+            raise _bad(tr("it doesn't start as one"))
+        if not self.path:
+            self.site["language"] = attrs.get("xml:lang", "")
         if len(self.path) > 20:
-            raise _bad("it's damaged")
+            raise _bad(tr("it's damaged"))
         parent = self.path[-1] if self.path else ""
         self.path.append(tag)
         if tag == "page" and parent == "mediawiki":
@@ -83,7 +87,7 @@ class _Reader:
         if self.words is not None:
             self.size += len(text)
             if self.size > MAX_PAGE:
-                raise _bad("one of its pages is too large")
+                raise _bad(tr("one of its pages is too large"))
             self.words.append(text)
 
     def _end(self, tag: str) -> None:
@@ -124,7 +128,7 @@ class Export:
         self.renamed: list[tuple[str, str]] = []
         self.names: list[str | None] = []                    # of each page in the file, in order. None: not imported
         self._settle()
-        self.wiki = {"name": self.site.name, "address": self.site.host, "menu": ""}
+        self.wiki = {"name": self.site.name, "address": self.site.host, "menu": "", "contentLanguage": self.language}
 
     # ---- reading ---------------------------------------------------------------------------------
 
@@ -138,7 +142,7 @@ class Export:
             while chunk := source.read(1 << 18):
                 budget -= len(chunk)
                 if budget < 0:
-                    raise _bad("it's too large unpacked")
+                    raise _bad(tr("it's too large unpacked"))
                 reader.parser.Parse(chunk, False)
                 while reader.pages:
                     yield reader.pages.popleft()
@@ -146,9 +150,9 @@ class Export:
             while reader.pages:
                 yield reader.pages.popleft()
         except expat.ExpatError as e:
-            raise _bad(f"its XML is damaged or incomplete at line {e.lineno}") from None
+            raise _bad(tr("its XML is damaged or incomplete at line {lineno}", lineno=e.lineno)) from None
         except (OSError, EOFError, zlib.error, LookupError, ValueError):
-            raise _bad("the file is damaged") from None
+            raise _bad(tr("the file is damaged")) from None
 
     def _history(self, page: dict) -> list[dict]:
         """Its versions, oldest first. None if there's no text to import."""
@@ -156,7 +160,7 @@ class Export:
         for r in rows:
             r["at"] = parse_time(r.get("timestamp", "").strip())
             if r["at"] is None:
-                raise _bad(f"a version of {clean_line(page['title'], 100) or 'a page'} has no date")
+                raise _bad(tr("a version of {value} has no date", value=clean_line(page['title'], 100) or tr('a page')))
             if r.get("gone"):
                 r["text"] = None
         rows.sort(key=lambda r: r["at"])
@@ -171,10 +175,10 @@ class Export:
             try:
                 number = int(page["ns"])
             except ValueError:
-                raise _bad("a page has no proper namespace") from None
+                raise _bad(tr("a page has no proper namespace")) from None
             title = " ".join(page["title"].replace("_", " ").split())
             if not title:
-                raise _bad("a page has no title")
+                raise _bad(tr("a page has no title"))
             usable = False
             if number % 2 or number < 0:
                 self.left_out["talk pages"] += 1
@@ -195,9 +199,10 @@ class Export:
         namespaces = {name: (n, own.get(n, usual)) for name, (n, usual) in namespaces.items()}
         namespaces |= {name.casefold(): (n, name) for n, name in own.items()}
         self.site = Site(clean_line(reader.site.get("sitename", ""), 100), "", namespaces)
+        self.language = reader.site.get("language", "")
         front = self._addresses(reader.site.get("base", ""))
         if not any(title for title, _, _ in found):
-            raise _bad("it has no pages with their text")
+            raise _bad(tr("it has no pages with their text"))
 
         # MediaWiki tells "Rye bread" from "Rye Bread"; here they're the same page. Real pages choose before redirects.
         taken: dict[str, str] = {}

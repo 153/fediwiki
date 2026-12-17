@@ -15,6 +15,7 @@ from ..ap.serialize import user_actor
 from ..config import settings
 from ..db import get_db
 from ..errors import ServiceError
+from ..lang import catalogs, current, many, tr
 from ..models import BlockedServer, Delivery, Page, User, Wiki, utcnow
 from ..wikitext import DOMAIN_RE, clean_line
 from .deps import MODES, THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
@@ -48,20 +49,20 @@ def register(request: Request, username: str = Form(""), password: str = Form(""
              answer: str = Form("", alias="captcha"), db: Session = Depends(get_db)):
     first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
     if not settings.open_signups and not first:
-        raise ServiceError("This server isn't taking new accounts.", 403)
+        raise ServiceError(tr("This server isn't taking new accounts."), 403)
     values = {"username": username[:100], "display_name": display_name[:100]}
     if settings.captcha and not captcha.check(request.session.pop("captcha", None), answer):
-        return _signup_page(request, 400, "Those weren't the characters in the picture. Here's another one.", **values)
+        return _signup_page(request, 400, tr("Those weren't the characters in the picture. Here's another one."), **values)
     if wait := ratelimit.signups.wait((address(request),)):
-        return _signup_page(request, 429, f"Too many new accounts from your network. Try again in "
-                                          f"{ratelimit.minutes(wait)}.", **values)
+        return _signup_page(request, 429, tr("Too many new accounts from your network. Try again in {time}.",
+                                             time=ratelimit.minutes(wait)), **values)
     try:
         user = accounts.register(db, username, password, display_name)
     except ServiceError as e:
         return _signup_page(request, e.status, e.message, **values)
     ratelimit.signups.count((address(request),))
     start_session(request, user)
-    flash(request, f"Welcome! You're @{user.username}@{settings.domain}.")
+    flash(request, tr("Welcome! You're @{name}@{server}.", name=user.username, server=settings.domain))
     return go("/")
 
 
@@ -88,7 +89,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""), 
                       next=safe_path(next))
     wait = max(ratelimit.wrong_passwords_account.wait(one), ratelimit.wrong_passwords_address.wait(everyone))
     if wait:
-        return again(f"Too many wrong passwords. Try again in {ratelimit.minutes(wait)}.", 429)
+        return again(tr("Too many wrong passwords. Try again in {time}.", time=ratelimit.minutes(wait)), 429)
     try:
         user = accounts.log_in(db, username, password)
     except ServiceError as e:
@@ -96,7 +97,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""), 
     if user is None:
         ratelimit.wrong_passwords_account.count(one)
         ratelimit.wrong_passwords_address.count(everyone)
-        return again("That username and password don't match.", 403)
+        return again(tr("That username and password don't match."), 403)
     ratelimit.wrong_passwords_account.clear(one)
     start_session(request, user)
     return go(safe_path(next))
@@ -121,19 +122,28 @@ def reset_password(request: Request, token: str, new: str = Form(""), db: Sessio
     except ServiceError as e:
         return _reset_page(request, who, e.status, e.message)
     request.session.clear()
-    flash(request, "Your password is changed. Log in with the new one.")
+    flash(request, tr("Your password is changed. Log in with the new one."))
     return go("/login")
 
 
 @router.post("/logout", dependencies=FORM)
 def logout(request: Request):
+    language = request.session.get("language")
     request.session.clear()
+    if language:
+        request.session["language"] = language
     return go("/")
 
 
 @router.post("/theme", dependencies=FORM)
-def set_theme(theme: str = Form(""), mode: str = Form(""), back: str = Form("/")):
-    """Either can be changed on its own."""
+def set_theme(request: Request, theme: str = Form(""), mode: str = Form(""), language: str = Form(""), back: str = Form("/"),
+              user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    """Each can be changed on its own. The language goes with the account, and the others with the browser."""
+    if language in catalogs() and language != current():
+        request.session["language"] = language
+        if user is not None:
+            user.language = language
+            db.commit()
     response = go(safe_path(back))
     for name, value, known in (("theme", theme, THEMES), ("mode", mode, MODES)):
         if value in known:
@@ -153,7 +163,7 @@ def settings_page(request: Request, user: User = Depends(require_user), db: Sess
 def save_profile(request: Request, display_name: str = Form(""), bio: str = Form(""),
                  user: User = Depends(require_user), db: Session = Depends(get_db)):
     accounts.update_profile(db, user, display_name, bio)
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go(f"/u/{user.username}")
 
 
@@ -162,7 +172,7 @@ def save_password(request: Request, old: str = Form(""), new: str = Form(""), us
                   db: Session = Depends(get_db)):
     accounts.change_password(db, user, old, new)
     start_session(request, user)
-    flash(request, "Your password is changed. You've been logged out everywhere else.")
+    flash(request, tr("Your password is changed. You've been logged out everywhere else."))
     return go("/settings")
 
 
@@ -171,7 +181,7 @@ def delete_account(request: Request, password: str = Form(""), user: User = Depe
                    db: Session = Depends(get_db)):
     accounts.delete_account(db, user, password)
     request.session.clear()
-    flash(request, "Your account is deleted.")
+    flash(request, tr("Your account is deleted."))
     return go("/")
 
 
@@ -201,7 +211,7 @@ def watch(page_id: int, stop: str = Form(""), back: str = Form(""), user: User =
           db: Session = Depends(get_db)):
     page = db.get(Page, page_id)
     if page is None or page.revision is None or page.wiki.deleted:
-        raise HTTPException(404, "There's no such page.")
+        raise HTTPException(404, tr("There's no such page."))
     alerts.set_watching(db, user, page, not stop)
     return go(safe_path(back or page.path))
 
@@ -214,13 +224,13 @@ def user_page(request: Request, handle: str, user: User | None = Depends(current
     if wants_activitypub(request.headers.get("accept")):
         who = accounts.find_local(db, handle) if "@" not in handle else None
         if who is None:
-            raise HTTPException(404, "Nobody here by that name")
+            raise HTTPException(404, tr("Nobody here by that name"))
         return tombstone(who.ap_id) if who.deleted else ap(user_actor(who))
     who = accounts.find_handle(db, handle)
     if who is None:
-        raise HTTPException(404, "Nobody by that name is known here.")
+        raise HTTPException(404, tr("Nobody by that name is known here."))
     if who.deleted:
-        raise HTTPException(410, "This account has been deleted.")
+        raise HTTPException(410, tr("This account has been deleted."))
     started = db.scalars(select(Wiki).where(Wiki.creator_id == who.id, Wiki.deleted.is_(False)).order_by(Wiki.name))
     return render(request, "user.html", user, who=who, revisions=pages.recent(db, author_id=who.id, limit=50),
                   started=list(started))
@@ -231,7 +241,7 @@ def user_page(request: Request, handle: str, user: User | None = Depends(current
 
 def require_admin(user: User = Depends(require_user)) -> User:
     if not user.is_admin:
-        raise ServiceError("Only admins can see this page.", 403)
+        raise ServiceError(tr("Only admins can see this page."), 403)
     return user
 
 
@@ -258,7 +268,7 @@ def import_page(request: Request, import_id: int, admin: User = Depends(require_
 def import_file(import_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     row = imports.get(db, admin, import_id)
     if not imports.path(row).is_file():
-        raise ServiceError("The file is missing from this server.", 404)
+        raise ServiceError(tr("The file is missing from this server."), 404)
     return FileResponse(imports.path(row), media_type="application/octet-stream", filename=f"{row.name}{imports.path(row).suffix}")
 
 
@@ -267,12 +277,12 @@ def decide_import(request: Request, import_id: int, action: str = Form(""), reas
                   admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     if action == "approve":
         wiki = imports.approve(db, admin, import_id)
-        flash(request, f"{wiki.title} is imported as !{wiki.name}.")
+        flash(request, tr("{title} is imported as !{name}.", title=wiki.title, name=wiki.name))
         return go(wiki.path)
     if action != "refuse":
-        raise ServiceError("That can't be done.")
+        raise ServiceError(tr("That can't be done."))
     row = imports.refuse(db, admin, import_id, reason)
-    flash(request, f"The import of !{row.name} is turned down, and its file is deleted.")
+    flash(request, tr("The import of !{name} is turned down, and its file is deleted.", name=row.name))
     return go("/admin")
 
 
@@ -280,17 +290,17 @@ def decide_import(request: Request, import_id: int, action: str = Form(""), reas
 def decide_adoption(request: Request, offer_id: int, action: str = Form(""), reason: str = Form(""),
                     admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     if action not in ("accept", "decline"):
-        raise ServiceError("That can't be done.")
+        raise ServiceError(tr("That can't be done."))
     row = adoption.decide(db, admin, offer_id, action == "accept", reason)
-    flash(request, f"{row.user.username} is a moderator of !{row.wiki.name} now." if action == "accept"
-          else f"Turned down. {row.user.username} gets an alert.")
+    flash(request, tr("{name} is a moderator of !{name2} now.", name=row.user.username, name2=row.wiki.name) if action == "accept"
+          else tr("Turned down. {name} gets an alert.", name=row.user.username))
     return go("/admin")
 
 
 @router.post("/admin/reports/{report_id}", dependencies=FORM)
 def close_report(request: Request, report_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     messages.close_report(db, report_id)
-    flash(request, "The report is closed, and its copy of the messages is deleted.")
+    flash(request, tr("The report is closed, and its copy of the messages is deleted."))
     return go("/admin")
 
 
@@ -299,14 +309,15 @@ def admin_user(request: Request, username: str = Form(""), action: str = Form(""
                admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     who = accounts.find_local(db, username)
     if who is None or who.is_bot or who.deleted:
-        raise ServiceError("There's no such account here.", 404)
+        raise ServiceError(tr("There's no such account here."), 404)
     if who.id == admin.id:
-        raise ServiceError("You can't do that to your own account.")
-    actions = {"suspend": ("suspended", "suspended an account"),
-               "unsuspend": ("no longer suspended", "lifted a suspension"),
-               "admin": ("an admin now", "made an admin"), "unadmin": ("no longer an admin", "removed an admin")}
+        raise ServiceError(tr("You can't do that to your own account."))
+    actions = {"suspend": (tr("{name} is suspended."), "suspended an account"),
+               "unsuspend": (tr("{name} is no longer suspended."), "lifted a suspension"),
+               "admin": (tr("{name} is an admin now."), "made an admin"),
+               "unadmin": (tr("{name} is no longer an admin."), "removed an admin")}
     if action not in actions:
-        raise ServiceError("That can't be done.")
+        raise ServiceError(tr("That can't be done."))
     done, logged = actions[action]
     if action in ("suspend", "unsuspend"):
         who.suspended = action == "suspend"
@@ -314,7 +325,7 @@ def admin_user(request: Request, username: str = Form(""), action: str = Form(""
         who.is_admin = action == "admin"
     wikis.log(db, None, admin, logged, who.handle)
     db.commit()
-    flash(request, f"@{who.username} is {done}.")
+    flash(request, done.replace("{name}", f"@{who.username}"))
     return go("/admin")
 
 
@@ -323,7 +334,7 @@ def admin_reset(request: Request, username: str = Form(""), admin: User = Depend
                 db: Session = Depends(get_db)):
     who = accounts.find_local(db, username)
     if who is None or who.is_bot or who.deleted:
-        raise ServiceError("There's no such account here.", 404)
+        raise ServiceError(tr("There's no such account here."), 404)
     response = render(request, "reset_link.html", admin, who=who, link=accounts.make_reset_link(db, admin, who),
                       days=accounts.RESET_DAYS)
     response.headers["Cache-Control"] = "no-store"
@@ -335,18 +346,18 @@ def admin_server(request: Request, domain: str = Form(""), note: str = Form(""),
                  admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     domain = domain.strip().lower().removeprefix("https://").removeprefix("http://").strip("/@").split(":")[0]
     if not domain or not DOMAIN_RE.fullmatch(domain):
-        raise ServiceError("Give the server's domain, like example.com.")
+        raise ServiceError(tr("Give the server's domain, like example.com."))
     row = db.get(BlockedServer, domain)
     if remove:
         if row:
             db.delete(row)
     elif domain == settings.domain.split(":")[0]:
-        raise ServiceError("That's this server.")
+        raise ServiceError(tr("That's this server."))
     elif row is None:
         db.add(BlockedServer(domain=domain, note=clean_line(note, 300)))
     wikis.log(db, None, admin, "unblocked a server" if remove else "blocked a server", domain)
     db.commit()
-    flash(request, f"{domain} is {'no longer ' if remove else ''}blocked.")
+    flash(request, tr("{server} is no longer blocked.", server=domain) if remove else tr("{server} is blocked.", server=domain))
     return go("/admin")
 
 
@@ -355,9 +366,9 @@ def admin_wiki(request: Request, name: str = Form(""), action: str = Form(""), a
                db: Session = Depends(get_db)):
     wiki = wikis.find(db, name)
     if wiki is None or not wiki.local:
-        raise ServiceError("There's no such subwiki here.", 404)
+        raise ServiceError(tr("There's no such subwiki here."), 404)
     wikis.set_deleted(db, admin, wiki, action == "delete")
-    flash(request, f"!{wiki.name} is {'deleted' if wiki.deleted else 'back'}.")
+    flash(request, tr("{name} is deleted.", name=f"!{wiki.name}") if wiki.deleted else tr("{name} is back.", name=f"!{wiki.name}"))
     return go("/admin")
 
 
@@ -368,6 +379,6 @@ def admin_retry(request: Request, admin: User = Depends(require_admin), db: Sess
         d.status, d.next_attempt_at, n = "pending", utcnow(), n + 1
     db.commit()
     wake()
-    flash(request, f"Trying {n} deliver{'y' if n == 1 else 'ies'} again.")
+    flash(request, many("Trying {n} delivery again.", "Trying {n} deliveries again.", n))
     return go("/admin")
 

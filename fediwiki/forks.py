@@ -17,6 +17,7 @@ from .ap import remote
 from .ap.remote import FetchError
 from .config import settings
 from .errors import ServiceError
+from .lang import many, tr, tr_in
 from .merge import Merged, merge3
 from .models import Alias, Edit, File, Page, Revision, User, Version, Wiki, utcnow
 from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_template, template_of, title_key
@@ -134,22 +135,23 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
     """Copy a page, with its history and pictures, into a subwiki here. Also gives what couldn't be copied, in words."""
     from .ap import outbound
     if wiki.id == page.wiki_id:
-        raise ServiceError("The page is already in this subwiki. Pick another one to fork it into.")
+        raise ServiceError(tr("The page is already in this subwiki. Pick another one to fork it into."))
     if problem := why_not(db, user, wiki):
-        raise ServiceError(problem, 403)
+        raise ServiceError(tr(problem), 403)
     if page.deleted or page.revision is None or page.revision.source is None:
-        raise ServiceError("There's no page to fork.", 410)
+        raise ServiceError(tr("There's no page to fork."), 410)
     if not fits(page.revision.license, wiki.license):
-        raise ServiceError(f"The page is under {wikis.license_name(page.revision.license)}, so it can't become part of a "
-                           f"subwiki under {wikis.license_name(wiki.license)}.")
+        raise ServiceError(tr("The page is under {license_name}, so it can't become part of a "
+                           "subwiki under {license_name2}.",
+                              license_name=wikis.license_name(page.revision.license), license_name2=wikis.license_name(wiki.license)))
     try:
         title = clean_title(title)
     except TitleError as e:
         raise ServiceError(str(e)) from None
     if is_template(title) != is_template(page.title):
-        raise ServiceError(editing.TEMPLATE_TITLE)
+        raise ServiceError(tr(editing.TEMPLATE_TITLE))
     if is_template(title) and not wikis.can_moderate(db, user, wiki):
-        raise ServiceError("Only the subwiki's moderators can fork a template into it.", 403)
+        raise ServiceError(tr("Only the subwiki's moderators can fork a template into it."), 403)
     missing = []
     if not page.wiki.local:
         try:
@@ -161,21 +163,23 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
     original = db.get(Revision, page.revision_id)
     history = [r for r in reversed(pages.history(db, page)) if r.number <= original.number]
     if len(history) < original.number:
-        missing.append("some older versions")
+        missing.append(tr("some older versions"))
     if not is_template(title) and (absent := [template_of(t.title) for t in pages.template_pages(db, page)
                                              if pages.find(db, wiki, t.title) is None]):
-        missing.append(f"{len(absent)} template{'' if len(absent) == 1 else 's'} ({', '.join(absent[:5])}), which a moderator can fork too")
+        missing.append(many("{n} template ({names}), which a moderator can fork too", "{n} templates ({names}), which a moderator can fork too",
+                            len(absent), names=", ".join(absent[:5])))
     pictures, lost = _pictures(db, page, original.source)
     if lost:
-        missing.append(f"{len(lost)} picture{'' if len(lost) == 1 else 's'} ({', '.join(lost[:5])})")
+        missing.append(many("{n} picture ({names})", "{n} pictures ({names})", len(lost), names=", ".join(lost[:5])))
     text = expand_links(original.source, page.wiki.domain)
     if found := wikis.spam_found(db, wiki, user, f"{title}\n{text}"):
-        raise ServiceError(f"This subwiki's spam filter doesn't let you fork the page there. {found}", 403)
+        raise ServiceError(tr("This subwiki's spam filter doesn't let you fork the page there. {found}", found=found), 403)
 
     with editing.LOCK:
         try:
-            edit = editing.fork_edit(user, wiki, title, f"Forked from !{page.wiki.name}@{page.wiki.domain}/{page.title}, "
-                                                        f"version {original.number}")
+            edit = editing.fork_edit(user, wiki, title, tr_in(
+                wiki.language, "Forked from {page}, version {number}", page=f"!{page.wiki.name}@{page.wiki.domain}/{page.title}",
+                number=original.number))
             db.add(edit)
             db.flush()
             editing._check(db, edit)
@@ -183,7 +187,7 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
                 raise editing.Refused("title-taken")
         except editing.Refused as e:
             db.rollback()
-            raise ServiceError(editing.REASONS[e.reason] + (" Pick another one." if e.reason == "title-taken" else "")) from None
+            raise ServiceError(tr(editing.REASONS[e.reason]) + (" " + tr("Pick another one.") if e.reason == "title-taken" else "")) from None
         copy = Page(wiki_id=wiki.id, title=title, title_key=title_key(title), fork_of=page.ap_id, protected=is_template(title),
                     fork_revision=original.ap_id, fork_number=original.number, fork_title=page.title,
                     fork_wiki=f"{page.wiki.name}@{page.wiki.domain}")
@@ -328,14 +332,15 @@ def _common(db: Session, page: Page, other: Page) -> str | None:
 def bring(db: Session, page: Page, other: Page) -> Merged:
     """This page's text, with what `other` changed since one was forked from the other."""
     if not related(page, other):
-        raise ServiceError("Changes can only be brought over between a page and its fork.")
+        raise ServiceError(tr("Changes can only be brought over between a page and its fork."))
     if not fits(other.revision.license, page.wiki.license):
-        raise ServiceError(f"That page is under {wikis.license_name(other.revision.license)}, so its changes can't be used "
-                           f"in a subwiki under {wikis.license_name(page.wiki.license)}.")
+        raise ServiceError(tr("That page is under {license_name}, so its changes can't be used "
+                           "in a subwiki under {license_name2}.",
+                              license_name=wikis.license_name(other.revision.license), license_name2=wikis.license_name(page.wiki.license)))
     common = _common(db, page, other)
     if common is None:
-        raise ServiceError("The version they both started from can't be fetched right now, so their changes can't be combined. "
-                           "You can still compare them.", 502)
+        raise ServiceError(tr("The version they both started from can't be fetched right now, so their changes can't be combined. "
+                           "You can still compare them."), 502)
     if page.fork_of == other.ap_id:
         domain = other.wiki.domain
         return merge3(expand_links(common, domain), page.revision.source, expand_links(other.revision.source, domain))

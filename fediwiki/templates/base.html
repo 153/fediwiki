@@ -1,5 +1,5 @@
 {% from "macros.html" import token %}{% from "icons.html" import icon %}<!DOCTYPE html>
-<html lang="en" data-theme="{{ theme }}" data-mode="{{ mode }}"{% block look %}{% endblock %}>
+<html lang="{{ language }}" data-theme="{{ theme }}" data-mode="{{ mode }}"{% block look %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
   <script src="{{ static_url('site.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body{% if script_words %} data-words="{{ script_words|tojson|forceescape }}"{% endif %}>
 <a class="skip" href="#content">Skip to the page</a>
 <input type="checkbox" id="menu-open" autocomplete="off" aria-label="Show the menu">
 <header class="site">
@@ -18,8 +18,8 @@
     <form class="find" action="/search" method="get" role="search">
       <input type="search" name="q" value="{{ q or '' }}" placeholder="Search, or !wiki@server" aria-label="Search, or open a subwiki by its address">
     </form>
-    {% if user %}<span class="signs"><a class="bell" href="/messages" data-count="messages" title="{{ mail ~ ' new' if mail else 'No new' }} message{{ '' if mail == 1 else 's' }}" aria-label="Messages{{ ': ' ~ mail ~ ' new' if mail }}">{{ icon("envelope") }}<span class="rings"{% if not mail %} hidden{% endif %}>{{ '99+' if mail > 99 else mail }}</span></a>
-      <a class="bell" href="/alerts" data-count="alerts" title="{{ rings_about or 'Alerts' }}" aria-label="Alerts{{ ': ' ~ rings_about if rings }}">{{ icon("bell") }}<span class="rings"{% if not rings %} hidden{% endif %}>{{ '99+' if rings > 99 else rings }}</span></a></span>{% endif %}
+    {% if user %}<span class="signs"><a class="bell" href="/messages" data-count="messages" title="{{ many('{n} new message', '{n} new messages', mail) if mail else tr('No new messages') }}" aria-label="{{ tr('Messages') }}{{ ': ' ~ tr('{n} new', n=mail) if mail }}">{{ icon("envelope") }}<span class="rings"{% if not mail %} hidden{% endif %}>{{ '99+' if mail > 99 else mail }}</span></a>
+      <a class="bell" href="/alerts" data-count="alerts" title="{{ rings_about or tr('Alerts') }}" aria-label="{{ tr('Alerts') }}{{ ': ' ~ rings_about if rings }}">{{ icon("bell") }}<span class="rings"{% if not rings %} hidden{% endif %}>{{ '99+' if rings > 99 else rings }}</span></a></span>{% endif %}
     <nav aria-label="Your account">
       {% if user %}
         <details class="menu">
@@ -65,6 +65,8 @@
   <form method="post" action="/theme" class="theme">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
     <label>Theme
       <select name="theme">{% for t, label in THEMES.items() %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    {% if LANGUAGES|length > 1 %}<label>Language
+      <select name="language">{% for c in LANGUAGES %}<option value="{{ c.code }}" lang="{{ c.code }}"{% if c.code == language %} selected{% endif %}>{{ c.name }}{% if c.draft %} ({{ tr('draft') }}){% endif %}</option>{% endfor %}</select></label>{% endif %}
     <button class="small quiet">Use</button></form>
 </footer>
 </body>

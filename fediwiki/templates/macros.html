@@ -43,7 +43,7 @@
 {%- if e.status == 'sending' %}<span class="state waiting">Sent to {{ e.wiki.domain }}</span>
 {%- elif e.status == 'held' %}<span class="state waiting">Waiting for a moderator</span>
 {%- elif e.status == 'accepted' %}<span class="state good">Live</span>
-{%- elif e.status == 'refused' %}<span class="state bad">{{ 'Needs sorting out' if e.reason == 'conflict' else 'Not accepted' }}</span>
+{%- elif e.status == 'refused' %}<span class="state bad">{{ tr('Needs sorting out') if e.reason == 'conflict' else tr('Not accepted') }}</span>
 {%- elif e.status == 'withdrawn' %}<span class="state">Withdrawn</span>
 {%- else %}<span class="state bad">No answer</span>{% endif %}
 {% endmacro %}

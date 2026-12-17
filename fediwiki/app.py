@@ -20,9 +20,10 @@ from .ap.worker import worker
 from .config import settings
 from .db import SessionLocal, init_db
 from .errors import ServiceError
+from .lang import tr
 from .web.account_routes import router as account_router
 from .web.message_routes import router as message_router
-from .web.deps import HERE, LoginRequired, current_user, render
+from .web.deps import HERE, Language, LoginRequired, current_user, render
 from .web.routes import router as web_router
 
 log = logging.getLogger("fediwiki")
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     _set_up_logging()
     app = FastAPI(title="fediwiki", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None,
                   openapi_url=None)
+    app.add_middleware(Language)                             # inside the next one, whose session it reads
     app.add_middleware(SessionMiddleware, secret_key=settings.secret, session_cookie="fediwiki_session",
                        same_site="lax", https_only=settings.secure_cookies, max_age=90 * 86400)
 
@@ -106,8 +108,8 @@ def create_app() -> FastAPI:
     async def http_error(request: Request, exc: StarletteHTTPException):
         if _for_software(request):
             return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
-        message = {"Not Found": "There's nothing at this address.",
-                   "Method Not Allowed": "This address can't be opened like that."}.get(exc.detail, exc.detail)
+        message = {"Not Found": tr("There's nothing at this address."),
+                   "Method Not Allowed": tr("This address can't be opened like that.")}.get(exc.detail, exc.detail)
         return render(request, "error.html", _user(request), status=exc.status_code, message=message)
 
     return app

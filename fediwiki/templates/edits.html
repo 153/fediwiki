@@ -5,7 +5,7 @@
 <h1>Your edits</h1>
 {% if drafts %}<h2>Drafts</h2>
 <p>Only you can see these.</p>
-<div class="scroll"><table class="list"><tbody>{% for d in drafts %}<tr><td><a href="/drafts/{{ d.id }}">{{ d.title or 'No title yet' }}</a>{% if not d.page_id %} <span class="mark new">new page</span>{% elif d.section %} <span class="mark">a section</span>{% endif %} <a class="in" href="{{ d.wiki.path }}">!{{ d.wiki.handle }}</a></td><td>{{ when(d.updated_at) }}</td>
+<div class="scroll"><table class="list"><tbody>{% for d in drafts %}<tr><td><a href="/drafts/{{ d.id }}">{{ d.title or tr('No title yet') }}</a>{% if not d.page_id %} <span class="mark new">new page</span>{% elif d.section %} <span class="mark">a section</span>{% endif %} <a class="in" href="{{ d.wiki.path }}">!{{ d.wiki.handle }}</a></td><td>{{ when(d.updated_at) }}</td>
   <td><form method="post" action="/drafts/{{ d.id }}/delete">{{ token(csrf) }}<button class="quiet small">Throw away</button></form></td></tr>{% endfor %}</tbody></table></div>
 <h2>Sent</h2>{% endif %}
 {% if not edits %}<p>You haven't edited anything yet.</p>{% endif %}

@@ -17,6 +17,7 @@ from . import alerts, urls, wikis
 from .config import settings
 from .editing import LOCK, MAX_HELD
 from .errors import ServiceError
+from .lang import tr
 from .models import Comment, Page, User, Wiki, utcnow
 from .wikitext import clean_line, normalize_text
 
@@ -106,21 +107,21 @@ def post(db: Session, author: User, page: Page, source: str, title: str = "", to
     from .ap import outbound
     wiki = page.wiki
     if author.suspended or author.deleted:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     if page.deleted or wiki.deleted:
-        raise ServiceError("This page has been deleted.", 410)
+        raise ServiceError(tr("This page has been deleted."), 410)
     wikis.check_not_moved(wiki)
     if not wiki.comment_policy:
-        raise ServiceError(f"{wiki.domain} doesn't have talk pages yet.")
+        raise ServiceError(tr("{server} doesn't have talk pages yet.", server=wiki.domain))
     if topic is not None and (topic.page_id != page.id or topic.topic_id is not None or topic.status != "shown"):
-        raise ServiceError("The topic you're replying to has been removed.")
+        raise ServiceError(tr("The topic you're replying to has been removed."))
     source, title = normalize_text(source), clean_line(title, 200)
     if not source.strip():
-        raise ServiceError("The comment is empty.")
+        raise ServiceError(tr("The comment is empty."))
     if topic is None and not title:
-        raise ServiceError("Say in a few words what the topic is.")
+        raise ServiceError(tr("Say in a few words what the topic is."))
     if len(source.encode()) > MAX_BYTES:
-        raise ServiceError(f"A comment can be at most {MAX_BYTES // 1000} KB.", 413)
+        raise ServiceError(tr("A comment can be at most {n} KB.", n=MAX_BYTES // 1000), 413)
     ap_id = urls.new_comment()
     comment = Comment(ap_id=ap_id, activity_id=ap_id.replace("/comment/", "/activities/create/"), page_id=page.id,
                       topic_id=topic.id if topic else None, author_id=author.id, title="" if topic else title,
@@ -133,7 +134,7 @@ def post(db: Session, author: User, page: Page, source: str, title: str = "", to
             reason = comment.reason or ""
             db.delete(comment)
             db.commit()
-            raise ServiceError(REASONS[reason], 403)
+            raise ServiceError(tr(REASONS[reason]), 403)
     else:
         db.flush()
         outbound.send_comment(db, comment)
@@ -262,7 +263,7 @@ def _about(comment: Comment) -> str:
 def _reload_held(db: Session, comment: Comment) -> None:
     db.refresh(comment)
     if comment.status != "held":
-        raise ServiceError("This comment has already been settled.")
+        raise ServiceError(tr("This comment has already been settled."))
 
 
 def _show(db: Session, comment: Comment) -> None:

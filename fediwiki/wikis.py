@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from . import urls
 from .config import settings
 from .errors import ServiceError
+from .lang import WRITTEN, tr, tr_in
 from .models import (Comment, Edit, File, FileVersion, Follow, LogEntry, Logo, Page, Revision, Role, ServerRule, Thumb, User, Version,
                      Wiki, utcnow)
 from .security import generate_keypair, valid_name
@@ -96,15 +97,15 @@ def established(db: Session, wiki: Wiki) -> bool:
 
 def check_can_create(db: Session, user: User) -> None:
     if user.suspended:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     if user.is_admin:
         return
     if settings.subwiki_creation == "admins":
-        raise ServiceError("Only admins can start subwikis on this server.", 403)
+        raise ServiceError(tr("Only admins can start subwikis on this server."), 403)
     recent = db.scalar(select(func.count()).select_from(Wiki).where(
         Wiki.creator_id == user.id, Wiki.created_at > utcnow() - timedelta(days=1))) or 0
     if recent >= settings.subwikis_per_day:
-        raise ServiceError(f"You can start {settings.subwikis_per_day} subwikis a day. Try again tomorrow.", 429)
+        raise ServiceError(tr("You can start {n} subwikis a day. Try again tomorrow.", n=settings.subwikis_per_day), 429)
 
 
 def new_wiki(db: Session, user: User, name: str, title: str, description: str, license: str, policy: str) -> Wiki:
@@ -112,10 +113,10 @@ def new_wiki(db: Session, user: User, name: str, title: str, description: str, l
     from .accounts import check_name_free
     name = name.strip().lower().lstrip("!")
     if not valid_name(name):
-        raise ServiceError("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _.")
+        raise ServiceError(tr("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."))
     check_name_free(db, name)
     if policy not in POLICIES:
-        raise ServiceError("Pick who can edit.")
+        raise ServiceError(tr("Pick who can edit."))
     private, public = generate_keypair()
     ap = f"{urls.base()}/ap/w/{name}"
     wiki = Wiki(name=name, domain=settings.domain, local=True, ap_id=urls.wiki(name), url=urls.wiki(name),
@@ -133,37 +134,38 @@ def new_wiki(db: Session, user: User, name: str, title: str, description: str, l
 
 
 def create(db: Session, user: User, name: str, title: str, description: str = "", license: str = DEFAULT_LICENSE,
-           policy: str = "reviewNewcomers") -> Wiki:
+           policy: str = "reviewNewcomers", language: str = "") -> Wiki:
     from . import editing
     check_can_create(db, user)
     if license not in LICENSES:
-        raise ServiceError("Pick a licence for the text.")
+        raise ServiceError(tr("Pick a licence for the text."))
     wiki = new_wiki(db, user, name, title, description, license, policy)
+    wiki.language = language if language in WRITTEN else ""
     db.commit()
     about = f" {wiki.description}" if wiki.description else ""
     first = editing.propose(
         db, user, wiki, None, HOME,
-        f"Welcome to **{wiki.title}**.{about}\n\n"
-        "This is the front page. Edit it to say what this wiki is about, and link to its first pages:\n\n"
-        "- [[About this wiki]]\n", "Start the wiki")
+        tr_in(wiki.language, "Welcome to **{title}**.", title=wiki.title) + about + "\n\n"
+        + tr_in(wiki.language, "This is the front page. Edit it to say what this wiki is about, and link to its first pages:")
+        + "\n\n- [[" + tr_in(wiki.language, "About this wiki") + "]]\n", tr_in(wiki.language, "Start the wiki"))
     first.page.protected = True             # everyone's first sight of the wiki; moderators can unlock it
     db.commit()
     return wiki
 
 
 def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str,
-           listed: bool = True, rename: str = "") -> None:
+           listed: bool = True, rename: str = "", language: str = "") -> None:
     """`rename`: who can rename pages. Empty: as before."""
     from .ap import outbound
     from .comments import POLICIES as TALK
     require_moderator(db, user, wiki)
     if policy not in POLICIES:
-        raise ServiceError("Pick who can edit.")
+        raise ServiceError(tr("Pick who can edit."))
     if talk not in TALK:
-        raise ServiceError("Pick who can comment.")
+        raise ServiceError(tr("Pick who can comment."))
     rename = rename or wiki.rename_policy
     if rename not in RENAMERS:
-        raise ServiceError("Pick who can rename pages.")
+        raise ServiceError(tr("Pick who can rename pages."))
     if rename != wiki.rename_policy:
         log(db, wiki, user, "changed who can rename pages", RENAMERS[rename])
     wiki.rename_policy = rename
@@ -174,6 +176,7 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
     wiki.title = clean_line(title, 100) or wiki.name
     wiki.description, wiki.edit_policy, wiki.comment_policy = clean_line(description, 500), policy, talk
     wiki.listed = listed
+    wiki.language = language if language in WRITTEN else wiki.language
     outbound.announce_wiki(db, wiki)
     db.commit()
     outbound.wake()
@@ -183,15 +186,15 @@ def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: 
     from .ap import outbound
     require_moderator(db, user, wiki)
     if accent not in ACCENTS:
-        raise ServiceError("Pick one of the colours.")
+        raise ServiceError(tr("Pick one of the colours."))
     menu = normalize_text(menu)
     if len(menu.encode()) > MAX_MENU:
-        raise ServiceError(f"The menu is too long: at most {MAX_MENU} characters.", 413)
+        raise ServiceError(tr("The menu is too long: at most {n} characters.", n=MAX_MENU), 413)
     if logo:
         if not settings.upload_max_mb:
-            raise ServiceError("This server doesn't take pictures.", 403)
+            raise ServiceError(tr("This server doesn't take pictures."), 403)
         if len(logo) > settings.upload_max_mb * 1_000_000:
-            raise ServiceError(f"A picture can be at most {settings.upload_max_mb} MB.", 413)
+            raise ServiceError(tr("A picture can be at most {n} MB.", n=settings.upload_max_mb), 413)
         store_logo(db, wiki, logo)
     elif no_logo:
         wiki.logo_url = None
@@ -220,7 +223,7 @@ def set_deleted(db: Session, admin: User, wiki: Wiki, deleted: bool) -> None:
     """Deleting hides a subwiki and tells its followers. An admin can bring it back."""
     from .ap import outbound
     if not admin.is_admin or not wiki.local:
-        raise ServiceError("Only an admin can do that.", 403)
+        raise ServiceError(tr("Only an admin can do that."), 403)
     wiki.deleted = deleted
     log(db, None, admin, "deleted a subwiki" if deleted else "restored a subwiki", wiki.address)
     outbound.announce_wiki(db, wiki)
@@ -241,7 +244,7 @@ def role_of(db: Session, wiki: Wiki, user: User | None) -> str | None:
 def end_of(days: str) -> datetime | None:
     """When something that lasts this long ends. None: never."""
     if days not in DURATIONS:
-        raise ServiceError("Pick how long it lasts.")
+        raise ServiceError(tr("Pick how long it lasts."))
     return utcnow() + timedelta(days=int(days)) if days else None
 
 
@@ -253,7 +256,7 @@ def can_moderate(db: Session, user: User | None, wiki: Wiki) -> bool:
 
 def require_moderator(db: Session, user: User, wiki: Wiki) -> None:
     if not can_moderate(db, user, wiki):
-        raise ServiceError("Only this subwiki's moderators can do that.", 403)
+        raise ServiceError(tr("Only this subwiki's moderators can do that."), 403)
 
 
 def can_review(db: Session, user: User | None, wiki: Wiki) -> bool:
@@ -266,12 +269,12 @@ def can_review(db: Session, user: User | None, wiki: Wiki) -> bool:
 
 def require_reviewer(db: Session, user: User, wiki: Wiki) -> None:
     if not can_review(db, user, wiki):
-        raise ServiceError("Only this subwiki's moderators and trusted editors can do that.", 403)
+        raise ServiceError(tr("Only this subwiki's moderators and trusted editors can do that."), 403)
 
 
 def check_not_moved(wiki: Wiki) -> None:
     if wiki.moved_to:
-        raise ServiceError("This subwiki has moved. Open its new address, which is at the top of its pages.", 410)
+        raise ServiceError(tr("This subwiki has moved. Open its new address, which is at the top of its pages."), 410)
 
 
 def replacement(db: Session, wiki: Wiki) -> Wiki | None:
@@ -364,9 +367,9 @@ def set_filters(db: Session, moderator: User, wiki: Wiki, filters: str, link_lim
     require_moderator(db, moderator, wiki)
     phrases = list(dict.fromkeys(p for line in filters.splitlines() if (p := clean_line(line, 100))))
     if len(phrases) > MAX_FILTERS:
-        raise ServiceError(f"That's too many: at most {MAX_FILTERS}.")
+        raise ServiceError(tr("That's too many: at most {n}.", n=MAX_FILTERS))
     if any(len(p) < 3 or not re.search(r"\w", p) for p in phrases):
-        raise ServiceError("Each line needs at least 3 characters, or it would catch nearly everything.")
+        raise ServiceError(tr("Each line needs at least 3 characters, or it would catch nearly everything."))
     wiki.filters, wiki.link_limit = "\n".join(phrases), max(0, min(link_limit, 1000))
     log(db, wiki, moderator, "changed the spam filter")
     db.commit()
@@ -377,11 +380,11 @@ def set_server_rule(db: Session, moderator: User, wiki: Wiki, domain: str, rule:
     require_moderator(db, moderator, wiki)
     domain = domain.strip().lower().removeprefix("https://").removeprefix("http://").strip("/@").split(":")[0]
     if not domain or not DOMAIN_RE.fullmatch(domain):
-        raise ServiceError("Give the server's domain, like example.com.")
+        raise ServiceError(tr("Give the server's domain, like example.com."))
     if rule and rule not in SERVER_RULES:
-        raise ServiceError("Pick what to do with their edits.")
+        raise ServiceError(tr("Pick what to do with their edits."))
     if rule and domain == settings.domain.split(":")[0]:
-        raise ServiceError("That's this server.")
+        raise ServiceError(tr("That's this server."))
     current, note = db.get(ServerRule, (wiki.id, domain)), clean_line(note, 300)
     if current:
         db.delete(current)
@@ -403,19 +406,19 @@ def set_role(db: Session, moderator: User, wiki: Wiki, target: User, role: str, 
     """`role`: one of ROLES or "" for none. `days`: how long a ban lasts."""
     require_moderator(db, moderator, wiki)
     if role and role not in ROLES:
-        raise ServiceError("There's no such role.")
+        raise ServiceError(tr("There's no such role."))
     until = end_of(days) if role == "banned" else None
     if target.deleted or target.is_bot:
-        raise ServiceError("That account can't have a role.")
+        raise ServiceError(tr("That account can't have a role."))
     if role in ("moderator", "reviewer") and not target.local:
-        raise ServiceError(f"A {ROLES[role].lower()} needs an account on this server.")
+        raise ServiceError(tr("{role}: this takes an account on this server.", role=tr(ROLES[role])))
     if role == "banned" and target.is_admin and target.local:
-        raise ServiceError("An admin can't be banned.")
+        raise ServiceError(tr("An admin can't be banned."))
     current = db.get(Role, (wiki.id, target.id))
     if current is None and not role:
         return
     if current and current.role == "moderator" and role != "moderator" and len(moderators(db, wiki)) == 1:
-        raise ServiceError("A subwiki needs a moderator. Add another one first.")
+        raise ServiceError(tr("A subwiki needs a moderator. Add another one first."))
     note = clean_line(note, 300)
     if role:
         action = {"moderator": "made a moderator", "reviewer": "made a trusted editor", "editor": "made an approved editor",
@@ -500,7 +503,7 @@ def has_local_followers(db: Session, wiki: Wiki) -> bool:
 def follow(db: Session, user: User, wiki: Wiki) -> None:
     from .ap import outbound
     if wiki.deleted:
-        raise ServiceError("This subwiki has been deleted.", 410)
+        raise ServiceError(tr("This subwiki has been deleted."), 410)
     check_not_moved(wiki)
     if follow_of(db, wiki, user):
         return
@@ -539,7 +542,7 @@ def clean_image(data: bytes) -> tuple[bytes, str, str]:
             img = Image.open(io.BytesIO(data))
             fmt = img.format
             if fmt not in IMAGE_TYPES:
-                raise ServiceError("That isn't a JPEG, PNG, GIF or WebP picture.")
+                raise ServiceError(tr("That isn't a JPEG, PNG, GIF or WebP picture."))
             media_type, ext = IMAGE_TYPES[fmt]
             out = io.BytesIO()
             if getattr(img, "is_animated", False):
@@ -552,37 +555,37 @@ def clean_image(data: bytes) -> tuple[bytes, str, str]:
     except ServiceError:
         raise
     except Exception:
-        raise ServiceError("That picture can't be read.") from None
+        raise ServiceError(tr("That picture can't be read.")) from None
 
 
 def file_name(name: str, ext: str) -> str:
     stem = re.sub(r"\.(jpe?g|png|gif|webp)$", "", name.replace("\\", "/").rsplit("/", 1)[-1], flags=re.I)
     stem = re.sub(r"[^\w.\-]+", "_", stem).strip("._")[:80]
     if not stem:
-        raise ServiceError("Give the picture a name.")
+        raise ServiceError(tr("Give the picture a name."))
     return f"{stem}.{ext}"
 
 
 def _take_picture(db: Session, user: User, wiki: Wiki, data: bytes, credit: str) -> tuple[bytes, str, str, str]:
     """Check one that someone sends: (bytes, media type, extension, credit)."""
     if not wiki.local or wiki.deleted:
-        raise ServiceError("There's no such subwiki here.", 404)
+        raise ServiceError(tr("There's no such subwiki here."), 404)
     if user.suspended or is_banned(db, wiki, user):
-        raise ServiceError("You're banned from this subwiki.", 403)
+        raise ServiceError(tr("You're banned from this subwiki."), 403)
     if needs_review(db, wiki, user):
-        raise ServiceError("You can add pictures once your first edits here have been approved.", 403)
+        raise ServiceError(tr("You can add pictures once your first edits here have been approved."), 403)
     return read_picture(data, credit)
 
 
 def read_picture(data: bytes, credit: str) -> tuple[bytes, str, str, str]:
     """(bytes, media type, extension, credit), for any subwiki."""
     if not settings.upload_max_mb:
-        raise ServiceError("This server doesn't take pictures.", 403)
+        raise ServiceError(tr("This server doesn't take pictures."), 403)
     if len(data) > settings.upload_max_mb * 1_000_000:
-        raise ServiceError(f"A picture can be at most {settings.upload_max_mb} MB.", 413)
+        raise ServiceError(tr("A picture can be at most {n} MB.", n=settings.upload_max_mb), 413)
     credit = clean_line(credit, 300)
     if not credit:
-        raise ServiceError("Say who made the picture, and why it can be shared here.")
+        raise ServiceError(tr("Say who made the picture, and why it can be shared here."))
     return *clean_image(data), credit
 
 
@@ -590,7 +593,8 @@ def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit
     data, media_type, ext, credit = _take_picture(db, user, wiki, data, credit)
     name = file_name(name, ext)
     if find_file(db, wiki, name):
-        raise ServiceError(f"There's already a picture called {name}. Pick another name, or open that one to replace it.")
+        raise ServiceError(tr("There's already a picture called {name}. Pick another name, or open that one to replace it.",
+                              name=name))
     file = File(wiki_id=wiki.id, name=name, media_type=media_type, data=data, size=len(data), credit=credit,
                 uploader=f"{user.username}@{user.domain}")
     db.add(file)
@@ -632,11 +636,11 @@ def can_replace(db: Session, user: User | None, wiki: Wiki, file: File) -> bool:
 def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str, commit: bool = True) -> None:
     """Put another picture in its place, on every page that shows it. The old one is kept."""
     if not can_replace(db, user, wiki, file):
-        raise ServiceError("Only the person who added a picture, or someone with a role in this subwiki, can replace it.", 403)
+        raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can replace it."), 403)
     data, media_type, _, credit = _take_picture(db, user, wiki, data, credit)
     check_same_kind(file.name, file.media_type, media_type)
     if data == file.data:
-        raise ServiceError("That's the picture that's there already.")
+        raise ServiceError(tr("That's the picture that's there already."))
     _change_file(db, file, data, credit, f"{user.username}@{user.domain}")
     log(db, wiki, user, "replaced a picture", file.name)
     if commit:
@@ -646,7 +650,7 @@ def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, c
 def check_same_kind(name: str, old: str, new: str) -> None:
     if old != new:
         kind = next(k for k, (m, _) in IMAGE_TYPES.items() if m == old)
-        raise ServiceError(f"{name} is a {kind} picture, so what replaces it has to be one too.")
+        raise ServiceError(tr("{name} is a {kind} picture, so what replaces it has to be one too.", name=name, kind=kind))
 
 
 def _change_file(db: Session, file: File, data: bytes, credit: str, uploader: str) -> None:
@@ -665,7 +669,7 @@ def file_versions(db: Session, file: File) -> list[FileVersion]:
 def put_back_file(db: Session, user: User, wiki: Wiki, version: FileVersion) -> None:
     file = version.file
     if not can_replace(db, user, wiki, file):
-        raise ServiceError("Only the person who added a picture, or someone with a role in this subwiki, can do that.", 403)
+        raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can do that."), 403)
     data, credit, uploader = version.data, version.credit, version.uploader
     db.delete(version)
     _change_file(db, file, data, credit, uploader)

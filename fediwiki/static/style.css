@@ -147,7 +147,7 @@ main { min-width: 0; }
 footer.site { border-top: 1px solid var(--rule); padding: 1rem 1.25rem; color: var(--faint); font-size: .88rem;
   display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; align-items: center; justify-content: center; }
 footer.site a { color: inherit; }
-.theme { display: flex; gap: .4rem; align-items: center; }
+.theme { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .theme label { display: flex; gap: .4rem; align-items: center; margin: 0; font-weight: normal; }
 .theme select { width: auto; padding: .15rem .3rem; margin: 0; }
 
@@ -172,6 +172,7 @@ footer.site a { color: inherit; }
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- reading ---- */
+.narrow-only { display: none; }
 .tabs nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-bottom: -1px; }
 .tabs .count { font-size: .8rem; background: var(--wash); color: var(--ink); border-radius: 1rem; padding: .05rem .45rem; }
 .watch { display: inline-flex; padding: .25rem; background: none; border-color: transparent; color: var(--faint); }
@@ -421,7 +422,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   .frame { padding: .8rem 1.1rem 2rem; }
   .frame.with-side { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .logo img { width: 2.1rem; height: 2.1rem; }
-  .tabs { margin-bottom: .8rem; } .tabs nav { gap: 0 clamp(.55rem, 3.4vw, 1rem); } .wide-only { display: none; }
+  .tabs { margin-bottom: .8rem; } .tabs nav { gap: 0 clamp(.5rem, 2.6vw, 1rem); flex-wrap: nowrap; white-space: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; } html:not([lang=en]) .tabs nav { font-size: .87rem; } .wide-only { display: none; } .narrow-only { display: inline; }
   .side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; border-bottom: 1px solid var(--rule); padding-bottom: .9rem; }
   .side nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; } .copy-note { flex-basis: 100%; }
   .cols { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

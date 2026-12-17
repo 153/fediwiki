@@ -6,6 +6,7 @@ import math
 import threading
 import time
 from collections import deque
+from .lang import many
 
 
 class Limiter:
@@ -64,4 +65,4 @@ strangers = Limiter(200, 3600)                    # (server,): first messages fr
 
 def minutes(seconds: int) -> str:
     n = max(1, math.ceil(seconds / 60))
-    return f"{n} minute{'s' if n != 1 else ''}"
+    return many("{n} minute", "{n} minutes", n)

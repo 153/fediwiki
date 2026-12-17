@@ -10,8 +10,8 @@
     {%- if c.confirmed is false %} <span class="mark warn" title="The author's own server didn't confirm that they wrote this.">author not confirmed</span>{% endif %}</p>
   <div class="text">{{ html[c.id]|safe }}</div>
   {% if c.status == 'sending' %}<p class="notice" data-watch="/comments/{{ c.id }}/status" data-status="sending">On its way to {{ wiki.domain }}. Others will see it once it's there.</p>
-  {% elif c.status == 'held' %}<p class="notice"{% if not wiki.local %} data-watch="/comments/{{ c.id }}/status" data-status="held"{% endif %}>Only you can see this. {{ c.note or 'A moderator has to approve it first.' }}</p>
-  {% elif c.status != 'shown' %}<p class="notice warn">Only you can see this. {{ COMMENT_REASONS.get(c.reason, '') }} {% if c.note and c.note != COMMENT_REASONS.get(c.reason) %}<q>{{ c.note }}</q>{% endif %}</p>{% endif %}
+  {% elif c.status == 'held' %}<p class="notice"{% if not wiki.local %} data-watch="/comments/{{ c.id }}/status" data-status="held"{% endif %}>Only you can see this. {{ c.note|say or tr('A moderator has to approve it first.') }}</p>
+  {% elif c.status != 'shown' %}<p class="notice warn">Only you can see this. {{ COMMENT_REASONS.get(c.reason, '') }} {% if c.note and c.note|say != COMMENT_REASONS.get(c.reason) %}<q>{{ c.note|say }}</q>{% endif %}</p>{% endif %}
   {% if user and (c.author_id == user.id or moderator) %}<details class="tiny"><summary>Remove</summary>
     <form class="row" method="post" action="/comments/{{ c.id }}/remove">{{ token(csrf) }}{% if c.author_id != user.id %}<input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being removed">{% endif %}<button class="danger small">Remove this comment</button></form></details>{% endif %}
   {% endif %}
@@ -36,11 +36,11 @@
   <p>In Mastodon, Lemmy and other Fediverse apps, this page is a post, and its talk page is the replies to it.</p>
   <ol><li>Log in to your app, and paste this address into its search: <code class="copy">{{ page.ap_id }}</code> <span class="copy-hint">(click it to copy)</span></li>
     <li>Open the post it finds, and reply to it. The reply has to be public.</li></ol>
-  <p>Your reply then shows here{% if wiki.edit_policy != 'open' %}, though a moderator may look at it first{% endif %}. Some apps don't show everyone else's comments, so this page is the place to read them all.</p></details>{% endif %}
+  <p>{% if wiki.edit_policy != 'open' %}Your reply then shows here, though a moderator may look at it first.{% else %}Your reply then shows here.{% endif %} Some apps don't show everyone else's comments, so this page is the place to read them all.</p></details>{% endif %}
 {% if not topics %}<p>Nobody has said anything about this page yet.</p>{% endif %}
 {% for t in topics %}
 <section class="topic">
-  <h2>{{ t.start.title or ('Removed topic' if t.start.status == 'removed' else 'Comment by ' ~ t.start.author.label) }}</h2>
+  <h2>{{ t.start.title or (tr('Removed topic') if t.start.status == 'removed' else tr('Comment by {name}', name=t.start.author.label)) }}</h2>
   {{ comment(t.start) }}
   {% if t.replies %}<div class="replies">{% for c in t.replies %}{{ comment(c) }}{% endfor %}</div>{% endif %}
   {% if user and t.start.status == 'shown' %}<details class="reply"{% if answering == t.start.id %} open{% endif %}><summary>Reply</summary>

@@ -69,6 +69,11 @@ Other commands, each starting with `python -m fediwiki`:
 
 `tests/test_federation.py` starts three real servers and has them edit each other's pages.
 
+The interface is in English in the code and templates. After changing wording, run `python -m fediwiki texts`, which brings the
+files in `fediwiki/lang/` up to date, and translate what it says is missing. They're `.po` files, which Poedit and similar
+editors open. To start a language, run `python -m fediwiki texts fr`, and set its name and plural rule at the top of the new
+file. It's shown as a draft until `X-Draft: yes` is removed.
+
 | File in `fediwiki/` | What's in it |
 |---|---|
 | `wikitext.py`, `blocks.py`, `transclude.py`, `merge.py` | Wiki text, links, infoboxes, templates, formulas, merging and comparing. No database |
@@ -83,6 +88,7 @@ Other commands, each starting with `python -m fediwiki`:
 | `archive.py`, `imports.py` | Downloading and restoring, and imports that wait for an admin |
 | `mediawiki.py`, `mwtext.py` | Reading MediaWiki's export files, and converting its wiki text (no database) |
 | `ap/` | ActivityPub: `inbox.py` receives, `outbound.py` sends, `remote.py` fetches and keeps copies, `worker.py` delivers |
+| `lang.py`, `phrases.py`, `lang/` | Translations: choosing the language, finding the sentences in the templates, and a file for each language |
 | `web/`, `templates/`, `static/` | The site |
 
 ## Licence

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from . import urls
 from .db import Base
+from .lang import tr
 
 
 def utcnow() -> datetime:
@@ -41,6 +42,7 @@ class User(Base):
     fetched_at: Mapped[datetime | None]
     last_seen_at: Mapped[datetime | None]                     # someone here: when they last used the site, to within hours
     alerts_seen_at: Mapped[datetime | None]                   # when they last looked at their alerts
+    language: Mapped[str] = mapped_column(default="")                   # of the interface, if they chose one
     message_policy: Mapped[str] = mapped_column(default="anyone")       # who can write to them: see messages.py
 
     @property
@@ -50,7 +52,7 @@ class User(Base):
     @property
     def label(self) -> str:
         if self.deleted:
-            return "deleted user"
+            return tr("deleted user")
         return self.display_name or self.username
 
 
@@ -67,6 +69,7 @@ class Wiki(Base):
     url: Mapped[str | None]
     title: Mapped[str]
     description: Mapped[str] = mapped_column(Text, default="")   # plain text
+    language: Mapped[str] = mapped_column(default="")            # what it's written in: one of lang.WRITTEN, or "" if nobody said
     license: Mapped[str]
     edit_policy: Mapped[str] = mapped_column(default="reviewNewcomers")
     rename_policy: Mapped[str] = mapped_column(default="editors")    # who can rename pages: one of wikis.RENAMERS
@@ -142,6 +145,7 @@ class Listing(Base):
     domain: Mapped[str] = mapped_column(primary_key=True)
     title: Mapped[str]
     description: Mapped[str] = mapped_column(Text, default="")
+    language: Mapped[str] = mapped_column(default="")
     pages: Mapped[int] = mapped_column(default=0)
     updated_at: Mapped[datetime | None]
     fetched_at: Mapped[datetime] = mapped_column(default=utcnow)

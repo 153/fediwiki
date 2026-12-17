@@ -359,6 +359,9 @@ finding a page by its address, replies and answers, removing them, and private m
 4. Small things for moderators: remove a page's old addresses, and choose who can rename pages (built)
 5. Descriptions on people's pages, and private messages (built)
 6. A bell for what's new or waiting, and an envelope for messages (built)
+7. Translating the interface. The language follows the browser, or is chosen at the bottom of each page, and goes with the account.
+   Each subwiki also says what language it's written in. German is built, as a draft until someone who speaks it has checked it.
+   French, Spanish and Japanese come next. Wiki markup stays the same in every language
 
 ### Stage 6: freedom to move
 
@@ -367,7 +370,7 @@ finding a page by its address, replies and answers, removing them, and private m
 
 ### Not decided
 
-Translating the interface, which would come first of these. Then email, a visual editor, translating pages, files other than
+Email, a visual editor, translating pages, files other than
 pictures, and plugins.
 
 ### Left out on purpose

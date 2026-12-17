@@ -20,6 +20,7 @@ from . import archive, urls, wikis
 from .ap import text_of
 from .config import settings
 from .errors import ServiceError
+from .lang import tr
 from .models import Import, User, Wiki
 from .security import valid_name
 from .wikitext import clean_line
@@ -56,16 +57,16 @@ def ask(db: Session, user: User, data: IO[bytes], size: int, name: str, license:
     wikis.check_can_create(db, user)
     name = name.strip().lower().lstrip("!")
     if not valid_name(name):
-        raise ServiceError("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _.")
+        raise ServiceError(tr("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."))
     check_name_free(db, name)
     old = of(db, user)
     if old is not None and old.status != "refused":
-        raise ServiceError("You already have an import waiting for an admin. Withdraw it first to send another.")
+        raise ServiceError(tr("You already have an import waiting for an admin. Withdraw it first to send another."))
     if db.scalar(select(Import.id).where(Import.name == name, Import.status != "refused")) is not None:
-        raise ServiceError(f"Someone is already waiting to import a subwiki as {name}.")
+        raise ServiceError(tr("Someone is already waiting to import a subwiki as {name}.", name=name))
     stored = db.scalar(select(func.sum(Import.size)).where(Import.status != "refused")) or 0
     if stored + size > settings.restore_max_mb * 5_000_000:
-        raise ServiceError("Too many imports are waiting for an admin. Try again when they've been looked at.", 429)
+        raise ServiceError(tr("Too many imports are waiting for an admin. Try again when they've been looked at."), 429)
     if old is not None:
         drop(db, old)
         db.flush()
@@ -82,7 +83,7 @@ def ask(db: Session, user: User, data: IO[bytes], size: int, name: str, license:
         db.rollback()
         (FOLDER / row.file).unlink(missing_ok=True)
         if isinstance(e, IntegrityError):
-            raise ServiceError("You already have an import waiting for an admin.") from None
+            raise ServiceError(tr("You already have an import waiting for an admin.")) from None
         raise
     return row
 
@@ -92,7 +93,7 @@ def withdraw(db: Session, user: User) -> None:
     if row is None:
         return
     if row.status == "working":
-        raise ServiceError("An admin has just approved it.")
+        raise ServiceError(tr("An admin has just approved it."))
     drop(db, row)
     db.commit()
 
@@ -102,10 +103,10 @@ def withdraw(db: Session, user: User) -> None:
 
 def get(db: Session, admin: User, import_id: int) -> Import:
     if not admin.is_admin:
-        raise ServiceError("Only an admin can do that.", 403)
+        raise ServiceError(tr("Only an admin can do that."), 403)
     row = db.get(Import, import_id)
     if row is None or row.status == "refused":
-        raise ServiceError("That import isn't waiting any more.", 404)
+        raise ServiceError(tr("That import isn't waiting any more."), 404)
     return row
 
 
@@ -140,12 +141,12 @@ def approve(db: Session, admin: User, import_id: int) -> Wiki:
     row = get(db, admin, import_id)
     user = db.get(User, row.user_id)
     if user.suspended or user.deleted:
-        raise ServiceError("The person who asked for this can't have a subwiki: their account is suspended or deleted.")
+        raise ServiceError(tr("The person who asked for this can't have a subwiki: their account is suspended or deleted."))
     # Only one approval can win, even if two admins press the button together.
     won = db.execute(update(Import).where(Import.id == row.id, Import.status == "waiting").values(status="working"))
     db.commit()
     if not won.rowcount:
-        raise ServiceError("Another admin is already importing this.")
+        raise ServiceError(tr("Another admin is already importing this."))
     try:
         with open(path(row), "rb") as f:
             wiki = archive.restore(db, user, f, row.name, row.license)
@@ -154,7 +155,7 @@ def approve(db: Session, admin: User, import_id: int) -> Wiki:
         db.execute(update(Import).where(Import.id == import_id).values(status="waiting"))
         db.commit()
         if isinstance(e, FileNotFoundError):
-            raise ServiceError("The file is missing from this server.") from None
+            raise ServiceError(tr("The file is missing from this server.")) from None
         raise
     wikis.log(db, None, admin, "approved an import", f"{wiki.address} for {user.handle}")
     drop(db, db.get(Import, import_id))
@@ -169,7 +170,7 @@ def refuse(db: Session, admin: User, import_id: int, reason: str) -> Import:
     done = db.execute(update(Import).where(Import.id == row.id, Import.status == "waiting")
                       .values(status="refused", reason=reason))
     if not done.rowcount:
-        raise ServiceError("Another admin is already importing this.")
+        raise ServiceError(tr("Another admin is already importing this."))
     wikis.log(db, None, admin, "turned down an import", f"!{row.name} for {db.get(User, row.user_id).handle}"
               + (f": {reason}" if reason else ""))
     db.commit()

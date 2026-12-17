@@ -14,7 +14,7 @@
   <div class="meta">{% if o.row %}By {{ person(o.row.author) }}. {% endif %}<a href="/page/{{ page.id }}/compare?to={{ o.ap_id|urlencode }}">Compare</a></div>
   {% if o.row and moderator %}<form class="inline" method="post" action="/versions/{{ o.row.id }}">{{ token(csrf) }}
     {% if o.row.status != 'shown' %}<button class="quiet small" name="show" value="1">List it</button>{% endif %}
-    {% if o.row.status != 'hidden' %}<button class="quiet small">{{ "Don't list it" if o.row.status == 'held' else 'Take it off the list' }}</button>{% endif %}</form>{% endif %}
+    {% if o.row.status != 'hidden' %}<button class="quiet small">{{ tr("Don't list it") if o.row.status == 'held' else tr('Take it off the list') }}</button>{% endif %}</form>{% endif %}
 </li>{% endfor %}</ul>
 {% else %}<p>None that this server knows of.</p>{% endif %}
 {% if wiki.local %}<p class="hint">This subwiki's moderators decide which forks are listed here.</p>{% endif %}

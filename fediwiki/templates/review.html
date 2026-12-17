@@ -8,14 +8,14 @@
 <ul class="changes">
 {% for e in edits %}
   <li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% if not e.page_ap_id %} <span class="mark new">new page</span>{% endif %}{% if e.minor %} <span class="mark">minor</span>{% endif %}</div>
-    <div class="meta">{{ person(e.author) }}, {{ when(e.published_at) }}. {{ known[e.id] }} accepted before.
-      {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}{% if e.flag %} <span class="mark warn">spam filter</span> {{ e.flag }}{% endif %}</div></li>
+    <div class="meta">{{ person(e.author) }}, {{ when(e.published_at) }}. {{ tr('{n} accepted before.', n=known[e.id]) }}
+      {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}{% if e.flag %} <span class="mark warn">spam filter</span> {{ e.flag|say }}{% endif %}</div></li>
 {% endfor %}
 </ul>
 {% if comments %}<h2>Comments</h2>
 {% for c, html in comments %}<div class="card">
-  <p class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}, about <a href="/page/{{ c.page_id }}/talk">{{ c.page.title }}</a> <a class="in" href="{{ c.page.wiki.path }}">!{{ c.page.wiki.name }}</a>{% if c.outside %} <span class="mark">from the Fediverse</span>{% endif %}{% if c.flag %} <span class="mark warn">spam filter</span> {{ c.flag }}{% endif %}</p>
-  {% if c.title or c.topic %}<p><strong>{{ c.title or 'Re: ' ~ (c.topic.title or 'a comment') }}</strong></p>{% endif %}
+  <p class="meta">{{ person(c.author) }}, {{ when(c.published_at) }}, about <a href="/page/{{ c.page_id }}/talk">{{ c.page.title }}</a> <a class="in" href="{{ c.page.wiki.path }}">!{{ c.page.wiki.name }}</a>{% if c.outside %} <span class="mark">from the Fediverse</span>{% endif %}{% if c.flag %} <span class="mark warn">spam filter</span> {{ c.flag|say }}{% endif %}</p>
+  {% if c.title or c.topic %}<p><strong>{{ c.title or tr('Re: {title}', title=c.topic.title or tr('a comment')) }}</strong></p>{% endif %}
   <div class="text">{{ html|safe }}</div>
   <div class="decide"><form method="post" action="/comments/{{ c.id }}/approve">{{ token(csrf) }}<button>Approve</button></form>
   <form method="post" action="/comments/{{ c.id }}/reject" class="row">{{ token(csrf) }}<input name="note" maxlength="500" placeholder="Why not? (they'll see this)" aria-label="Why the comment is turned down"><button class="quiet">Turn down</button></form></div>

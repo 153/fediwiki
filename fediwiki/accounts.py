@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import urls
 from .config import settings
 from .errors import ServiceError
+from .lang import tr
 from .models import Follow, KeyValue, PasswordReset, Role, User, Wiki, utcnow
 from .security import generate_keypair, hash_password, valid_name, verify_password
 from .wikitext import clean_line, clean_lines, digest
@@ -23,11 +24,11 @@ def check_name_free(db: Session, name: str) -> None:
     """Users and subwikis share one pool of names: WebFinger doesn't tell @name from !name.
     Deleted ones keep theirs, because other servers remember them."""
     if name in RESERVED:
-        raise ServiceError(f"Nobody can use the name {name}, because it could be mistaken for the server itself. "
-                           "Pick another one.")
+        raise ServiceError(tr("Nobody can use the name {name}, because it could be mistaken for the server itself. "
+                           "Pick another one.", name=name))
     if (db.scalar(select(User.id).where(User.local, User.username == name)) is not None
             or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None):
-        raise ServiceError(f"The name {name} is taken.")
+        raise ServiceError(tr("The name {name} is taken.", name=name))
 
 
 def _new_user(name: str, **values) -> User:
@@ -40,15 +41,15 @@ def _new_user(name: str, **values) -> User:
 
 def _check_password(password: str) -> None:
     if len(password) < 8:
-        raise ServiceError("The password needs at least 8 characters.")
+        raise ServiceError(tr("The password needs at least 8 characters."))
     if len(password) > 1000:
-        raise ServiceError("That password is too long.")
+        raise ServiceError(tr("That password is too long."))
 
 
 def register(db: Session, name: str, password: str, display_name: str = "") -> User:
     name = name.strip().lower()
     if not valid_name(name):
-        raise ServiceError("A username is 2 to 32 characters: a-z, 0-9 and _.")
+        raise ServiceError(tr("A username is 2 to 32 characters: a-z, 0-9 and _."))
     _check_password(password)
     check_name_free(db, name)
     first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
@@ -86,13 +87,13 @@ def log_in(db: Session, name: str, password: str) -> User | None:
     if user is None or user.deleted or not verify_password(password, user.password_hash):
         return None
     if user.suspended:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     return user
 
 
 def change_password(db: Session, user: User, old: str, new: str) -> None:
     if not verify_password(old, user.password_hash):
-        raise ServiceError("The current password isn't right.")
+        raise ServiceError(tr("The current password isn't right."))
     set_password(db, user, new)
 
 
@@ -111,9 +112,9 @@ def make_reset_link(db: Session, admin: User, who: User) -> str:
     """An address where this person can choose a new password, once. It replaces any made before."""
     from . import wikis
     if not admin.is_admin:
-        raise ServiceError("Only admins can do that.", 403)
+        raise ServiceError(tr("Only admins can do that."), 403)
     if who.suspended:
-        raise ServiceError("This account is suspended. Lift the suspension first.")
+        raise ServiceError(tr("This account is suspended. Lift the suspension first."))
     token = secrets.token_urlsafe(32)
     db.merge(PasswordReset(user_id=who.id, token=digest(token), created_at=utcnow()))
     wikis.log(db, None, admin, "made a password reset link", who.handle)
@@ -124,7 +125,7 @@ def make_reset_link(db: Session, admin: User, who: User) -> str:
 def who_resets(db: Session, token: str) -> User:
     row = db.scalar(select(PasswordReset).where(PasswordReset.token == digest(token)))
     if row is None or row.created_at < utcnow() - timedelta(days=RESET_DAYS) or row.user.deleted or row.user.suspended:
-        raise ServiceError("This link has been used already, or is too old. Ask an admin for a new one.", 404)
+        raise ServiceError(tr("This link has been used already, or is too old. Ask an admin for a new one."), 404)
     return row.user
 
 
@@ -151,10 +152,10 @@ def delete_account(db: Session, user: User, password: str) -> None:
     from . import imports
     from .ap import outbound
     if not verify_password(password, user.password_hash):
-        raise ServiceError("The password isn't right.")
+        raise ServiceError(tr("The password isn't right."))
     if user.is_admin and not db.scalar(select(User.id).where(User.local, User.is_admin, User.id != user.id,
                                                              User.deleted.is_(False))):
-        raise ServiceError("You're the only admin. Make someone else an admin first.")
+        raise ServiceError(tr("You're the only admin. Make someone else an admin first."))
     outbound.announce_account_deletion(db, user)
     forget(db, user)
     if (wish := imports.of(db, user)) is not None:

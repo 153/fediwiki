@@ -1,7 +1,7 @@
 {% if not wiki.local %}<p class="notice">This shows the pages this server has copies of. {% if not follow %}Follow the subwiki to get all of them.{% endif %}</p>{% endif %}
-{% if within %}<h2>{{ 'Category' if within|length == 1 else 'Categories' }} in this one</h2>
+{% if within %}<h2>{{ many('Category in this one', 'Categories in this one', within|length) }}</h2>
 <ul class="columns">{% for c in within %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul>{% endif %}
-{% if letters %}<p>{{ 'One page is' if count == 1 else count ~ ' pages are' }} in this category.</p>
+{% if letters %}<p>{{ many('One page is in this category.', '{n} pages are in this category.', count) }}</p>
 <div class="letters">{% for letter, pages in letters %}<section><h2>{{ letter }}</h2>
 <ul>{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul></section>{% endfor %}</div>
 {% elif not within %}<p>No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {{ category }}</code></p>{% endif %}

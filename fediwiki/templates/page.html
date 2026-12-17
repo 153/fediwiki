@@ -8,25 +8,27 @@
 {% if abandoned and not moderator %}<p class="notice">Nobody is looking after this subwiki at the moment. <a href="/wiki/{{ wiki.handle }}/adopt">Would you like to run it?</a></p>{% endif %}
 {% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
-  <h1>{{ wiki.title if is_home else 'Category: ' ~ category if category else page.title }}</h1>
+  <h1>{{ wiki.title if is_home else tr('Category: {category}', category=category) if category else page.title }}</h1>
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
   {% if usage %}<p class="notice">This is a template, a text that other pages can show. Put it in a page with <code class="copy">{{ usage }}</code>. <a href="/page/{{ page.id }}/links">Pages that use it</a></p>{% endif %}
   {% if out.contents %}
-  {% if out.lead %}<div class="text lead">{{ out.lead|safe }}</div>{% endif %}
+  {% if out.lead %}<div class="text lead"{{ written_in }}>{{ out.lead|safe }}</div>{% endif %}
   <details class="toc" open><summary>Contents</summary>
     <ol>{% for level, id, text in out.contents %}<li class="level{{ level }}"><a href="#{{ id }}">{{ text }}</a></li>{% endfor %}</ol>
   </details>
-  <div class="text">{{ out.body|safe }}</div>
-  {% else %}<div class="text">{{ out.html|safe }}</div>{% endif %}
+  <div class="text"{{ written_in }}>{{ out.body|safe }}</div>
+  {% else %}<div class="text"{{ written_in }}>{{ out.html|safe }}</div>{% endif %}
 </article>
 {% if category %}<section class="category-pages">{% include "category_list.html" %}</section>{% endif %}
-{% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ 'Category' if categories|length == 1 else 'Categories' }}</a>:
+{% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ many('Category', 'Categories', categories|length) }}</a>:
   <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
 <footer class="page-foot">
-  <p>Written by {% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if writers|length == 6 %} <a href="/page/{{ page.id }}/history">and others</a>{% endif %}.
-    Last changed {{ when(page.updated_at) }}. {% if page.protected %}It's locked{% if page.locked_until %} until {{ page.locked_until|day }}{% endif %}, so only moderators can edit it.{% endif %}
+  <p>{% set names %}{% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}{% if writers|length == 6 %}Written by {{ names }} <a href="/page/{{ page.id }}/history">and others</a>.{% else %}Written by {{ names }}.{% endif %}
+    {% if page.protected %}Last changed {{ when(page.updated_at) }}.
+    {% if page.locked_until %}It's locked until {{ page.locked_until|day }}, so only moderators can edit it.{% else %}It's locked, so only moderators can edit it.{% endif %}
+    {% else %}Last changed {{ when(page.updated_at) }}.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
     {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
   <p><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a> · <a href="/page/{{ page.id }}/fork">Fork this page</a></p>
@@ -43,7 +45,7 @@
         <button>Rename</button></form></details>{% endif %}
     {% if old_titles %}<details class="old-titles"><summary class="button quiet small">Old addresses ({{ old_titles|length }})</summary>
       <div class="card narrow"><p class="hint">The page used to have these titles, and they still lead to it. Remove one to free it for another page. Links to it will then show as missing.</p>
-      <ul>{% for a, n in old_titles %}<li><form method="post" action="/page/{{ page.id }}/old-title">{{ token(csrf) }}<span>{{ a.title }}{% if n %} <span class="meta">{{ n }} page{{ 's link' if n != 1 else ' links' }} to it</span>{% endif %}</span>
+      <ul>{% for a, n in old_titles %}<li><form method="post" action="/page/{{ page.id }}/old-title">{{ token(csrf) }}<span>{{ a.title }}{% if n %} <span class="meta">{{ many('{n} page links to it', '{n} pages link to it', n) }}</span>{% endif %}</span>
         <button class="danger small" name="title" value="{{ a.title }}">Remove</button></form></li>{% endfor %}</ul></div></details>{% endif %}
     {% if not is_home %}<form method="post" action="/page/{{ page.id }}/delete" class="row">{{ token(csrf) }}
       <input name="note" maxlength="300" placeholder="Why? (shown in the log)" aria-label="Why it's being deleted"><button class="danger small">Delete page</button></form>{% endif %}

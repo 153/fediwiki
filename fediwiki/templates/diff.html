@@ -4,8 +4,8 @@
 {% block content %}
 {% set tab = 'history' %}{% include "page_tabs.html" %}
 <h1>Changes to “{{ page.title }}”</h1>
-<p>{% if before %}From <a href="/rev/{{ before.id }}">version {{ before.number }}</a> to{% else %}The first version,{% endif %} <a href="/rev/{{ after.id }}">version {{ after.number }}</a>,
-  by {{ credit(after) }}, {{ when(after.published_at) }}. {% if after.summary %}<q class="summary">{{ after.summary }}</q>{% endif %}</p>
+<p>{% if before %}From <a href="/rev/{{ before.id }}">version {{ before.number }}</a> to <a href="/rev/{{ after.id }}">version {{ after.number }}</a>, by {{ credit(after) }}, {{ when(after.published_at) }}.
+  {% else %}The first version, <a href="/rev/{{ after.id }}">version {{ after.number }}</a>, by {{ credit(after) }}, {{ when(after.published_at) }}.{% endif %} {% if after.summary %}<q class="summary">{{ after.summary }}</q>{% endif %}</p>
 {% if before and before.title != after.title %}<p>Renamed from “{{ before.title }}” to “{{ after.title }}”.</p>{% endif %}
 {{ diff_table(rows) }}
 <p>{% if before and before.number > 1 %}<a href="/page/{{ page.id }}/diff?new={{ before.number }}">← The change before</a>{% endif %}

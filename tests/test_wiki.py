@@ -782,18 +782,18 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 11
+    assert SCHEMA_VERSION == 12
     with old.begin() as conn:
         for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         conn.exec_driver_sql("DROP INDEX ix_pages_index_again")
         for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
-                                          "link_limit", "moved_to", "rename_policy", "max_picture_bytes")),
+                                          "link_limit", "moved_to", "rename_policy", "max_picture_bytes", "language")),
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki", "index_again")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
-                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at")), ("deliveries", ("message_id",)),
+                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at", "language")), ("deliveries", ("message_id",)),
                                ("imports", ("license",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
@@ -874,7 +874,7 @@ def test_bans_and_locks_end(people):
     ann.write(w, "Bread", "Flour.")
     page = page_of(w, "Bread")
     ann.post(f"/wiki/{w}/role", who=bob.name, role="banned", days="7")
-    assert "Banned until" in ann.get(f"/wiki/{w}/settings") and "banned for a week" in ann.get(f"/wiki/{w}/log")
+    assert "Banned, until" in ann.get(f"/wiki/{w}/settings") and "banned for a week" in ann.get(f"/wiki/{w}/log")
     bob.edit(page.id, "Mine.")
     assert newest_edit(bob).reason == "banned"
     set_db("UPDATE roles SET until='2020-01-01 00:00:00.000000' WHERE role='banned'")
@@ -1235,15 +1235,15 @@ def test_someone_is_editing(people):
     def warned(html):
         return re.search(r"also-editing\" role=\"status\"( hidden)?><strong>(.*?)</strong>", html).groups()
     assert warned(ann.get(f"/page/{page.id}/edit")) == (" hidden", "")
-    assert warned(bob.get(f"/page/{page.id}/edit")) == (None, ann.name)
+    assert warned(bob.get(f"/page/{page.id}/edit")) == (None, f"{ann.name} is editing this page right now.")
     at = f"/page/{page.id}/editing"
-    assert ann.post(at).json() == {"others": bob.name}
+    assert ann.post(at).json() == {"others": f"{bob.name} is editing this page right now."}
     bob.post(at, leave="1")
     assert ann.post(at).json() == {"others": ""}
     bob.post(at)                                                    # only looking
     assert ann.post(at).json() == {"others": ""}
     bob.post(at, typed="1")
-    assert ann.post(at).json() == {"others": bob.name}
+    assert ann.post(at).json() == {"others": f"{bob.name} is editing this page right now."}
     bob.edit(page.id, "two")
     assert ann.post(at).json() == {"others": ""}
     bob.post(at, typed="1")

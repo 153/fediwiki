@@ -2,7 +2,7 @@
 {% block title %}Links to {{ page.title }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set tab = 'links' %}{% include "page_tabs.html" %}
-<h1>Pages that {{ 'use or ' if page.title.startswith('Template:') }}link to “{{ page.title }}”</h1>
+<h1>{% if page.title.startswith('Template:') %}Pages that use or link to “{{ page.title }}”{% else %}Pages that link to “{{ page.title }}”{% endif %}</h1>
 {% if pages %}<ul>{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a>{% if p.wiki_id != page.wiki_id %} <a class="in" href="{{ p.wiki.path }}">!{{ p.wiki.handle }}</a>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p>None that this server knows of.</p>{% endif %}
 {% endblock %}

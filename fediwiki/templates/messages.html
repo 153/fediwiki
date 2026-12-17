@@ -9,6 +9,6 @@
 {% if not conversations %}<p>No messages yet.</p>{% endif %}
 <ul class="changes">{% for c in conversations %}<li>
   <div><a class="what" href="/messages/{{ c.other.handle }}#latest">{{ c.other.label }}</a> <span class="address">@{{ c.other.handle }}</span>{% if c.unread %} <span class="mark new">{{ c.unread }} new</span>{% endif %}</div>
-  <div class="meta">{{ when(c.latest.published_at) }}. {% if c.latest.status == 'failed' %}<span class="mark warn">not delivered</span> {% endif %}{{ 'You: ' if c.latest.outgoing }}{{ c.latest.text|truncate(100) }}</div></li>{% endfor %}
+  <div class="meta">{{ when(c.latest.published_at) }}. {% if c.latest.status == 'failed' %}<span class="mark warn">not delivered</span> {% endif %}{{ tr('You') ~ ': ' if c.latest.outgoing }}{{ c.latest.text|truncate(100) }}</div></li>{% endfor %}
 </ul>
 {% endblock %}

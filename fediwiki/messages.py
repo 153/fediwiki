@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from . import ratelimit, urls
 from .errors import ServiceError
+from .lang import tr
 from .models import Block, Message, Report, User, utcnow
 from .wikitext import clean_lines
 
@@ -82,7 +83,7 @@ def set_blocked(db: Session, user: User, other: User, on: bool) -> None:
     row = db.get(Block, (user.id, other.id))
     if on and row is None:
         if other.id == user.id:
-            raise ServiceError("You can't block yourself.")
+            raise ServiceError(tr("You can't block yourself."))
         db.add(Block(user_id=user.id, other_id=other.id))
     elif not on and row is not None:
         db.delete(row)
@@ -91,7 +92,7 @@ def set_blocked(db: Session, user: User, other: User, on: bool) -> None:
 
 def set_policy(db: Session, user: User, policy: str) -> None:
     if policy not in POLICIES:
-        raise ServiceError("Choose who can send you messages.")
+        raise ServiceError(tr("Choose who can send you messages."))
     user.message_policy = policy
     db.commit()
 
@@ -122,21 +123,21 @@ def send(db: Session, sender: User, other: User, text: str) -> Message:
     from .ap.remote import is_blocked
     text = clean_lines(text)
     if not text:
-        raise ServiceError("The message is empty.")
+        raise ServiceError(tr("The message is empty."))
     if len(text) > MAX_LENGTH:
-        raise ServiceError(f"A message can have at most {MAX_LENGTH:,} characters.", 413)
+        raise ServiceError(tr("A message can have at most {n} characters.", n=f"{MAX_LENGTH:,}"), 413)
     if sender.suspended or sender.deleted:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     if other.id == sender.id:
-        raise ServiceError("You can't send a message to yourself.")
+        raise ServiceError(tr("You can't send a message to yourself."))
     if has_blocked(db, sender, other):
-        raise ServiceError("You've blocked this person. Unblock them first.", 403)
+        raise ServiceError(tr("You've blocked this person. Unblock them first."), 403)
     if other.local and not takes(db, other, sender):             # blocked or not, the answer is the same
-        raise ServiceError(f"{other.label} doesn't take messages from you.", 403)
+        raise ServiceError(tr("{name} doesn't take messages from you.", name=other.label), 403)
     if not other.local and is_blocked(db, other.ap_id):
-        raise ServiceError("This server doesn't connect to that one.", 403)
+        raise ServiceError(tr("This server doesn't connect to that one."), 403)
     if other.deleted or not other.inbox:
-        raise ServiceError(f"Messages can't be sent to {other.label}.")
+        raise ServiceError(tr("Messages can't be sent to {name}.", name=other.label))
     _check_pace(db, sender, other)
 
     before = db.scalar(select(Message.ap_id).where(Message.owner_id == sender.id, Message.other_id == other.id)
@@ -159,9 +160,9 @@ def send(db: Session, sender: User, other: User, text: str) -> Message:
 def _check_pace(db: Session, sender: User, other: User) -> None:
     """Someone who signs up to send advertising doesn't get far."""
     if wait := ratelimit.messages_sent.wait((sender.id,)):
-        raise ServiceError(f"That's many messages at once. Try again in {ratelimit.minutes(wait)}.", 429)
+        raise ServiceError(tr("That's many messages at once. Try again in {time}.", time=ratelimit.minutes(wait)), 429)
     if not has_met(db, sender, other) and not ratelimit.new_conversations.allow((sender.id,)):
-        raise ServiceError("You've written to many new people today. Try again tomorrow.", 429)
+        raise ServiceError(tr("You've written to many new people today. Try again tomorrow."), 429)
     ratelimit.messages_sent.count((sender.id,))
 
 
@@ -228,7 +229,7 @@ def report(db: Session, user: User, other: User, note: str) -> None:
     """Admins can't read messages. A report shows them the latest ones, as the person reporting them has them."""
     rows, _ = between(db, user, other, limit=REPORTED)
     if not any(not m.outgoing for m in rows):
-        raise ServiceError("There's nothing from them to report.")
+        raise ServiceError(tr("There's nothing from them to report."))
     row = db.scalar(select(Report).where(Report.user_id == user.id, Report.about_id == other.id))
     if row is None:
         row = Report(user_id=user.id, about_id=other.id)

@@ -57,6 +57,7 @@ CONTEXT = [
         "oldTitles": "fw:oldTitles",
         "directory": {"@id": "fw:directory", "@type": "@id"},
         "pageCount": "fw:pageCount",
+        "contentLanguage": "fw:contentLanguage",
         "movedTo": {"@id": "as:movedTo", "@type": "@id"},
         "alsoKnownAs": {"@id": "as:alsoKnownAs", "@type": "@id"},
     },

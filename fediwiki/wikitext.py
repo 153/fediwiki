@@ -22,6 +22,7 @@ from mdit_py_plugins.footnote import footnote_plugin
 
 from . import blocks, transclude, urls
 from .config import settings
+from .lang import tr
 
 HOME = "Home"                       # every subwiki's front page
 MAX_TITLE = 200
@@ -102,29 +103,29 @@ def clean_title(title: str | None) -> str:
     """A title in its usual form. Raises TitleError if it can't be one."""
     raw = unicodedata.normalize("NFC", str(title or ""))
     if any(unicodedata.category(c) in ("Cc", "Cs", "Co", "Cn") for c in raw if c not in "\t\r\n"):
-        raise TitleError("A title can't contain control characters.")
+        raise TitleError(tr("A title can't contain control characters."))
     title = " ".join(raw.replace("_", " ").split())
     if not title:
-        raise TitleError("A page needs a title.")
+        raise TitleError(tr("A page needs a title."))
     if len(title) > MAX_TITLE:
-        raise TitleError(f"A title can be at most {MAX_TITLE} characters.")
+        raise TitleError(tr("A title can be at most {n} characters.", n=MAX_TITLE))
     if bad := re.search(r"[\[\]|#<>{}\\]", title):
-        raise TitleError(f"A title can't contain “{bad.group()}”.")
+        raise TitleError(tr("A title can't contain “{sign}”.", sign=bad.group()))
     if title.startswith("!"):
-        raise TitleError("A title can't start with “!”, which marks another subwiki.")
+        raise TitleError(tr("A title can't start with “!”, which marks another subwiki."))
     if any(part.strip() in ("", ".", "..") for part in title.split("/")):
-        raise TitleError("A title can't start or end with “/”, or have an empty part between two.")
+        raise TitleError(tr("A title can't start or end with “/”, or have an empty part between two."))
     if re.match(r"file:", title, re.I):
-        raise TitleError("A title can't start with “File:”.")
+        raise TitleError(tr("A title can't start with “File:”."))
     if is_category(title):                  # the page about a category
         name = category_of(title)
         if not name or name.startswith("!") or re.match(r"(category|file):", name, re.I):
-            raise TitleError("That can't be the name of a category.")
+            raise TitleError(tr("That can't be the name of a category."))
         title = f"Category:{name}"
     if is_template(title):
         name = template_of(title)
         if not name or name[0] in ":!" or re.match(r"(category|file|template):", name, re.I):
-            raise TitleError("That can't be the name of a template.")
+            raise TitleError(tr("That can't be the name of a template."))
         title = f"Template:{name}"
     return title
 
@@ -327,7 +328,7 @@ def _render_wikilink(renderer, tokens, idx, options, env) -> str:
         if target.domain != env["domain"]:
             cls += " elsewhere"
     if missing:
-        title += " (not written yet)"
+        title = tr("{title} (not written yet)", title=title)
     return f'<a class="{cls}" href="{html.escape(href)}" title="{html.escape(title)}">{html.escape(label)}</a>'
 
 
@@ -376,7 +377,7 @@ def _render_link_open(renderer, tokens, idx, options, env) -> str:
 def _render_heading_open(renderer, tokens, idx, options, env) -> str:
     link = ""
     if anchor := tokens[idx].meta.get("link"):
-        link = f'<a class="section-link" href="#{quote(anchor)}" title="Link to this section">#</a> '
+        link = f'<a class="section-link" href="#{quote(anchor)}" title="{html.escape(tr("Link to this section"))}">#</a> '
     return renderer.renderToken(tokens, idx, options, env) + link
 
 
@@ -384,7 +385,7 @@ def _render_heading_close(renderer, tokens, idx, options, env) -> str:
     link = ""
     if anchor := tokens[idx].meta.get("edit"):
         link = (f' <a class="edit-section" href="{html.escape(env["edit"])}?section={quote(anchor)}" '
-                f'title="Edit this section">Edit</a>')
+                f'title="{html.escape(tr("Edit this section"))}">{html.escape(tr("Edit"))}</a>')
     return f"{link}</{tokens[idx].tag}>\n"
 
 

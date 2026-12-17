@@ -11,6 +11,7 @@ from .. import accounts, messages, ratelimit, urls
 from ..ap import remote
 from ..db import get_db
 from ..errors import ServiceError
+from ..lang import say, tr
 from ..models import Message, User
 from .deps import flash, render, require_user, verify_csrf
 
@@ -30,9 +31,9 @@ def private(response):
 def _person(db: Session, handle: str) -> User:
     who = accounts.find_handle(db, handle)
     if who is None or who.is_bot and who.local:
-        raise HTTPException(404, "Nobody by that name is known here.")
+        raise HTTPException(404, tr("Nobody by that name is known here."))
     if who.deleted:
-        raise HTTPException(410, "This account has been deleted.")
+        raise HTTPException(410, tr("This account has been deleted."))
     return who
 
 
@@ -60,15 +61,15 @@ def message_list(request: Request, user: User = Depends(require_user), db: Sessi
 def write_to(request: Request, to: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
     """Find someone by their address, on any server."""
     if not to.strip().strip("@"):
-        return _list(request, db, user, 400, "Say who it's for.")
+        return _list(request, db, user, 400, tr("Say who it's for."))
     if not ratelimit.fetches_member.allow((user.id,)):
-        raise ServiceError("You've looked up many things on other servers. Try again later.", 429)
+        raise ServiceError(tr("You've looked up many things on other servers. Try again later."), 429)
     try:
         who = remote.find_person(db, to)
     except remote.FetchError as e:
-        return _list(request, db, user, 404 if e.gone else 502, f"{to.strip()[:200]} couldn't be found: {e}.", to)
+        return _list(request, db, user, 404 if e.gone else 502, tr("{name} couldn't be found: {why}.", name=to.strip()[:200], why=say(str(e))), to)
     if who.id == user.id:
-        return _list(request, db, user, 400, "That's you.", to)
+        return _list(request, db, user, 400, tr("That's you."), to)
     return go(f"/messages/{_person(db, who.handle).handle}")
 
 
@@ -76,7 +77,7 @@ def write_to(request: Request, to: str = Form(""), user: User = Depends(require_
 def message_status(message_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
     message = db.get(Message, message_id)
     if message is None or message.owner_id != user.id:
-        raise HTTPException(404, "There's no such message.")
+        raise HTTPException(404, tr("There's no such message."))
     return {"status": message.status}
 
 
@@ -85,7 +86,7 @@ def message_by_address(token: str, user: User = Depends(require_user), db: Sessi
     """The address other software has for a message. It leads the two people in it to their conversation."""
     message = db.scalar(select(Message).where(Message.owner_id == user.id, Message.ap_id == f"{urls.base()}/message/{token}"))
     if message is None:
-        raise HTTPException(404, "There's no such message.")
+        raise HTTPException(404, tr("There's no such message."))
     return go(f"/messages/{message.other.handle}#latest")
 
 
@@ -105,7 +106,7 @@ def send(request: Request, handle: str, text: str = Form(""), user: User = Depen
             who = remote.find_person(db, who.handle)           # where to send it may have changed
         messages.send(db, user, who, text)
     except remote.FetchError as e:
-        return _conversation(request, db, user, who, status=502, error=f"That didn't work: {e}.", text=text)
+        return _conversation(request, db, user, who, status=502, error=tr("That didn't work: {why}.", why=say(str(e))), text=text)
     except ServiceError as e:
         return _conversation(request, db, user, who, status=e.status, error=e.message, text=text)
     return go(f"/messages/{who.handle}#latest")
@@ -116,8 +117,8 @@ def block(request: Request, handle: str, undo: str = Form(""), back: str = Form(
           db: Session = Depends(get_db)):
     who = _person(db, handle)
     messages.set_blocked(db, user, who, not undo)
-    flash(request, f"{who.label} can send you messages again, if your settings let them." if undo
-          else f"{who.label} can't send you messages any more. They aren't told.")
+    flash(request, tr("{name} can send you messages again, if your settings let them.", name=who.label) if undo
+          else tr("{name} can't send you messages any more. They aren't told.", name=who.label))
     return go("/settings#messages" if back == "settings" else f"/messages/{who.handle}")
 
 
@@ -126,7 +127,7 @@ def report(request: Request, handle: str, note: str = Form(""), user: User = Dep
            db: Session = Depends(get_db)):
     who = _person(db, handle)
     messages.report(db, user, who, note)
-    flash(request, "The admins of this server can see your report now.")
+    flash(request, tr("The admins of this server can see your report now."))
     return go(f"/messages/{who.handle}")
 
 
@@ -134,7 +135,7 @@ def report(request: Request, handle: str, note: str = Form(""), user: User = Dep
 def delete(request: Request, handle: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
     who = _person(db, handle)
     messages.delete_conversation(db, user, who)
-    flash(request, f"Your messages with {who.label} are deleted here. {who.label} still has theirs.")
+    flash(request, tr("Your messages with {name} are deleted here. {name} still has theirs.", name=who.label))
     return go("/messages")
 
 
@@ -142,5 +143,5 @@ def delete(request: Request, handle: str, user: User = Depends(require_user), db
 def save_policy(request: Request, policy: str = Form(""), user: User = Depends(require_user),
                 db: Session = Depends(get_db)):
     messages.set_policy(db, user, policy)
-    flash(request, "Saved.")
+    flash(request, tr("Saved."))
     return go("/settings#messages")

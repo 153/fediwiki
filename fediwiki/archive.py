@@ -23,6 +23,7 @@ from .ap import iso, parse_time, text_of
 from .ap.remote import stub_user
 from .config import settings
 from .errors import ServiceError
+from .lang import tr, written_in
 from .models import Alias, Comment, File, FileVersion, Logo, Page, Revision, User, Wiki, utcnow
 from .wikitext import HOME, TitleError, clean_line, clean_title, digest, parse_wiki_address, title_key
 
@@ -95,7 +96,7 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
             z.writestr("logo.png", logo.data, zipfile.ZIP_STORED)
         put("fediwiki.json", {
             "format": FORMAT, "version": VERSION, "downloaded": iso(utcnow()),
-            "wiki": {"id": wiki.ap_id, "address": wiki.address, "name": wiki.title, "summary": wiki.description,
+            "wiki": {"id": wiki.ap_id, "address": wiki.address, "name": wiki.title, "summary": wiki.description, "contentLanguage": wiki.language,
                      "license": wiki.license, "editPolicy": wiki.edit_policy, "renamePolicy": wiki.rename_policy,
                      "commentPolicy": wiki.comment_policy, "accent": wiki.accent, "menu": wiki.menu},
             "pages": page_list, "files": file_list})
@@ -107,7 +108,7 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
 
 
 def _bad(what: str) -> ServiceError:
-    return ServiceError(f"This isn't a subwiki download that can be restored: {what}.")
+    return ServiceError(tr("This isn't a subwiki download that can be restored: {what}.", what=what))
 
 
 class Download:
@@ -117,46 +118,46 @@ class Download:
         try:
             self.zip = zipfile.ZipFile(data)
         except zipfile.BadZipFile:
-            raise _bad("it isn't a zip file") from None
+            raise _bad(tr("it isn't a zip file")) from None
         infos = self.zip.infolist()
         self.budget = settings.restore_max_mb * 5_000_000        # unpacked; keeps "zip bombs" out
         if len(infos) > 200_000 or sum(i.file_size for i in infos) > self.budget:
-            raise _bad("it's too large unpacked")
+            raise _bad(tr("it's too large unpacked"))
         index = self._json("fediwiki.json")
         if index.get("format") != FORMAT:
-            raise _bad("fediwiki.json isn't what it should be")
+            raise _bad(tr("fediwiki.json isn't what it should be"))
         if index.get("version") != VERSION:
-            raise _bad("it was made by a newer version of fediwiki")
+            raise _bad(tr("it was made by a newer version of fediwiki"))
         self.wiki = index.get("wiki")
         self.pages, self.files = index.get("pages"), index.get("files")
         if not isinstance(self.wiki, dict) or not isinstance(self.pages, list) or not isinstance(self.files, list):
-            raise _bad("fediwiki.json is incomplete")
+            raise _bad(tr("fediwiki.json is incomplete"))
         self.license = text_of(self.wiki.get("license"))
         if not self.license.startswith("https://") or len(self.license) > 300:
-            raise _bad("its licence is missing")
+            raise _bad(tr("its licence is missing"))
         titles: set[str] = set()
         for entry, revisions in self.each_page():
             key = title_key(revisions[-1]["name"])
             if key in titles:
-                raise _bad(f"two pages are called {revisions[-1]['name']}")
+                raise _bad(tr("two pages are called {value}", value=revisions[-1]['name']))
             titles.add(key)
         self.logo = self._read("logo.png") if "logo.png" in self.zip.namelist() else b""
         if self.logo:
             try:
                 wikis.clean_image(self.logo)
             except ServiceError:
-                raise _bad("its logo is damaged") from None
+                raise _bad(tr("its logo is damaged")) from None
         for entry in self.files:
             if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
-                raise _bad("its list of pictures is damaged")
+                raise _bad(tr("its list of pictures is damaged"))
             if not isinstance(entry.get("versions", []), list) or any(
                     not isinstance(v, dict) or not isinstance(v.get("path"), str) for v in entry.get("versions", [])):
-                raise _bad(f"the list of older versions of {entry['name']} is damaged")
+                raise _bad(tr("the list of older versions of {value} is damaged", value=entry['name']))
             try:
                 for path in [f"files/{entry['name']}", *(v["path"] for v in entry.get("versions", []))]:
                     wikis.clean_image(self._read(path))
             except ServiceError:
-                raise _bad(f"the picture {entry['name']} is damaged") from None
+                raise _bad(tr("the picture {value} is damaged", value=entry['name'])) from None
 
     def _read(self, name: str) -> bytes:
         try:
@@ -164,34 +165,34 @@ class Download:
             with self.zip.open(info) as f:
                 data = f.read(info.file_size + 1)
         except (KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError):
-            raise _bad(f"{name} is missing or damaged") from None
+            raise _bad(tr("{name} is missing or damaged", name=name)) from None
         if len(data) > info.file_size:
-            raise _bad(f"{name} is damaged")
+            raise _bad(tr("{name} is damaged", name=name))
         return data
 
     def _json(self, name: str) -> dict:
         try:
             if self.zip.getinfo(name).file_size > MAX_JSON:
-                raise _bad(f"{name} is too large")
+                raise _bad(tr("{name} is too large", name=name))
             data = json.loads(self._read(name))
         except KeyError:
-            raise _bad(f"{name} is missing or damaged") from None
+            raise _bad(tr("{name} is missing or damaged", name=name)) from None
         except (ValueError, RecursionError):
-            raise _bad(f"{name} is damaged") from None
+            raise _bad(tr("{name} is damaged", name=name)) from None
         if not isinstance(data, dict):
-            raise _bad(f"{name} is damaged")
+            raise _bad(tr("{name} is damaged", name=name))
         return data
 
     def each_page(self) -> Iterator[tuple[dict, list[dict]]]:
         for entry in self.pages:
             if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
-                raise _bad("its list of pages is damaged")
+                raise _bad(tr("its list of pages is damaged"))
             whole = self._json(entry["path"])
             revisions = whole.get("revisions")
             entry["comments"] = self._comments(whole.get("comments"), entry["path"])
             entry["fork"] = self._origin(whole.get("forkedFrom"))
             if not isinstance(revisions, list) or not revisions:
-                raise _bad(f"{entry['path']} has no revisions")
+                raise _bad(tr("{value} has no revisions", value=entry['path']))
             for n, r in enumerate(revisions, 1):
                 who = r.get("attributedTo") if isinstance(r, dict) else None
                 # An older version's text may be missing: a moderator hid it, or it couldn't be copied to a fork.
@@ -200,11 +201,11 @@ class Download:
                         or not (no_text or isinstance(r.get("source"), str)) or not isinstance(r.get("sourceDigest"), str) \
                         or r.get("revisionNumber") != n or not (no_text or digest(r["source"]) == r["sourceDigest"]) \
                         or parse_time(r.get("published")) is None or not isinstance(r.get("id"), str):
-                    raise _bad(f"version {n} in {entry['path']} is damaged")
+                    raise _bad(tr("version {n} in {value} is damaged", n=n, value=entry['path']))
                 try:
                     r["name"] = clean_title(r.get("name"))
                 except TitleError:
-                    raise _bad(f"version {n} in {entry['path']} has a title that can't be used") from None
+                    raise _bad(tr("version {n} in {value} has a title that can't be used", n=n, value=entry['path'])) from None
             yield entry, revisions
 
     def _origin(self, row) -> dict:
@@ -221,7 +222,7 @@ class Download:
             if not isinstance(who, dict) or not isinstance(who.get("id"), str) or not isinstance(c.get("id"), str) \
                     or not isinstance(c.get("source"), str) or len(c["source"]) > 100_000 \
                     or parse_time(c.get("published")) is None:
-                raise _bad(f"a comment in {path} is damaged")
+                raise _bad(tr("a comment in {path} is damaged", path=path))
         return rows if isinstance(rows, list) else []
 
 
@@ -251,6 +252,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str, license: str = 
     policy = d.wiki.get("editPolicy")
     wiki = wikis.new_wiki(db, user, name, text_of(d.wiki.get("name")), text_of(d.wiki.get("summary")), d.license,
                           policy if policy in wikis.POLICIES else "reviewNewcomers")
+    wiki.language = written_in(d.wiki.get("contentLanguage"))
     accent, menu = text_of(d.wiki.get("accent")), text_of(d.wiki.get("menu"))
     renamers = text_of(d.wiki.get("renamePolicy"))
     wiki.rename_policy = renamers if renamers in wikis.RENAMERS else "editors"

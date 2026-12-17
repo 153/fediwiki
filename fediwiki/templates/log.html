@@ -4,5 +4,5 @@
 {% block content %}
 <h1>Moderation log</h1>
 {% if not entries %}<p>Nothing yet.</p>{% endif %}
-<ul class="changes">{% for e in entries %}<li><div><strong>{{ e.actor }}</strong> {{ e.action }}{% if e.detail %}: {{ e.detail }}{% endif %}{% if not wiki and e.wiki %} <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% endif %}</div><div class="meta">{{ when(e.created_at) }}</div></li>{% endfor %}</ul>
+<ul class="changes">{% for e in entries %}<li><div><strong>{{ e.actor }}</strong> {{ e.action|say }}{% if e.detail %}: {{ e.detail|say if e.action.startswith('changed who') else e.detail }}{% endif %}{% if not wiki and e.wiki %} <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.name }}</a>{% endif %}</div><div class="meta">{{ when(e.created_at) }}</div></li>{% endfor %}</ul>
 {% endblock %}

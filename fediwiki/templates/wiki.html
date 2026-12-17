@@ -23,7 +23,7 @@
   <a class="button" href="/wiki/{{ wiki.handle }}/new">New page</a>
   {% if user %}
   <form method="post" action="/wiki/{{ wiki.handle }}/follow">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
-    {% if follow %}<button class="quiet" name="stop" value="1">{{ 'Following' if follow.accepted else 'Asked to follow' }}<span class="hover"> · stop</span></button>
+    {% if follow %}<button class="quiet" name="stop" value="1">{{ tr('Following') if follow.accepted else tr('Asked to follow') }}<span class="hover"> · stop</span></button>
     {% else %}<button class="quiet">Follow</button>{% endif %}</form>
   {% endif %}
 </aside>

@@ -1,6 +1,10 @@
 // Extras. Everything works without this script too.
 "use strict";
 
+// What this script says, in the language of the page: see base.html.
+const words = JSON.parse(document.body.dataset.words || "{}");
+const tr = (text) => words[text] || text;
+
 // Theme and light or dark: change them without loading the page again, which could lose an edit.
 function remember(form, name, value) {
   document.documentElement.dataset[name] = value;
@@ -42,7 +46,7 @@ if (signs.length) {
       const now = await (await fetch("/alerts/count")).json();
       for (const sign of signs) {
         const kind = sign.dataset.count, count = now[kind], rings = sign.querySelector(".rings");
-        const name = kind === "alerts" ? "Alerts" : "Messages", about = kind === "alerts" ? now.about : `${count} new`;
+        const name = kind === "alerts" ? tr("Alerts") : tr("Messages"), about = kind === "alerts" ? now.about : tr("{n} new").replace("{n}", count);
         rings.hidden = !count;
         rings.textContent = count > 99 ? "99+" : count;
         sign.title = count ? `${name}: ${about}` : name;
@@ -100,12 +104,12 @@ for (const address of document.querySelectorAll(".copy")) {
     try { await navigator.clipboard.writeText(address.textContent.trim()); }
     catch { getSelection().selectAllChildren(address); return; }                 // ready to copy by hand
     address.classList.add("copied");
-    said.textContent = "Address copied";
+    said.textContent = tr("Address copied");
     setTimeout(() => { address.classList.remove("copied"); said.textContent = ""; }, 1500);
   };
   address.setAttribute("role", "button");
   address.tabIndex = 0;
-  address.title = "Click to copy";
+  address.title = tr("Click to copy");
   address.addEventListener("click", () => { if (getSelection().isCollapsed) copy(); });   // not after selecting a part of it
   address.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(); }
@@ -192,7 +196,7 @@ function setUpEditor(form) {
         insert(`[words](${chosen})`, s, t);
         text.setSelectionRange(s + 1, s + 6);
       } else {
-        insert(`[${chosen || "words"}](https://)`, s, t);
+        insert(`[${chosen || tr("words")}](https://)`, s, t);
         const end = text.selectionEnd - 1;
         text.setSelectionRange(end, end);
       }
@@ -210,7 +214,7 @@ function setUpEditor(form) {
       while (text.value.includes(`[^${n}]`) || taken.includes(String(n))) n++;
       const end = text.value.trimEnd().length;
       const lead = /\n\[\^[^\]]+\]: [^\n]*$/.test(text.value.slice(0, end)) ? "\n" : "\n\n";
-      const spot = Math.min(at, end), note = `${lead}[^${n}]: `, told = "Where it's from";
+      const spot = Math.min(at, end), note = `${lead}[^${n}]: `, told = tr("Where it's from");
       insert(`${note}${told}\n`, end, text.value.length);
       insert(`[^${n}]`, spot, spot);
       const start = end + `[^${n}]`.length + note.length;
@@ -224,23 +228,23 @@ function setUpEditor(form) {
       else eachLine((lines) => ["```", ...lines, "```"]);
     },
     rule() { block("---"); },
-    gallery() { block("```gallery\n\u0001picture.jpg\u0001 | What it shows\nanother.jpg | What it shows\n```"); },
+    gallery() { block(`\`\`\`gallery\n\u0001picture.jpg\u0001 | ${tr("What it shows")}\nanother.jpg | ${tr("What it shows")}\n\`\`\``); },
     // At the end of the page, but before its categories.
     navbox() {
       const lines = text.value.trimEnd().split("\n");
       let n = lines.length;
       while (n && /^(category:.*|\s*)$/i.test(lines[n - 1])) n--;
       const at = lines.slice(0, n).join("\n").length, after = text.value.slice(at).trim();
-      const start = `${at ? "\n\n" : ""}\`\`\`navbox\ntitle: `, name = "Title";
-      insert(`${start}${name}\nName of a group: [[First page]] · [[Second page]]\n\`\`\`\n${after ? `\n${after}\n` : ""}`, at, text.value.length);
+      const start = `${at ? "\n\n" : ""}\`\`\`navbox\ntitle: `, name = tr("Title");
+      insert(`${start}${name}\n${tr("Name of a group")}: [[${tr("First page")}]] · [[${tr("Second page")}]]\n\`\`\`\n${after ? `\n${after}\n` : ""}`, at, text.value.length);
       text.setSelectionRange(at + start.length, at + start.length + name.length);
       text.scrollTop = text.scrollHeight;
     },
     // At the top of the page, where the text goes around it.
     infobox() {
-      const title = form.elements.title.value.trim() || "Title";
-      const start = `\`\`\`infobox\ntitle: ${title}\n`, fact = "Name of a fact";
-      insert(`${start}${fact}: What it is\n\`\`\`\n\n`, 0, 0);
+      const title = form.elements.title.value.trim() || tr("Title");
+      const start = `\`\`\`infobox\ntitle: ${title}\n`, fact = tr("Name of a fact");
+      insert(`${start}${fact}: ${tr("What it is")}\n\`\`\`\n\n`, 0, 0);
       text.setSelectionRange(start.length, start.length + fact.length);
       text.scrollTop = 0;
     },
@@ -385,8 +389,8 @@ function setUpEditor(form) {
       if (!answer.ok || answer.redirected) throw new Error();
       form.elements.draft.value = (await answer.json()).draft;
       kept = now;
-      said.textContent = "Draft saved";
-    } catch { said.textContent = "Draft not saved"; }
+      said.textContent = tr("Draft saved");
+    } catch { said.textContent = tr("Draft not saved"); }
     keeping = null;
     if (kept === now && written() !== now) keepSoon();
   }
@@ -428,7 +432,6 @@ function setUpEditor(form) {
         if (!answer.ok || answer.redirected) return;
         const { others } = await answer.json();
         also.querySelector("strong").textContent = others;
-        also.querySelector("span").textContent = others.includes(" and ") ? "are" : "is";
         also.hidden = !others;
       } catch { /* it's only a courtesy */ }
     }, 30000);
@@ -453,7 +456,7 @@ function setUpEditor(form) {
     preview.hidden = !open;
     choice.closest("label").hidden = !open;
     show.hidden = live.checked;
-    show.textContent = open ? "Update preview" : "Show preview";
+    show.textContent = open ? tr("Update preview") : tr("Show preview");
   }
   async function showPreview() {
     if (preview.hidden || text.value === shown) return;
@@ -478,7 +481,7 @@ function setUpEditor(form) {
       follow();
     } catch (e) {
       if (e.name === "AbortError") return;
-      note.textContent = "This couldn't be updated. Your text is safe here, but copy it before leaving the page.";
+      note.textContent = tr("This couldn't be updated. Your text is safe here, but copy it before leaving the page.");
     }
     pause = Math.min(Math.max(300, 2 * (performance.now() - began)), 3000);       // slower for very long pages
   }

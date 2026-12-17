@@ -684,8 +684,9 @@ def test_looks_travel(ann, bob):
     w = ann.wiki("pretty")
     r = ann.post("/wiki/pretty/look", accent="violet", menu="- [[Home]]")
     assert r.status_code == 303, r.text
+    ann.server.sql("UPDATE wikis SET language='de' WHERE name='pretty'")
     html = bob.get(f"/w/{w}")
-    assert 'data-accent="violet"' in html and 'class="side-menu"' in html and f"/w/{w}" in html
+    assert '<div class="text" lang="de">' in html and 'data-accent="violet"' in html and 'class="side-menu"' in html and f"/w/{w}" in html
 
 
 def editor_text(html):

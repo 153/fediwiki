@@ -26,6 +26,7 @@ from .. import alerts, pages, urls, wikis
 from ..accounts import find_handle, instance_keys
 from ..config import settings
 from ..db import SessionLocal
+from ..lang import written_in
 from ..models import BlockedServer, Comment, Edit, Follow, Page, Revision, User, Wiki, utcnow
 from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_lines, clean_title, digest,
                         is_template, parse_wiki_address, plain_text, title_key)
@@ -239,6 +240,7 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
             db.add(wiki)
         wiki.title = clean_line(text_of(data.get("name")), 100) or name
         wiki.description = plain_text(text_of(data.get("summary")), 500)
+        wiki.language = written_in(data.get("contentLanguage"))
         wiki.url, wiki.license = _web_url(data, data.get("url")), license
         wiki.protocol = data["wikiProtocol"]
         policy = data.get("editPolicy")

@@ -19,6 +19,7 @@ from . import urls, wikis
 from .config import settings
 from .db import SessionLocal
 from .errors import ServiceError
+from .lang import decimal, tr
 from .models import File, PictureOffer, User, Wiki, utcnow
 
 log = logging.getLogger("fediwiki.pictures")
@@ -43,7 +44,7 @@ def picture_digest(data: bytes) -> str:
 def limit(wiki: Wiki) -> str:
     """The largest picture someone here can add to it, in words."""
     most = settings.upload_max_mb * 1_000_000
-    return f"{(most if wiki.local else min(most, wiki.max_picture_bytes or 0)) / 1_000_000:g} MB"
+    return f"{decimal((most if wiki.local else min(most, wiki.max_picture_bytes or 0)) / 1_000_000)} MB"
 
 
 # ---- from people here, to subwikis elsewhere ------------------------------------------------------
@@ -53,17 +54,18 @@ def offer(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: s
     """Send a picture. `replaces`: the name of the one whose place it takes."""
     from .ap import outbound
     if user.suspended or user.deleted:
-        raise ServiceError("This account is suspended.", 403)
+        raise ServiceError(tr("This account is suspended."), 403)
     wikis.check_not_moved(wiki)
     if wiki.protocol != wikis.PROTOCOL or not wiki.max_picture_bytes:
-        raise ServiceError(f"{wiki.domain} doesn't take pictures from other servers.", 403)
+        raise ServiceError(tr("{server} doesn't take pictures from other servers.", server=wiki.domain), 403)
     waiting = db.scalar(select(func.count()).select_from(PictureOffer).where(
         PictureOffer.author_id == user.id, PictureOffer.wiki_id == wiki.id, PictureOffer.status == "sending")) or 0
     if waiting >= MAX_WAITING:
-        raise ServiceError("You have many pictures on their way there already. Wait until they've been answered.", 429)
+        raise ServiceError(tr("You have many pictures on their way there already. Wait until they've been answered."), 429)
     data, media_type, ext, credit = wikis.read_picture(data, credit)
     if len(data) > wiki.max_picture_bytes:
-        raise ServiceError(f"{wiki.domain} takes pictures of up to {wiki.max_picture_bytes / 1_000_000:g} MB.", 413)
+        raise ServiceError(tr("{server} takes pictures of up to {n} MB.",
+                              server=wiki.domain, n=decimal(wiki.max_picture_bytes / 1_000_000)), 413)
     if replaces:
         old = {e: m for m, e in wikis.IMAGE_TYPES.values()}.get(replaces.rsplit(".", 1)[-1].lower(), media_type)
         wikis.check_same_kind(replaces, old, media_type)
@@ -111,7 +113,7 @@ def give_up(row: PictureOffer, note: str) -> None:
 def dismiss(db: Session, user: User, row: PictureOffer) -> None:
     """Take one that wasn't accepted off the list."""
     if row.author_id != user.id or row.status not in ("refused", "unanswered"):
-        raise ServiceError("That picture is still on its way.")
+        raise ServiceError(tr("That picture is still on its way."))
     db.delete(row)
     db.commit()
 

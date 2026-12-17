@@ -10,24 +10,48 @@ from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from jinja2 import Environment
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
-from .. import __version__, adoption, bell, comments, editing, messages, pages, pictures, urls, wikis
+from .. import __version__, adoption, bell, comments, editing, lang, messages, pages, pictures, urls, wikis
 from ..config import settings
 from ..db import SessionLocal, get_db
+from ..lang import tr
+from ..lang import Table, many, tr
 from ..models import User, utcnow
+from ..phrases import Loader, script_texts
 from ..wikitext import lines_html
 
 HERE = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(HERE / "templates"))
+templates = {code: Jinja2Templates(env=Environment(loader=Loader(HERE / "templates", code), autoescape=True))
+             for code in lang.catalogs()}
 THEMES = {"moss": "Moss", "classic": "Classic", "paper": "Paper", "ocean": "Ocean", "plum": "Plum",
           "terminal": "Terminal", "contrast": "High contrast"}          # their colours are in style.css
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 MODES = ("auto", "light", "dark")
+
+SCRIPT_TEXTS = script_texts()
 
 
 class LoginRequired(Exception):
     pass
+
+
+class Language:
+    """What's shown is in the language the person chose, or else the one their browser asks for."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        chosen = scope.get("session", {}).get("language")
+        if chosen not in lang.catalogs():
+            chosen = lang.preferred(next((v.decode("latin-1") for k, v in scope["headers"] if k == b"accept-language"), ""))
+        with lang.using(chosen):
+            await self.app(scope, receive, send)
 
 
 def current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
@@ -48,8 +72,9 @@ def require_user(user: User | None = Depends(current_user)) -> User:
 
 
 def start_session(request: Request, user: User) -> None:
+    language = user.language or request.session.get("language")
     request.session.clear()
-    request.session.update(uid=user.id, sv=user.session_version)
+    request.session.update(uid=user.id, sv=user.session_version, **({"language": language} if language else {}))
 
 
 def csrf_token(request: Request) -> str:
@@ -62,7 +87,7 @@ async def verify_csrf(request: Request) -> None:
     sent = str((await request.form()).get("csrf") or "")
     expected = request.session.get("csrf") or ""
     if not expected or not hmac.compare_digest(sent.encode(), expected.encode()):
-        raise HTTPException(403, "This form has expired. Go back, reload the page and try again.")
+        raise HTTPException(403, tr(tr("This form has expired. Go back, reload the page and try again.")))
 
 
 def flash(request: Request, message: str, kind: str = "info") -> None:
@@ -94,11 +119,17 @@ def ago(dt: datetime | None) -> str:
     if dt is None:
         return ""
     seconds = int((utcnow() - dt).total_seconds())
-    for unit, size in (("year", 31536000), ("month", 2592000), ("day", 86400), ("hour", 3600), ("minute", 60)):
-        if seconds >= size:
-            n = seconds // size
-            return f"{n} {unit}{'s' if n != 1 else ''} ago"
-    return "just now"
+    if seconds >= 31536000:
+        return many("{n} year ago", "{n} years ago", seconds // 31536000)
+    if seconds >= 2592000:
+        return many("{n} month ago", "{n} months ago", seconds // 2592000)
+    if seconds >= 86400:
+        return many("{n} day ago", "{n} days ago", seconds // 86400)
+    if seconds >= 3600:
+        return many("{n} hour ago", "{n} hours ago", seconds // 3600)
+    if seconds >= 60:
+        return many("{n} minute ago", "{n} minutes ago", seconds // 60)
+    return tr("just now")
 
 
 def full_time(dt: datetime | None) -> str:
@@ -106,11 +137,11 @@ def full_time(dt: datetime | None) -> str:
 
 
 def day(dt: datetime | None) -> str:
-    return f"{dt.day} {dt:%B %Y}" if dt else ""
+    return tr("{day} {month} {year}", day=dt.day, month=tr(MONTHS[dt.month - 1]), year=dt.year) if dt else ""
 
 
 def size(n: int) -> str:
-    return f"{n / 1_000_000:.1f} MB" if n >= 1_000_000 else f"{max(1, round(n / 1000))} KB"
+    return f"{lang.decimal(n / 1_000_000, 1)} MB" if n >= 1_000_000 else f"{max(1, round(n / 1000))} KB"
 
 
 def accepted_by(revision) -> str:
@@ -122,13 +153,23 @@ def accepted_by(revision) -> str:
     return name if urls.is_local(ap_id) else f"{name}@{urls.host_of(ap_id)}"
 
 
-templates.env.filters.update(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name,
-                             lines=lambda text: Markup(lines_html(text)))
-templates.env.globals.update(static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
+def written_in(wiki) -> Markup:
+    """For the tag around a subwiki's text, so that it's read out, hyphenated and spelled in its own language."""
+    code = wiki.language if wiki is not None else ""
+    return Markup(f' lang="{code}"' + (' dir="rtl"' if code in lang.RIGHT_TO_LEFT else "")) if code in lang.WRITTEN else Markup("")
+
+
+FILTERS = dict(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name, say=lang.say,
+               lines=lambda text: Markup(lines_html(text)))
+GLOBALS = dict(tr=lang.tr, many=lang.many, WRITTEN=lang.WRITTEN, LANGUAGES=list(lang.catalogs().values()), static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
                              page_path=urls.page_path, title_path=urls.title_path, accepted_by=accepted_by,
-                             REASONS=editing.REASONS, POLICIES=wikis.POLICIES,
-                             COMMENT_REASONS=comments.REASONS, TALK_POLICIES=comments.POLICIES, MESSAGE_POLICIES=messages.POLICIES, ACCENTS=wikis.ACCENTS,
-                             ROLES=wikis.ROLES, RENAMERS=wikis.RENAMERS, PICTURE_REASONS=pictures.REASONS, picture_limit=pictures.limit, SERVER_RULES=wikis.SERVER_RULES, DURATIONS=wikis.DURATIONS)
+                             REASONS=Table(editing.REASONS), POLICIES=Table(wikis.POLICIES),
+                             COMMENT_REASONS=Table(comments.REASONS), TALK_POLICIES=Table(comments.POLICIES),
+               MESSAGE_POLICIES=Table(messages.POLICIES), ACCENTS=Table(wikis.ACCENTS),
+                             ROLES=Table(wikis.ROLES), RENAMERS=Table(wikis.RENAMERS), PICTURE_REASONS=Table(pictures.REASONS), picture_limit=pictures.limit, SERVER_RULES=Table(wikis.SERVER_RULES), DURATIONS=Table(wikis.DURATIONS))
+for each in templates.values():
+    each.env.filters.update(FILTERS)
+    each.env.globals.update(GLOBALS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
@@ -142,6 +183,9 @@ def render(request: Request, name: str, user: User | None, status: int = 200, **
         mode = theme
     ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), mail=mail, rings=rings,
                rings_about=about, waits={w.kind: w.total for w in found},
-               theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=THEMES,
+               theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=Table(THEMES), language=lang.current(), written_in=written_in(ctx.get("wiki")),
+               script_words={} if lang.current() == "en" else {text: tr(text) for text in SCRIPT_TEXTS},
                here=request.url.path + (f"?{request.url.query}" if request.url.query else ""))
-    return templates.TemplateResponse(request, name, ctx, status_code=status)
+    response = templates[lang.current()].TemplateResponse(request, name, ctx, status_code=status)
+    response.headers["Vary"] = "Accept, Accept-Language, Cookie"
+    return response

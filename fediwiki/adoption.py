@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from . import pages, wikis
 from .config import settings
 from .errors import ServiceError
+from .lang import tr
 from .models import Adoption, Alert, Follow, Role, User, Wiki, utcnow
 from .wikitext import HOME, clean_line
 
@@ -67,23 +68,23 @@ def _alert(db: Session, wiki: Wiki, user: User, actor: User, kind: str) -> None:
 
 def offer(db: Session, user: User, wiki: Wiki, note: str) -> Adoption:
     if not is_abandoned(db, wiki):
-        raise ServiceError("This subwiki has a moderator who still comes here. Ask them on a talk page instead.")
+        raise ServiceError(tr("This subwiki has a moderator who still comes here. Ask them on a talk page instead."))
     if wikis.is_banned(db, wiki, user):
-        raise ServiceError("You're banned from this subwiki.", 403)
+        raise ServiceError(tr("You're banned from this subwiki."), 403)
     if wikis.role_of(db, wiki, user) == "moderator":
-        raise ServiceError("You're a moderator of it already.")
+        raise ServiceError(tr("You're a moderator of it already."))
     note = note.strip()[:MAX_NOTE]
     if not note:
-        raise ServiceError("Say what you'd like to do with the subwiki.")
+        raise ServiceError(tr("Say what you'd like to do with the subwiki."))
     old = offer_of(db, user, wiki)
     if old is not None and old.status == "waiting":
-        raise ServiceError("You've offered already. An admin will look at it.")
+        raise ServiceError(tr("You've offered already. An admin will look at it."))
     if old is not None and old.created_at > utcnow() - AGAIN:
-        raise ServiceError("An admin turned your offer down. You can offer again after a month.")
+        raise ServiceError(tr("An admin turned your offer down. You can offer again after a month."))
     count = db.scalar(select(func.count()).select_from(Adoption).where(Adoption.user_id == user.id,
                                                                        Adoption.status == "waiting")) or 0
     if count >= MAX_OFFERS:
-        raise ServiceError(f"You've offered to run {MAX_OFFERS} subwikis already. Wait for an answer first.")
+        raise ServiceError(tr("You've offered to run {n} subwikis already. Wait for an answer first.", n=MAX_OFFERS))
     if old is not None:
         db.delete(old)
         db.flush()
@@ -110,20 +111,20 @@ def _decline(db: Session, admin: User, row: Adoption, reason: str) -> None:
 def decide(db: Session, admin: User, offer_id: int, accept: bool, reason: str = "") -> Adoption:
     """Whoever's chosen becomes a moderator. Those who were stay moderators too; the new one can change that."""
     if not admin.is_admin:
-        raise ServiceError("Only an admin can do that.", 403)
+        raise ServiceError(tr("Only an admin can do that."), 403)
     row = db.get(Adoption, offer_id)
     if row is None or row.status != "waiting" or row.wiki.deleted:
-        raise ServiceError("That offer isn't waiting any more.", 404)
+        raise ServiceError(tr("That offer isn't waiting any more."), 404)
     wiki, user = row.wiki, row.user
     if not accept:
         _decline(db, admin, row, reason)
         db.commit()
         return row
     if not is_abandoned(db, wiki):
-        raise ServiceError("One of the subwiki's moderators is back, so it doesn't need a new one. Turn the offer down, "
-                           "or ask them to share the work.")
+        raise ServiceError(tr("One of the subwiki's moderators is back, so it doesn't need a new one. Turn the offer down, "
+                           "or ask them to share the work."))
     if user.deleted or user.suspended or wikis.is_banned(db, wiki, user):
-        raise ServiceError("This person can't run the subwiki: their account is suspended, or banned there.")
+        raise ServiceError(tr("This person can't run the subwiki: their account is suspended, or banned there."))
     db.delete(row)
     role = db.get(Role, (wiki.id, user.id))
     if role is None:

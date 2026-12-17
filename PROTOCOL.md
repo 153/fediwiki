@@ -97,6 +97,7 @@ later examples leave out:
       "oldTitles": "fw:oldTitles",
       "directory": {"@id": "fw:directory", "@type": "@id"},
       "pageCount": "fw:pageCount",
+      "contentLanguage": "fw:contentLanguage",
       "movedTo": {"@id": "as:movedTo", "@type": "@id"},
       "alsoKnownAs": {"@id": "as:alsoKnownAs", "@type": "@id"}
     }
@@ -146,6 +147,7 @@ A `Group` actor, as in FEP-1b12, with:
   `Offer` to a Group without it, or with a version it doesn't know.
 - `editPolicy` is `open`, `reviewNewcomers` or `approvedEditors`. It's a hint, so the editor can say
   "your edit will be reviewed". The home server's answer is what counts.
+- `contentLanguage`, if there, is the language the subwiki is written in, such as `de`: a code from ISO 639-1.
 - `renamePolicy` says who can give a page another title: `editors` (everyone who can edit), `trusted` (people with a
   role in the subwiki) or `moderators`. It's a hint too. An edit by someone else that changes the title is refused
   (`not-permitted`), so their editor SHOULD leave the title alone.
@@ -215,6 +217,8 @@ A `Group` actor, as in FEP-1b12, with:
 ```
 
 - `id` never changes, whatever happens to the title. `url` follows the title.
+- `nameMap`, if the subwiki says what language it's written in, has the title again under that language's code. Mastodon and
+  other software may take a post's language from it.
 - `attributedTo` is a bot account (a `Service`) on the home server, because a page has many authors, who are
   credited in its revisions. It isn't the subwiki, because some Fediverse software drops posts that aren't
   by an account. `audience` is what says which subwiki a page belongs to, and receivers MUST go by that.

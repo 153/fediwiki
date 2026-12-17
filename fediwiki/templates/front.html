@@ -8,7 +8,7 @@
 <div class="cols">
 <section><div class="head"><h2>Subwikis here</h2>{% if user %}<a class="button small" href="/new-wiki">Start one</a>{% endif %}</div>
   {% if here_wikis %}<ul class="wikis">{% for w in here_wikis %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}
-    {% if w.description %}<p>{{ w.description }}</p>{% endif %}<span class="meta">{{ counts.get(w.id, 0) }} page{{ '' if counts.get(w.id) == 1 else 's' }}</span></li>{% endfor %}</ul>
+    {% if w.description %}<p>{{ w.description }}</p>{% endif %}<span class="meta">{{ many('{n} page', '{n} pages', counts.get(w.id, 0)) }}</span></li>{% endfor %}</ul>
   {% else %}<p>None yet. {% if user %}<a href="/new-wiki">Start the first one</a>.{% endif %}</p>{% endif %}
   <h2>From other servers</h2>
   {% if known %}<ul class="wikis">{% for w in known %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}{% if w.description %}<p>{{ w.description }}</p>{% endif %}</li>{% endfor %}</ul>{% endif %}

@@ -5,12 +5,13 @@
 <div class="head"><h1>Directory of subwikis</h1>{% if user %}<a class="button small" href="/new-wiki">Start one</a>{% endif %}</div>
 <p>Those on this server, and on the others it knows. You can read and edit them all from here.</p>
 <form class="row find" action="/directory"><input type="search" name="find" value="{{ find }}" placeholder="What about?" aria-label="Find subwikis">
-  <select name="order" aria-label="Order">{% for key, text in ORDERS.items() %}<option value="{{ key }}"{% if key == order %} selected{% endif %}>{{ text }}</option>{% endfor %}</select><button class="quiet">Show</button></form>
+  <select name="order" aria-label="Order">{% for key, text in ORDERS.items() %}<option value="{{ key }}"{% if key == order %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>{% if languages %}
+  <select name="language" aria-label="Language"><option value="">Any language</option>{% for code, name in languages %}<option value="{{ code }}" lang="{{ code }}"{% if code == written %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}<button class="quiet">Show</button></form>
 {% if entries %}<ul class="wikis">{% for e in entries %}<li><a class="what" href="{{ e.path }}">{{ e.title }}</a> {{ address(e) }}
   {% if e.description %}<p>{{ e.description }}</p>{% endif %}
-  {% if e.pages %}<span class="meta">{{ e.pages }} pages{% if e.updated_at %}, last changed {{ when(e.updated_at) }}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
-{% if count > entries|length %}<p>And {{ count - entries|length }} more. Search to find them.</p>{% endif %}
-{% else %}<p>{{ 'None match that.' if find else 'None yet. A subwiki is listed once it has two pages.' }}</p>{% endif %}
+  {% if e.language and e.language != language %}<span class="meta">{{ WRITTEN[e.language] }}{{ ', ' if e.pages }}</span>{% endif %}{% if e.pages %}<span class="meta">{{ many('{n} page', '{n} pages', e.pages) }}{% if e.updated_at %}, last changed {{ when(e.updated_at) }}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
+{% if count > entries|length %}<p>{{ tr('And {n} more. Search to find them.', n=count - entries|length) }}</p>{% endif %}
+{% else %}<p>{{ tr('None match that.') if find or written else tr('None yet. A subwiki is listed once it has two pages.') }}</p>{% endif %}
 {% if abandoned %}<h2>Looking for someone to run them</h2>
 <p>Nobody has looked after these for a long time.{% if not user %} You need an account here to offer.{% endif %}</p>
 <ul class="wikis">{% for w in abandoned %}<li><a class="what" href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }} <a href="/wiki/{{ w.handle }}/adopt">Offer to run it</a></li>{% endfor %}</ul>{% endif %}

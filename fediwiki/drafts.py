@@ -6,6 +6,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .errors import ServiceError
+from .lang import tr
 from .models import Draft, Page, Revision, User, Wiki, utcnow
 from .wikitext import clean_line, normalize_text
 
@@ -29,12 +30,12 @@ def save(db: Session, user: User, wiki: Wiki, page: Page | None, title: str, sou
     """Keep the text as it is now: in `draft`, or as a new one."""
     source = normalize_text(source)
     if not source and not title.strip():
-        raise ServiceError("There's nothing to save yet.")
+        raise ServiceError(tr("There's nothing to save yet."))
     if len(source.encode("utf-8", "replace")) > wiki.max_source_bytes * 2:
-        raise ServiceError("The text is too long to keep as a draft.", 413)
+        raise ServiceError(tr("The text is too long to keep as a draft."), 413)
     if draft is None:
         if (db.scalar(select(func.count()).select_from(Draft).where(Draft.user_id == user.id)) or 0) >= MAX_DRAFTS:
-            raise ServiceError(f"You have {MAX_DRAFTS} drafts already. Finish some or throw them away first.")
+            raise ServiceError(tr("You have {n} drafts already. Finish some or throw them away first.", n=MAX_DRAFTS))
         draft = Draft(user_id=user.id, wiki_id=wiki.id, page_id=page.id if page else None)
         db.add(draft)
     draft.base_id, draft.section = base.id if base else None, section[:300]

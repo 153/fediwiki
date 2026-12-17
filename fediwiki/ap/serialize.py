@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .. import pages, urls
 from ..accounts import wikibot
 from ..config import settings
+from ..lang import using
 from ..models import Comment, Edit, File, Message, Page, PictureOffer, Revision, User, Version, Wiki
 from ..wikitext import is_template, lines_html
 from . import CONTEXT, PUBLIC, iso
@@ -56,6 +57,7 @@ def wiki_actor(wiki: Wiki) -> dict:
         "preferredUsername": wiki.name,
         "name": wiki.title,
         "summary": html.escape(wiki.description),
+        "contentLanguage": wiki.language or None,
         "url": wiki.url,
         "inbox": wiki.inbox,
         "outbox": f"{urls.base()}/ap/w/{wiki.name}/outbox",
@@ -85,7 +87,8 @@ def wiki_actor(wiki: Wiki) -> dict:
 def listing(wiki: Wiki, count: int, updated: datetime) -> dict:
     """A subwiki in the directory."""
     return {"id": wiki.ap_id, "type": "Group", "preferredUsername": wiki.name, "name": wiki.title,
-            "summary": html.escape(wiki.description), "url": wiki.url, "pageCount": count, "updated": iso(updated)}
+            "summary": html.escape(wiki.description), "url": wiki.url, "pageCount": count, "updated": iso(updated),
+            **({"contentLanguage": wiki.language} if wiki.language else {})}
 
 
 def source_of(text: str | None) -> dict:
@@ -156,11 +159,14 @@ def offered_picture(offer: PictureOffer) -> dict:
 
 def page_object(db: Session, page: Page) -> dict:
     wiki, revision = page.wiki, page.revision
+    with using(wiki.language):
+        content = pages.rendered(db, wiki, revision.source, absolute=True, title=page.title).html
     templates = [{"id": t.ap_id, "type": "Article", "name": t.title, "currentRevision": t.revision.ap_id}
                  for t in pages.template_pages(db, page) if t.revision]
     return {
         **origin(page),
         **({"templates": templates} if templates else {}),
+        **({"nameMap": {wiki.language: page.title}} if wiki.language else {}),       # says the language, also to other software
         "id": page.ap_id,
         "type": "Article",
         "name": page.title,
@@ -170,7 +176,7 @@ def page_object(db: Session, page: Page) -> dict:
         "to": [wiki.ap_id] if is_template(page.title) else [wiki.ap_id, PUBLIC],
         "cc": [wiki.followers_url],
         "url": pages.home_url(page),
-        "content": pages.rendered(db, wiki, revision.source, absolute=True, title=page.title).html,
+        "content": content,
         "mediaType": "text/html",
         "source": source_of(revision.source),
         "license": revision.license,

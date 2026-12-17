@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from . import urls
 from .config import settings
+from .lang import written_in
 from .models import KeyValue, Listing, Page, Wiki, utcnow
 from .wikitext import WIKI_NAME_RE, clean_line, plain_text
 
@@ -27,6 +28,7 @@ class Entry:
     description: str
     pages: int | None            # None: its server doesn't say
     updated_at: datetime | None
+    language: str = ""
 
     @property
     def path(self) -> str:
@@ -43,13 +45,13 @@ def here(db: Session) -> list[tuple[Wiki, int, datetime]]:
 
 def entries(db: Session, text: str = "", order: str = "recent") -> list[Entry]:
     from .ap.remote import is_blocked
-    found = [Entry(w.name, w.domain, w.title, w.description, n, updated) for w, n, updated in here(db)]
+    found = [Entry(w.name, w.domain, w.title, w.description, n, updated, w.language) for w, n, updated in here(db)]
     gone = {f"{name}@{domain}" for name, domain in db.execute(select(Wiki.name, Wiki.domain).where(
         Wiki.local.is_(False), Wiki.deleted | Wiki.moved_to.is_not(None)))}
-    away = [Entry(r.name, r.domain, r.title, r.description, r.pages, r.updated_at)
+    away = [Entry(r.name, r.domain, r.title, r.description, r.pages, r.updated_at, r.language)
             for r in db.scalars(select(Listing).where(Listing.pages >= MIN_PAGES)) if f"{r.name}@{r.domain}" not in gone]
     # Servers from before there was a directory can't say what's in theirs.
-    away += [Entry(w.name, w.domain, w.title, w.description, None, None) for w in db.scalars(select(Wiki).where(
+    away += [Entry(w.name, w.domain, w.title, w.description, None, None, w.language) for w in db.scalars(select(Wiki).where(
         Wiki.local.is_(False), Wiki.deleted.is_(False), Wiki.moved_to.is_(None), Wiki.directory_url.is_(None)))]
     blocked = {d for d in {e.domain for e in away} if is_blocked(db, d)}
     found += [e for e in away if e.domain not in blocked]
@@ -90,6 +92,7 @@ def refresh(db: Session, url: str) -> None:
             count, updated = item.get("pageCount"), parse_time(item.get("updated"))
             rows[name] = Listing(name=name, domain=domain, title=clean_line(text_of(item.get("name")), 100) or name,
                                  description=plain_text(text_of(item.get("summary")), 500),
+                                 language=written_in(item.get("contentLanguage")),
                                  pages=max(0, min(count, 10**9)) if isinstance(count, int) else 0,
                                  updated_at=min(updated, utcnow()) if updated else None)
     except FetchError:

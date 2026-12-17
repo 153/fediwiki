@@ -20,7 +20,19 @@ def main(argv: list[str] | None = None) -> None:
     down = commands.add_parser("download", help="save a whole subwiki to a file")
     down.add_argument("wiki")
     down.add_argument("file")
+    commands.add_parser("texts", help="for developers: bring the translations up to date with the code, or start one") \
+        .add_argument("language", nargs="?", help="a code like de, to start that language")
     args = parser.parse_args(argv)
+
+    if args.command == "texts":
+        from . import lang, phrases
+        paths = [lang.FOLDER / f"{args.language}.po"] if args.language else sorted(lang.FOLDER.glob("*.po"))
+        if args.language and args.language not in lang.WRITTEN:
+            sys.exit("Give the language's code, like de.")
+        for path in paths:
+            total, lacking = phrases.update(path)
+            print(f"{path.name}: {total} texts, {lacking} to translate")
+        return
 
     if args.command == "serve":
         import uvicorn
