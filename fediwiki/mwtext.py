@@ -39,6 +39,8 @@ class Site:
     host: str = ""
     namespaces: dict[str, tuple[int, str]] = field(default_factory=dict)    # by lower-case name: number, usual name
     titles: dict[str, str] = field(default_factory=dict)                    # the titles they had, and have here
+    templates: dict[str, tuple[str, bool]] = field(default_factory=dict)    # those that are imported, by lower-case name:
+    #                                                                         name here, and if it needs lines of its own
 
     def namespace(self, title: str) -> tuple[int, str, str]:
         """(number, its usual name, the rest of the title). 0 for an ordinary page."""
@@ -77,11 +79,29 @@ class Converted:
     text: str
     templates: set[str] = field(default_factory=set)        # kept as they were written
     pictures: dict[str, str] = field(default_factory=dict)  # name here: name there
+    called: set[str] = field(default_factory=set)           # the imported templates it uses, by lower-case name
+    complete: bool = True                                   # for a template: nothing in it was too complex
 
 
-def convert(text: str, title: str, site: Site, redirect: bool = False) -> Converted:
+def shown_part(text: str) -> str:
+    """What a template's page shows on others, without its documentation."""
+    if only := re.findall(r"<onlyinclude>(.*?)</onlyinclude>", text, re.I | re.S):
+        return "".join(only)
+    text = re.sub(r"<noinclude>.*?(</noinclude>|\Z)", "", text, flags=re.I | re.S)
+    return re.sub(r"</?includeonly\s*/?>|<noinclude\s*/>", "", text, flags=re.I)
+
+
+def has_own(name: str) -> bool:
+    """Whether a template's calls are turned into something else here, so that it isn't needed."""
+    return bool(_NOTHING_RE.fullmatch(name) or name in _PAGES or name in _AS_IS or name in _DATES or name in _OWN
+                or name.startswith("cite ") or re.match(r"infobox\b|.*\binfobox$", name))
+
+
+def convert(text: str, title: str, site: Site, redirect: bool = False, template: bool = False) -> Converted:
     """`redirect`: the export says that this is one, in whatever language."""
-    page = _Page(title, site)
+    page = _Page(title, site, template)
+    if template:
+        text = shown_part(text)
     text = re.sub("[\x00-\x08\x0b-\x1f\x7f]", "", text.replace("\r\n", "\n"))
     m = re.match(r"\s*#(redirect|\w+)\s*:?\s*\[\[([^\[\]|\n]+)[^\[\]\n]*\]\]", text, re.I)
     if m and (redirect or m[1].lower() == "redirect"):
@@ -94,7 +114,8 @@ def convert(text: str, title: str, site: Site, redirect: bool = False) -> Conver
         log.exception("couldn't convert %r", title)
         page.templates.add("(the whole page)")
         out = fence(text, "mediawiki")
-    return Converted(out.strip() + "\n" if out.strip() else "", page.templates, page.pictures)
+    complete = not page.templates and not page.too_complex and bool(out.strip()) and all(blank in out for blank in page.blanks)
+    return Converted(out.strip() + "\n" if out.strip() else "", page.templates, page.pictures, page.called, complete)
 
 
 # ---- small things -----------------------------------------------------------------------------------
@@ -232,14 +253,20 @@ _AS_IS = {"nowrap", "nobr", "small", "smaller", "big", "larger", "center", "stro
           "nobold", "noitalic"}
 _DATES = {"birth date", "birth date and age", "death date", "death date and age", "start date", "start date and age", "end date",
           "film date", "dob", "bda"}
+_OWN = {"!", "=", "lang", "transl", "transliteration", "quote", "blockquote", "cquote", "quotation", "convert", "cvt", "citation needed", "cn",
+        "fact", "ubl", "unbulleted list", "hlist", "flat list", "url", "official website", "official", "citation", "navbox", "sitename",
+        "pagename"}
 _NO_ROW_RE = re.compile(r"(.*[ _])?(size|width|upright|alt|style|class|color|colour|bgcolor)|.*(size|style|color|colour)", re.I)
 _PICTURE_KEYS = {"image", "image1", "image name", "img", "photo", "picture", "logo", "cover"}
 _CAPTION_KEYS = {"caption", "image caption", "caption1", "photo caption", "logo caption"}
 
 
 class _Page:
-    def __init__(self, title: str, site: Site):
-        self.title, self.site = title, site
+    def __init__(self, title: str, site: Site, template: bool = False):
+        self.title, self.site, self.template = title, site, template
+        self.blanks: list[str] = []                          # of a template
+        self.too_complex = False
+        self.called: set[str] = set()
         self.pieces: list[str] = []
         self.written: list[str] = []                         # the same pieces as they were in MediaWiki
         self.blocks: set[str] = set()                        # marks of those that need lines of their own
@@ -376,12 +403,37 @@ class _Page:
     # ---- templates ---------------------------------------------------------------------------------------------
 
     def _templates(self, text: str) -> str:
-        text = re.sub(r"\{\{\{[^{}|]*(?:\|([^{}]*))?\}\}\}", lambda m: m[1] or "", text)
+        n = 1
+        while n:
+            text, n = _BLANK_RE.subn(self._blank if self.template else lambda m: m[2] or "", text)
         for _ in range(MAX_NESTED):
             text, n = _TEMPLATE_RE.subn(lambda m: self._template(m[1]), text)
             if not n:
                 break
         return text
+
+    def _blank(self, m: re.Match) -> str:
+        name, default = " ".join(m[1].split()), one_line(self.inline(m[2] or ""))
+        if not name or len(name) > 80 or re.search(r"[{}|\n\x02]", name + default):
+            self.too_complex = True
+            return ""
+        self.blanks.append(f"{{{{{{{name}{'|' + default if default else ''}}}}}}}")
+        return self.keep(self.blanks[-1])
+
+    def _call(self, low: str, numbered: list[str], named: dict[str, str], written: str) -> str:
+        """One whose template is imported too."""
+        name, alone = self.site.templates[low]
+        parts = [name]
+        values = {str(n): v for n, v in enumerate(numbered, 1)} | named
+        for key, value in values.items():
+            value = self.inline(value) if value else ""
+            if "```" in value or not re.fullmatch(r"\w[\w .\-]{0,79}", key):
+                return self.as_code(name, written)
+            value = one_line(value)
+            parts.append(value if key.isdigit() and "=" not in value else f"{key}={value}")
+        self.called.add(low)
+        call = "{{" + "|".join(parts) + "}}"
+        return self.block(call, written) if alone else self.keep(call, written)
 
     def _template(self, content: str) -> str:
         parts = _split(content)
@@ -405,7 +457,7 @@ class _Page:
         if low == "=":
             return _EQUALS
         if low in ("pagename", "fullpagename", "subjectpagename", "subpagename", "basepagename"):
-            return self.title
+            return self.keep("{{PAGENAME}}") if self.template else self.title
         if low == "sitename":
             return self.site.name
         if _NOTHING_RE.fullmatch(low) or not low:
@@ -435,6 +487,10 @@ class _Page:
             return self._citation(named)
         if re.match(r"infobox\b|.*\binfobox$", low) and named and not any(numbered):
             return self._infobox(named, "{{" + content + "}}")
+        if low == "navbox" and (box := self._navbox(named, "{{" + content + "}}")):
+            return box
+        if low in self.site.templates:
+            return self._call(low, numbered, named, "{{" + content + "}}")
         return self.as_code(name.partition(":")[0] if name.startswith("#") else name, "{{" + content + "}}")
 
     def _citation(self, about: dict[str, str]) -> str:
@@ -449,6 +505,24 @@ class _Page:
                 f"p. {get('page')}" if get("page") else f"pp. {get('pages')}" if get("pages") else "",
                 f"ISBN {get('isbn')}" if get("isbn") else ""]
         return ". ".join(p.rstrip(".") for p in (who, *rest) if p) + "."
+
+    def _navbox(self, about: dict[str, str], written: str) -> str:
+        def links(value: str) -> str:
+            lines = [re.sub(r"^[*#:;]+\s*", "", line.strip()) for line in value.split("\n")]
+            return one_line(self.inline(" · ".join(line for line in lines if line), " "))
+        rows = [f"title: {links(about['title'])}"] if about.get("title") else []
+        if about.get("above"):
+            rows.append(links(about["above"]))
+        for n in range(1, 51):
+            group, value = about.get(f"group{n}", ""), about.get(f"list{n}", "")
+            if value:
+                name = re.sub(r"[:\[\]]", "", self.plain(group)).strip()[:80]
+                rows.append(f"{name}: {links(value)}" if name else links(value))
+        if about.get("below"):
+            rows.append(links(about["below"]))
+        text = "\n".join(rows)
+        # One inside another can't be shown.
+        return "" if not rows or "```" in text or "navbox" in text.lower() and "{{" in text else self.block(fence(text, "navbox"), self.as_written(written))
 
     def _infobox(self, about: dict[str, str], written: str) -> str:
         title, picture, caption, rows = "", "", "", []
@@ -844,5 +918,6 @@ _LANGUAGES = set("ar bg ca cs da de el en eo es et eu fa fi fr gl he hi hr hu id
                  "simple sk sl sr sv th tr uk vi zh".split())
 _RAW_RE = re.compile(r"<!--.*?(?:-->|\Z)|<(nowiki|pre|syntaxhighlight|source|math|gallery|score|timeline|templatedata|graph|mapframe)\b"
                      r"([^<>]*?)(?:/>|>(.*?)(?:</\1\s*>|\Z))", re.I | re.S)
+_BLANK_RE = re.compile(r"\{\{\{([^{}|]*)(?:\|([^{}]*))?\}\}\}")
 _TEMPLATE_RE = re.compile(r"\{\{((?:[^{}]|\{(?!\{)|\}(?!\}))*)\}\}")
 _LABELLED_RE = re.compile("\\[((?:https?:)?//[^\\s\\[\\]<>\"\x00-\x1f]+|mailto:[^\\s\\[\\]<>\"\x00-\x1f]+)(?:[ \t]+([^\\]\n]*))?\\]", re.I)

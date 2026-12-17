@@ -19,7 +19,7 @@ from .db import SessionLocal
 from .errors import ServiceError
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, normalize_text, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, is_template, normalize_text, title_key
 
 # Edits to subwikis here are settled strictly one at a time.
 LOCK = threading.RLock()
@@ -77,8 +77,8 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         raise ServiceError(f"The page is too long: at most {wiki.max_source_bytes // 1000} KB.", 413)
     if page is not None and base is None:
         raise ServiceError("The version this edit started from is missing. Open the page and edit it again.")
-    if base is not None and _leaves_category(base.title, title):
-        raise ServiceError(CATEGORY_TITLE)
+    if base is not None and (problem := _wrong_kind(base.title, title)):
+        raise ServiceError(problem)
     if base is not None and title != base.title and not wikis.can_rename(db, author, wiki):
         raise ServiceError(f"{wikis.RENAME_REFUSED[wiki.rename_policy]} The title is back to what it was. Save again to keep "
                            "the rest of your edit.", 403)
@@ -115,8 +115,20 @@ CATEGORY_TITLE = ("A page about a category keeps its title, and other pages can'
                   "the pages that are in it.")
 
 
-def _leaves_category(old: str, new: str) -> bool:
-    return (is_category(old) or is_category(new)) and title_key(old) != title_key(new)
+TEMPLATE_TITLE = ("A template's title starts with “Template:”, and other pages' titles can't. To turn a page into a template, start "
+                  "a new one with its text.")
+
+
+def _wrong_kind(old: str, new: str) -> str:
+    """Why a page can't go from one title to the other. Empty if it can."""
+    if (is_category(old) or is_category(new)) and title_key(old) != title_key(new):
+        return CATEGORY_TITLE
+    return TEMPLATE_TITLE if is_template(old) != is_template(new) else ""
+
+
+def starts_template(db: Session, edit: Edit) -> bool:
+    """A template shows in many pages at once, so it's for moderators to start one. It's locked from then on."""
+    return edit.page is None and is_template(edit.title) and not wikis.can_moderate(db, edit.author, edit.wiki)
 
 
 def withdraw(db: Session, author: User, edit: Edit) -> None:
@@ -152,7 +164,8 @@ def decide(db: Session, edit: Edit) -> None:
             base = _base(db, edit) if edit.page is not None else None
             found = wikis.spam_found(db, edit.wiki, edit.author, f"{edit.title}\n{edit.summary}\n{edit.source}",
                                      f"{base.title}\n{base.source}" if base else "")
-            if why := wikis.why_review(db, edit.wiki, edit.author) or (found and "The subwiki's spam filter stopped this edit."):
+            if why := wikis.why_review(db, edit.wiki, edit.author) or (found and "The subwiki's spam filter stopped this edit.") \
+                    or (starts_template(db, edit) and "Templates show in many pages, so a moderator looks at each new one."):
                 edit.flag = found
                 _hold(db, edit, why)
             else:
@@ -169,7 +182,7 @@ def approve(db: Session, moderator: User, edit: Edit) -> None:
         _reload_held(db, edit)
         try:
             _check(db, edit, again=True)
-            if edit.page is not None and edit.page.protected:
+            if starts_template(db, edit) or (edit.page is not None and edit.page.protected):
                 wikis.require_moderator(db, moderator, edit.wiki)
             if _renames(db, edit) and not any(wikis.can_rename(db, u, edit.wiki) for u in (edit.author, moderator)):
                 raise ServiceError(f"This edit renames the page. {wikis.RENAME_REFUSED[edit.wiki.rename_policy]}", 403)
@@ -271,7 +284,7 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
     if page is None:
         if title_taken(db, wiki, title):
             raise Refused("title-taken")
-        page = Page(wiki_id=wiki.id, title=title, title_key=title_key(title))
+        page = Page(wiki_id=wiki.id, title=title, title_key=title_key(title), protected=is_template(title))
         page.wiki = wiki
         db.add(page)
         db.flush()
@@ -293,7 +306,7 @@ def _apply(db: Session, edit: Edit, accepted_by: str) -> None:
             _accept(db, edit, page, current)
             return
         if title_key(title) != page.title_key:
-            if page.title_key == title_key(HOME) or _leaves_category(page.title, title):
+            if page.title_key == title_key(HOME) or _wrong_kind(page.title, title):
                 raise Refused("not-permitted")                       # these keep their titles
             if title_taken(db, wiki, title, page):
                 raise Refused("title-taken")
@@ -412,8 +425,8 @@ def rename(db: Session, moderator: User, page: Page, title: str, note: str = "")
             raise ServiceError("That's the title it already has.")
         if page.title_key == title_key(HOME):
             raise ServiceError("The front page can't be renamed.")
-        if _leaves_category(old, title):
-            raise ServiceError(CATEGORY_TITLE)
+        if problem := _wrong_kind(old, title):
+            raise ServiceError(problem)
         if title_taken(db, page.wiki, title, page):
             raise ServiceError(REASONS["title-taken"])
         current = db.get(Revision, page.revision_id)

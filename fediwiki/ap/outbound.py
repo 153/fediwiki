@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .. import urls
 from ..accounts import wikibot
 from ..models import Comment, Delivery, Edit, File, Follow, Message, Page, PictureOffer, Revision, User, Wiki, utcnow
-from ..wikitext import lines_html
+from ..wikitext import is_template, lines_html
 from . import PUBLIC, iso, serialize
 
 
@@ -223,7 +223,7 @@ def announce_page(db: Session, page: Page, created: bool = False) -> None:
     if not has_remote_followers(db, page.wiki):
         return
     _announce(db, page.wiki, page_activity(db, page, "Create" if created else "Update"))
-    if created:
+    if created and not is_template(page.title):       # nothing to read by itself
         _announce(db, page.wiki, page.ap_id)      # Mastodon only understands this plainer form
 
 

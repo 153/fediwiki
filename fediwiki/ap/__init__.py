@@ -27,6 +27,7 @@ CONTEXT = [
         "files": {"@id": "fw:files", "@type": "@id"},
         "page": {"@id": "fw:page", "@type": "@id"},
         "protected": "fw:protected",
+        "templates": {"@id": "fw:templates", "@container": "@list"},
         "revisions": {"@id": "fw:revisions", "@type": "@id"},
         "currentRevision": {"@id": "fw:currentRevision", "@type": "@id"},
         "baseRevision": {"@id": "fw:baseRevision", "@type": "@id"},

@@ -13,7 +13,7 @@ from .. import pages, urls
 from ..accounts import wikibot
 from ..config import settings
 from ..models import Comment, Edit, File, Message, Page, PictureOffer, Revision, User, Version, Wiki
-from ..wikitext import lines_html
+from ..wikitext import is_template, lines_html
 from . import CONTEXT, PUBLIC, iso
 
 MARKDOWN = "text/markdown"
@@ -156,17 +156,21 @@ def offered_picture(offer: PictureOffer) -> dict:
 
 def page_object(db: Session, page: Page) -> dict:
     wiki, revision = page.wiki, page.revision
+    templates = [{"id": t.ap_id, "type": "Article", "name": t.title, "currentRevision": t.revision.ap_id}
+                 for t in pages.template_pages(db, page) if t.revision]
     return {
         **origin(page),
+        **({"templates": templates} if templates else {}),
         "id": page.ap_id,
         "type": "Article",
         "name": page.title,
         "attributedTo": wikibot(db).ap_id,
         "audience": wiki.ap_id,
-        "to": [wiki.ap_id, PUBLIC],
+        # A template is nothing to read by itself. Lemmy would make a post of it if it were addressed to everyone.
+        "to": [wiki.ap_id] if is_template(page.title) else [wiki.ap_id, PUBLIC],
         "cc": [wiki.followers_url],
         "url": pages.home_url(page),
-        "content": pages.rendered(db, wiki, revision.source, absolute=True).html,
+        "content": pages.rendered(db, wiki, revision.source, absolute=True, title=page.title).html,
         "mediaType": "text/html",
         "source": source_of(revision.source),
         "license": revision.license,

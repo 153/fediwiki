@@ -12,7 +12,7 @@ from datetime import timedelta
 import httpx
 from sqlalchemy import delete, select
 
-from .. import directory, editing, messages, pictures
+from .. import directory, editing, messages, pages, pictures
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
@@ -192,6 +192,12 @@ def refresh_watched(limit: int = 20) -> None:
                 db.commit()
 
 
+def index_waiting() -> None:
+    with SessionLocal() as db:
+        while pages.index_waiting(db):
+            time.sleep(0.05)                          # let others write
+
+
 def fill_copied_texts(limit: int = 10) -> None:
     """A fork starts with the original's history. The texts this server didn't have follow a few at a time."""
     with SessionLocal() as db:
@@ -273,7 +279,7 @@ class Worker:
     def _jobs(self) -> None:
         tidied, looked, turn = 0.0, time.monotonic(), 0
         while not self._stop.wait(2.0):
-            jobs = [resend_unanswered, confirm_authors, editing.unlock_expired, pictures.fetch_waiting]
+            jobs = [resend_unanswered, confirm_authors, editing.unlock_expired, pictures.fetch_waiting, index_waiting]
             if turn % 5 == 0:
                 jobs += [fill_copied_texts, refresh_directories]
             turn += 1

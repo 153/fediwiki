@@ -187,6 +187,7 @@ class Page(Base):
     fetched_at: Mapped[datetime | None]
     comments_url: Mapped[str | None]                           # for copies: where the talk page's comments are
     talk_fetched_at: Mapped[datetime | None]
+    index_again: Mapped[bool] = mapped_column(default=False, index=True)     # a template it uses has changed
     wiki: Mapped[Wiki] = relationship()
     revision: Mapped["Revision | None"] = relationship(foreign_keys=[revision_id], post_update=True)
 
@@ -401,7 +402,7 @@ class Logo(Base):
 
 class Link(Base):
     """A link in the current text of a page. `wiki` is name@domain, so it works for any server.
-    Pictures count too: their title is like "File:loaf.jpg", which no page can have."""
+    Pictures count too: their title is like "File:loaf.jpg", which no page can have. So do the templates it uses."""
     __tablename__ = "links"
     __table_args__ = (Index("ix_links_target", "wiki", "title_key"),)
 

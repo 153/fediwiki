@@ -19,7 +19,7 @@ from .config import settings
 from .errors import ServiceError
 from .merge import Merged, merge3
 from .models import Alias, Edit, File, Page, Revision, User, Version, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_template, template_of, title_key
 
 MAX_PICTURES = 30
 
@@ -146,6 +146,10 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
         title = clean_title(title)
     except TitleError as e:
         raise ServiceError(str(e)) from None
+    if is_template(title) != is_template(page.title):
+        raise ServiceError(editing.TEMPLATE_TITLE)
+    if is_template(title) and not wikis.can_moderate(db, user, wiki):
+        raise ServiceError("Only the subwiki's moderators can fork a template into it.", 403)
     missing = []
     if not page.wiki.local:
         try:
@@ -158,6 +162,9 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
     history = [r for r in reversed(pages.history(db, page)) if r.number <= original.number]
     if len(history) < original.number:
         missing.append("some older versions")
+    if not is_template(title) and (absent := [template_of(t.title) for t in pages.template_pages(db, page)
+                                             if pages.find(db, wiki, t.title) is None]):
+        missing.append(f"{len(absent)} template{'' if len(absent) == 1 else 's'} ({', '.join(absent[:5])}), which a moderator can fork too")
     pictures, lost = _pictures(db, page, original.source)
     if lost:
         missing.append(f"{len(lost)} picture{'' if len(lost) == 1 else 's'} ({', '.join(lost[:5])})")
@@ -177,7 +184,7 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
         except editing.Refused as e:
             db.rollback()
             raise ServiceError(editing.REASONS[e.reason] + (" Pick another one." if e.reason == "title-taken" else "")) from None
-        copy = Page(wiki_id=wiki.id, title=title, title_key=title_key(title), fork_of=page.ap_id,
+        copy = Page(wiki_id=wiki.id, title=title, title_key=title_key(title), fork_of=page.ap_id, protected=is_template(title),
                     fork_revision=original.ap_id, fork_number=original.number, fork_title=page.title,
                     fork_wiki=f"{page.wiki.name}@{page.wiki.domain}")
         copy.wiki = wiki

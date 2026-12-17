@@ -225,6 +225,17 @@ function setUpEditor(form) {
     },
     rule() { block("---"); },
     gallery() { block("```gallery\n\u0001picture.jpg\u0001 | What it shows\nanother.jpg | What it shows\n```"); },
+    // At the end of the page, but before its categories.
+    navbox() {
+      const lines = text.value.trimEnd().split("\n");
+      let n = lines.length;
+      while (n && /^(category:.*|\s*)$/i.test(lines[n - 1])) n--;
+      const at = lines.slice(0, n).join("\n").length, after = text.value.slice(at).trim();
+      const start = `${at ? "\n\n" : ""}\`\`\`navbox\ntitle: `, name = "Title";
+      insert(`${start}${name}\nName of a group: [[First page]] · [[Second page]]\n\`\`\`\n${after ? `\n${after}\n` : ""}`, at, text.value.length);
+      text.setSelectionRange(at + start.length, at + start.length + name.length);
+      text.scrollTop = text.scrollHeight;
+    },
     // At the top of the page, where the text goes around it.
     infobox() {
       const title = form.elements.title.value.trim() || "Title";
@@ -284,9 +295,10 @@ function setUpEditor(form) {
   function typed() {
     if (text.selectionStart !== text.selectionEnd) return null;
     const before = text.value.slice(Math.max(0, text.selectionStart - 200), text.selectionStart);
-    const m = before.match(/\[\[([^[\]|#\n]+)$/) || (inCategory() && before.match(/([^\n]*)$/));
+    const m = before.match(/\[\[([^[\]|#\n]+)$/) || before.match(/(?<!\{)\{\{([^{}|#:\n]+)$/) || (inCategory() && before.match(/([^\n]*)$/));
     return m ? m[1] : null;
   }
+  const inTemplate = () => /(?<!\{)\{\{[^{}|#:[\]\n]+$/.test(text.value.slice(Math.max(0, text.selectionStart - 200), text.selectionStart));
   const inCategory = () => /(^|\n)category:[^[\]|#\n]*$/i.test(text.value.slice(0, text.selectionStart));
   function hide() { list.hidden = true; choices = []; }
   // Where the cursor is inside the text box: lay the same text out in a hidden copy, and measure that.
@@ -326,8 +338,8 @@ function setUpEditor(form) {
       insert(choices[Math.max(i, 0)].replace(/^Category:/, "Category: "), at - word.length, at);
       return hide();
     }
-    const closed = text.value.slice(at, at + 2) === "]]";
-    insert(choices[i] + (closed ? "" : "]]"), at - word.length, at);
+    const end = inTemplate() ? "}}" : "]]", closed = text.value.slice(at, at + 2) === end;
+    insert(choices[i] + (closed ? "" : end), at - word.length, at);
     if (closed) text.setSelectionRange(text.selectionStart + 2, text.selectionStart + 2);
     hide();
   }
@@ -335,9 +347,11 @@ function setUpEditor(form) {
     const word = typed(), mine = ++asked;
     if (!word || !word.trim()) return hide();
     try {
-      const query = new URLSearchParams({ q: word, wiki: form.dataset.wiki });
-      const found = await (await fetch(`/api/titles?${query}`)).json();
+      const template = inTemplate();
+      const query = new URLSearchParams({ q: (template ? "Template:" : "") + word, wiki: form.dataset.wiki });
+      let found = await (await fetch(`/api/titles?${query}`)).json();
       if (mine !== asked) return;
+      if (template) found = found.filter((t) => t.startsWith("Template:")).map((t) => t.slice(9));
       // On a "Category:" line, Enter has to be able to leave a new name as it is.
       choices = inCategory() && found.length === 1 && found[0].slice(9) === word.slice(9).trim() ? [] : found;
       chosen = inCategory() ? -1 : 0;
@@ -447,6 +461,7 @@ function setUpEditor(form) {
     const mine = asking = new AbortController(), source = text.value, body = new FormData(), began = performance.now();
     body.set("csrf", form.elements.csrf.value);
     body.set("handle", form.dataset.wiki);
+    body.set("title", form.elements.title.value);
     body.set("source", source);
     if (form.elements.section) {
       body.set("section", form.elements.section.value);

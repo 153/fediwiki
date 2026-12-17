@@ -1,6 +1,6 @@
-"""The parts of wiki text beyond plain Markdown: infoboxes, galleries, coloured code and maths.
+"""The parts of wiki text beyond plain Markdown: infoboxes, navboxes, galleries, coloured code and maths.
 
-Infoboxes and galleries are written as blocks of code with a name, so that software that doesn't know them
+Infoboxes, navboxes and galleries are written as blocks of code with a name, so that software that doesn't know them
 shows what was written and nothing is lost.
 """
 
@@ -27,8 +27,8 @@ try:
 except ImportError:
     lexers = None
 
-BOXES = ("infobox", "gallery")
-MAX_ROWS = 300                      # in one infobox or gallery
+BOXES = ("infobox", "navbox", "gallery")
+MAX_ROWS = 300                      # in one of them
 
 
 # ---- pictures --------------------------------------------------------------------------------------
@@ -110,6 +110,32 @@ def _infobox(text: str) -> list[Token]:
             _close("box_body", "tbody"), _close("box", "table")]
 
 
+def _navbox(text: str) -> list[Token]:
+    """Links to related pages, across the end of a page. Its title folds it."""
+    title, folded, rows = "", False, []
+    for line in text.split("\n")[:MAX_ROWS]:
+        if not line.strip():
+            continue
+        m = _FIELD_RE.fullmatch(line.strip())
+        name, value = (m[1].strip(), (m[2] or "").strip()) if m else ("", line)
+        if name.casefold() == "title" and value and not title:
+            title = value
+        elif name.casefold() == "folded" and value.casefold() in ("yes", "no"):
+            folded = value.casefold() == "yes"
+        elif m and value:
+            rows += [_open("box_row", "tr"), _open("box_cell", "th"), _words(name), _close("box_cell", "th"),
+                     _open("box_cell", "td"), _words(value), _close("box_cell", "td"), _close("box_row", "tr")]
+        else:
+            tag = "th" if m else "td"
+            rows += [_open("box_row", "tr"), _open("box_cell", tag, **{"colspan": "2"} | ({"class": "part"} if m else {})),
+                     _words(name or value), _close("box_cell", tag), _close("box_row", "tr")]
+    table = [_open("box", "table"), _open("box_body", "tbody"), *rows, _close("box_body", "tbody"), _close("box", "table")] if rows else []
+    if not title:
+        return [_open("navbox", "section", **{"class": "navbox"}), *table, _close("navbox", "section")]
+    return [_open("navbox", "details", **{"class": "navbox"} | ({} if folded else {"open": ""})), _open("navbox_title", "summary"),
+            _words(title), _close("navbox_title", "summary"), *table, _close("navbox", "details")]
+
+
 def _gallery(text: str) -> list[Token]:
     out = [_open("gallery", "ul", **{"class": "gallery"})]
     for line in text.split("\n")[:MAX_ROWS]:
@@ -128,7 +154,7 @@ def _boxes(state: StateCore) -> None:
     for token in state.tokens:
         name = token.info.strip().casefold() if token.type == "fence" else ""
         if name in BOXES:
-            made = (_infobox if name == "infobox" else _gallery)(token.content)
+            made = {"infobox": _infobox, "navbox": _navbox, "gallery": _gallery}[name](token.content)
             for t in made:
                 t.map = token.map
             out += made
@@ -141,7 +167,7 @@ _FENCE_RE = re.compile(r" {0,3}(`{3,}|~{3,})\s*(.*)")
 
 
 def lines_with_kind(text: str) -> Iterator[tuple[str, str]]:
-    """Each line of a page, and what it's part of: "" for ordinary text, "code", "infobox" or "gallery"."""
+    """Each line of a page, and what it's part of: "" for ordinary text, "code", or one of BOXES."""
     mark, kind = "", ""
     for line in text.split("\n"):
         m = _FENCE_RE.fullmatch(line)

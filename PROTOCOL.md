@@ -67,6 +67,7 @@ later examples leave out:
       "files": {"@id": "fw:files", "@type": "@id"},
       "page": {"@id": "fw:page", "@type": "@id"},
       "protected": "fw:protected",
+      "templates": {"@id": "fw:templates", "@container": "@list"},
       "revisions": {"@id": "fw:revisions", "@type": "@id"},
       "currentRevision": {"@id": "fw:currentRevision", "@type": "@id"},
       "baseRevision": {"@id": "fw:baseRevision", "@type": "@id"},
@@ -224,6 +225,9 @@ A `Group` actor, as in FEP-1b12, with:
 - `forks`, and in a fork `forkedFrom` and `forkedRevision`, are explained in section 15.
 - `oldTitles` has the titles the page used to have that still lead to it. A moderator can remove one, so servers with
   copies MUST drop those that are no longer listed.
+- `templates`, if there, lists the templates that the page uses, also those inside other templates (section 4). Each is
+  an `Article` with its `id`, `name`, and the `id` of its `currentRevision`. A server with a copy of the page fetches
+  those it doesn't have in that version. Receivers MUST check that each is the same subwiki's.
 - `protected` is `true` if only moderators may edit the page. Like `editPolicy`, it's a hint.
 - `source` is the page's real text. Servers SHOULD render it themselves, and MUST sanitise `content` if
   they show that instead.
@@ -284,7 +288,17 @@ what it says.
   page's home server, wherever the page is read.
 - A page titled `Category:Bread` is the text about that category. The categories it's in are the ones this category is
   inside. It keeps its title, and no other page can take one like it: an edit that tries is refused (`not-permitted`).
-- Blocks of code named `infobox` and `gallery`, and formulas between dollar signs, are ordinary text to the protocol. A server
+- A page titled `Template:Bread` is a template: other pages of the same subwiki show its text where they say `{{Bread}}`
+  or `{{Bread|topic=baking|230}}`.
+  - Its blanks are written `{{{topic}}}`, `{{{1}}}`, or with a default `{{{topic|words}}}`. `{{PAGENAME}}` is the title
+    of the page that shows it. A line with only `{{end}}` ends what other pages show.
+  - In an `infobox` or `navbox`, a line that empty blanks leave without a value is left out.
+  - A template can use others. Servers MUST limit how deep and how many, and MUST stop at one that shows itself.
+  - A template's `Category:` lines count for the pages that show it.
+  - The `content` of a page has its templates filled in, for software that isn't a wiki. The `source` doesn't.
+  - An `Article` that's a template isn't addressed to the public, as it's nothing to read by itself.
+  - A page can't become a template, or stop being one (`not-permitted`).
+- Blocks of code named `infobox`, `navbox` and `gallery`, and formulas between dollar signs, are ordinary text to the protocol. A server
   that doesn't know them shows them as they were written.
 
 ## 5. Proposing an edit

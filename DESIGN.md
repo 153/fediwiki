@@ -85,9 +85,13 @@ The first `/` after the subwiki separates it from the title, so titles can conta
 - A link opens the page on the reader's own server, fetching a copy if needed. If the home server is
   down, the last copy is shown with its date.
 - Typing `[[` suggests known pages. A pasted page address becomes a wiki link.
-- Pages are written in Markdown with wiki links, categories (a line such as `Category: History`) and redirects. There are no
-  MediaWiki-style templates. Infoboxes and galleries are blocks with a name and one fact or picture on each line, so anyone can
+- Pages are written in Markdown with wiki links, categories (a line such as `Category: History`) and redirects.
+  Infoboxes, navboxes and galleries are blocks with a name and one fact, group or picture on each line, so anyone can
   read and change them, and software that doesn't know them shows the text.
+- **Templates** are pages whose text others show: `{{Bread}}` shows `Template:Bread`. They have blanks to fill in, and
+  nothing else: no conditions, sums or programs, which make MediaWiki's hard to read. A template's text is read by
+  itself, so a mistake in it can't break the rest of a page. Moderators start them and they're locked, because one
+  bad edit would show on every page that uses it.
 - A category can have a text of its own, on a page called `Category:History`. A category line in that text puts the category
   inside another.
 - Formulas are written in LaTeX and sent to the browser as MathML. Code is coloured on the server. Neither needs a script.
@@ -348,7 +352,7 @@ finding a page by its address, replies and answers, removing them, and private m
 
 ### Stage 5: bringing people in
 
-1. MediaWiki import, with history and credits. Simple infoboxes are converted. Other templates are kept as text and listed
+1. MediaWiki import, with history and credits. Simple infoboxes, navboxes and templates are converted. Others are kept as text and listed
    for someone to fix. As with other imports, a server admin approves it (built)
 2. Adding pictures to a subwiki from another server (built)
 3. An API for bots: keys that people can take back, limits, and a mark that lets recent changes hide their edits
@@ -368,7 +372,7 @@ pictures, and plugins.
 
 ### Left out on purpose
 
-MediaWiki-style templates. Live co-editing and private subwikis aren't in the first version. Editing from other
+Templates with conditions and programs, as MediaWiki has. Live co-editing and private subwikis aren't in the first version. Editing from other
 software, such as Mastodon, never will be.
 
 **Stage 1 is done when** two real servers pass an automated test in which a user on one follows a subwiki
@@ -402,7 +406,8 @@ else. Moving between servers can't be tried out properly without them.
 | Bringing changes between forks (6) | The text only. New pictures have to be added by hand |
 | Text of old versions in a fork (6) | Copied from the original's server over the next minutes if this server didn't have it |
 | Likes and reports from elsewhere (7) | Ignored |
-| MediaWiki import (12) | Pictures and talk pages don't come along. The page “Import notes” lists the missing pictures and the templates left as text. The file doesn't name the text's licence, so whoever imports it says, and the admin checks |
+| MediaWiki import (12) | Pictures and talk pages don't come along. The page “Import notes” lists the missing pictures and the templates that were too complex, which are left as text. The file doesn't name the text's licence, so whoever imports it says, and the admin checks |
+| Templates (4) | Only from the same subwiki. An old version of a page shows today's templates. Mastodon and Lemmy get a page with its templates filled in, but not again when only a template changes |
 | Authors of imported text (8) | Credited as people of the old wiki, with a link to their page there. They can't claim those versions with an account here |
 | Pictures in messages (7) | Can't be sent. Those from other software are shown as links |
 | Pictures | People can add them once they're past review. A newcomer's picture is refused, not held |

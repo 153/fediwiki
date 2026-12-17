@@ -12,6 +12,7 @@
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
+  {% if usage %}<p class="notice">This is a template, a text that other pages can show. Put it in a page with <code class="copy">{{ usage }}</code>. <a href="/page/{{ page.id }}/links">Pages that use it</a></p>{% endif %}
   {% if out.contents %}
   {% if out.lead %}<div class="text lead">{{ out.lead|safe }}</div>{% endif %}
   <details class="toc" open><summary>Contents</summary>

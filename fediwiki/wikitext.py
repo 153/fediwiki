@@ -20,7 +20,7 @@ from markdown_it.rules_block import StateBlock
 from markdown_it.rules_inline import StateInline
 from mdit_py_plugins.footnote import footnote_plugin
 
-from . import blocks, urls
+from . import blocks, transclude, urls
 from .config import settings
 
 HOME = "Home"                       # every subwiki's front page
@@ -121,7 +121,21 @@ def clean_title(title: str | None) -> str:
         if not name or name.startswith("!") or re.match(r"(category|file):", name, re.I):
             raise TitleError("That can't be the name of a category.")
         title = f"Category:{name}"
+    if is_template(title):
+        name = template_of(title)
+        if not name or name[0] in ":!" or re.match(r"(category|file|template):", name, re.I):
+            raise TitleError("That can't be the name of a template.")
+        title = f"Template:{name}"
     return title
+
+
+def is_template(title: str) -> bool:
+    """Whether this is the title of a template: see transclude.py."""
+    return title[:9].casefold() == "template:"
+
+
+def template_of(title: str) -> str:
+    return title[9:].strip()
 
 
 def is_category(title: str) -> bool:
@@ -136,6 +150,8 @@ def category_of(title: str) -> str:
 def title_key(title: str) -> str:
     """Titles that differ only in capitals or underscores are the same page."""
     key = " ".join(unicodedata.normalize("NFC", title).replace("_", " ").split()).casefold()
+    if is_template(key):
+        return f"template:{template_of(key)}"
     return f"category:{category_of(key)}" if is_category(key) else key
 
 
@@ -222,6 +238,7 @@ class Rendered:
     links: list[Target] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list)          # names of the pictures it shows
+    templates: list[str] = field(default_factory=list)      # titles of those it uses, also inside others and missing ones
     redirect: Target | None = None
 
     @property
@@ -235,7 +252,7 @@ class Rendered:
         return shown if len(shown) >= 3 else []
 
 
-def _add_category(env: dict, name: str) -> None:
+def add_category(env: dict, name: str) -> None:
     name = clean_line(name.replace("_", " "), MAX_TITLE)
     if name and title_key(name) not in {title_key(c) for c in env["categories"]}:
         env["categories"].append(name)
@@ -256,7 +273,7 @@ def _category_line(state: StateBlock, start: int, end: int, silent: bool) -> boo
         return True
     if state.level:
         return False
-    _add_category(state.env, m[1])
+    add_category(state.env, m[1])
     state.line = start + 1
     return True
 
@@ -271,7 +288,7 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
     kind, _, rest = inner.partition(":")
     if kind.casefold() == "category" and rest.strip():
         if not silent:
-            _add_category(env, rest)
+            add_category(env, rest)
     elif m1 := re.fullmatch(r":\s*category:\s*([^#]+)", inner, re.I):     # a link to it, as in MediaWiki
         if not silent:
             token = state.push("categorylink", "", 0)
@@ -300,6 +317,8 @@ _REDIRECT_RE = re.compile(r"\s*#redirect\s*\[\[([^\[\]\n|]{1,500})(?:\|[^\[\]\n]
 
 def _render_wikilink(renderer, tokens, idx, options, env) -> str:
     target, label = tokens[idx].meta["target"], tokens[idx].meta["label"]
+    if env.get("self") == target.key and not target.section and target.wiki == f"{env['name']}@{env['domain']}":
+        return f'<strong class="here">{html.escape(label)}</strong>'            # the page itself, in a navbox for example
     href, missing = env["href"](target), target in env["missing"]
     cls = "wikilink" + (" new" if missing else "")
     title = target.title or target.name
@@ -315,6 +334,14 @@ def _render_wikilink(renderer, tokens, idx, options, env) -> str:
 def _render_categorylink(renderer, tokens, idx, options, env) -> str:
     meta = tokens[idx].meta
     return f'<a class="wikilink" href="{html.escape(env["category"](meta["name"]))}">{html.escape(meta["label"])}</a>'
+
+
+def _render_templatelink(renderer, tokens, idx, options, env) -> str:
+    """One that can't be shown."""
+    meta = tokens[idx].meta
+    href = env["href"](Target(env["name"], env["domain"], meta["title"]))
+    return (f'<a class="wikilink {"new" if meta["missing"] else "template-problem"}" href="{html.escape(href)}" '
+            f'title="{html.escape(meta["problem"])}">{{{{{html.escape(template_of(meta["title"]))}}}}}</a>')
 
 
 def _render_file(renderer, tokens, idx, options, env) -> str:
@@ -368,6 +395,8 @@ def _parser() -> MarkdownIt:
     md.inline.ruler.before("link", "wikilink", _wikilink)
     md.block.ruler.before("heading", "category", _category_line, {"alt": ["paragraph", "reference", "blockquote", "list"]})
     blocks.add_to(md)
+    transclude.add_to(md)
+    md.add_render_rule("template_link", _render_templatelink)
     md.add_render_rule("wikilink", _render_wikilink)
     md.add_render_rule("categorylink", _render_categorylink)
     md.add_render_rule("wikifile", _render_file)
@@ -381,15 +410,24 @@ def _parser() -> MarkdownIt:
 _md = _parser()
 
 _TAGS = {"a", "p", "br", "hr", "strong", "em", "s", "code", "pre", "blockquote", "ul", "ol", "li", "h1", "h2",
-         "h3", "h4", "h5", "h6", "span", "sup", "sub", "table", "thead", "tbody", "tr", "th", "td", "img", "section"} | blocks.MATHS_TAGS
+         "h3", "h4", "h5", "h6", "span", "details", "summary", "sup", "sub", "table", "thead", "tbody", "tr", "th", "td", "img", "section"} | blocks.MATHS_TAGS
 _ATTRS = {"*": {"id", "class"}, "a": {"href", "title", "rel"}, "img": {"src", "alt", "title", "loading", "width"},
-          "ol": {"start"}, "th": {"colspan"}, "td": {"colspan"}, **blocks.MATHS_ATTRS}
+          "ol": {"start"}, "details": {"open"}, "th": {"colspan"}, "td": {"colspan"}, **blocks.MATHS_ATTRS}
 
 
-def _inline_text(token) -> str:
-    parts = []
+def _inline_text(token, written: bool = False) -> str:
+    """`written`: with templates as the page writes them, not what they say."""
+    parts, skip = [], 0
     for t in token.children or []:
-        if t.type in ("text", "code_inline", "maths"):
+        if written and t.type in ("template_open", "template_close"):
+            if t.type == "template_open" and not skip:
+                parts.append(t.content)
+            skip += 1 if t.type == "template_open" else -1
+        elif skip:
+            continue
+        elif t.type == "template_link":
+            parts.append(t.content if written else f"{{{{{template_of(t.meta['title'])}}}}}")
+        elif t.type in ("text", "code_inline", "maths"):
             parts.append(t.content)
         elif t.type in ("wikilink", "categorylink"):
             parts.append(t.meta["label"])
@@ -399,29 +437,33 @@ def _inline_text(token) -> str:
 
 
 def _headings(tokens) -> Iterator[tuple[int, str, str]]:
-    """(index of the token, id, text) of each heading. No two ids in a page are the same."""
+    """(index of the token, id, text) of each heading. No two ids in a page are the same. A template's headings
+    come last, so that the page's own keep their ids whatever it says."""
     used: set[str] = set()
-    for i, token in enumerate(tokens):
-        if token.type == "heading_open":
-            text = _inline_text(tokens[i + 1])
-            anchor = first = slug(text)
-            n = 1
-            while anchor in used:
-                n += 1
-                anchor = f"{first}_{n}"
-            used.add(anchor)
-            yield i, anchor, text
+    found: dict[int, tuple[str, str]] = {}
+    heads = [i for i, token in enumerate(tokens) if token.type == "heading_open"]
+    for i in sorted(heads, key=lambda i: bool(tokens[i].meta.get("template"))):
+        anchor = first = slug(_inline_text(tokens[i + 1], written=True))
+        n = 1
+        while anchor in used:
+            n += 1
+            anchor = f"{first}_{n}"
+        used.add(anchor)
+        found[i] = anchor, _inline_text(tokens[i + 1])
+    for i in heads:
+        yield (i, *found[i])
 
 
 def render(source: str, name: str, domain: str, *, files: str = "", edit: str = "", section_links: bool = False,
            missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False,
-           category_lines: bool = True) -> Rendered:
+           category_lines: bool = True, title: str = "", template: Callable[[str], str | None] | None = None) -> Rendered:
     """Render a page of the subwiki `name`@`domain`.
 
     `missing` picks out the links whose pages don't exist. `absolute` writes full addresses, for
     readers on other servers. `edit` is the address of the page's edit form, for a link at each section.
     `section_links` adds a link to each section, for copying. Without `category_lines`, "Category: History" is
-    ordinary text, as it should be in a comment.
+    ordinary text, as it should be in a comment. `title` is the page's own, and `template` gives the text of the
+    template with a title, or None. Without it, {{Bread}} is ordinary text.
     """
     out = Rendered()
 
@@ -434,12 +476,16 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
 
     env: dict = {"category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
                  "categories": out.categories, "href": href, "missing": set(), "edit": edit,
-                 "shown_files": out.files}
+                 "shown_files": out.files, "self": title_key(title) if title else ""}
+    if template is not None:
+        env["filler"] = transclude.Filler(template, title, env["self"])
     if m := _REDIRECT_RE.match(source):
         out.redirect = parse_target(m.group(1), name, domain)
         if out.redirect:
             out.links.append(out.redirect)
     tokens = _md.parse(source, env)
+    if template is not None:
+        out.templates += env["filler"].used.values()
     for i, anchor, text in _headings(tokens):
         tokens[i].attrSet("id", anchor)
         out.toc.append((int(tokens[i].tag[1]), anchor, text))
@@ -489,7 +535,7 @@ class Section:
 
 def find_section(source: str, anchor: str) -> Section | None:
     """Headings inside quotes and lists don't start sections."""
-    env = {"name": "page", "domain": settings.domain, "links": [], "categories": []}
+    env = {"name": "page", "domain": settings.domain, "links": [], "categories": [], "skip_templates": True}
     tokens = _md.parse(source, env)
     heads = sorted((tokens[i].map[0], int(tokens[i].tag[1]), name, text) for i, name, text in _headings(tokens)
                    if tokens[i].level == 0 and tokens[i].map)

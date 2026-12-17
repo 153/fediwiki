@@ -305,3 +305,72 @@ def test_changing_pictures_leaves_code_alone():
     text = "[[File:a.jpg|x]]\n```\n[[File:a.jpg]]\n```\n```gallery\na.jpg | a.jpg\n```\n```infobox\nimage: a.jpg\nName: a.jpg\n```"
     assert change_pictures(text, lambda name: "b.jpg") == \
         "[[File:b.jpg|x]]\n```\n[[File:a.jpg]]\n```\n```gallery\nb.jpg | a.jpg\n```\n```infobox\nimage: b.jpg\nName: a.jpg\n```"
+
+
+# ---- templates and navboxes ------------------------------------------------------------------------
+
+TEMPLATES = {
+    "Template:Bread": "```navbox\ntitle: Bread\nBasics: [[Flour]] · [[Rye]]\nMore: {{{more}}}\n{{{other|Other}}}: {{{1}}}\n```\nCategory: Breads\n\n{{end}}\nHow to use it.",
+    "Template:Stub": "*About {{{topic|something}}}.*[^1]\n\n[^1]: A note", "Template:Deg": "{{{1}}} °C", "Template:Loop": "x {{Loop}}",
+    "Template:Wrap": "{{Deg|{{{1}}}}} now", "Template:Open": "```\nnever closed", "Template:Part": "## Extra\n\nIts text", "Template:Name": "On [[{{PAGENAME}}]]",
+    "Template:Two": "{{Two a}}{{Two a}}", "Template:Two a": "{{Two b}}{{Two b}}", "Template:Two b": "{{Deg|1}}" * 200,
+}
+
+
+def filled(source, title="Rye", **more):
+    return render(source, "w", "a.net", title=title, template=TEMPLATES.get, **more)
+
+
+def test_navbox():
+    html = filled("```navbox\ntitle: Bread\nfolded: yes\nAll of them\nBasics: [[Flour]] · [[Rye]]\nOld:\n```").html
+    assert '<details class="navbox">' in html and "<summary>Bread</summary>" in html and "<th>Basics</th>" in html
+    assert '<strong class="here">Rye</strong>' in html and 'title="Flour"' in html              # where you are isn't a link
+    assert '<td colspan="2">All of them</td>' in html and '<th colspan="2" class="part">Old</th>' in html
+    assert '<details class="navbox" open' in filled("```navbox\ntitle: A\nB: c\n```").html
+    assert '<section class="navbox">' in filled("```navbox\nB: c\n```").html
+
+
+def test_templates():
+    out = filled("Before\n{{bread|more=[[Oat|oats]]}}\nafter".replace("bread", "Bread"))
+    assert out.categories == ["Breads"] and out.templates == ["Template:Bread"] and "How to use it" not in out.html
+    assert "<p>Before</p>" in out.html and "<p>after</p>" in out.html and ">oats</a>" in out.html
+    assert "<th>More</th>" not in filled("{{Bread}}").html and "Other" not in filled("{{Bread}}").html      # left without a value
+    assert "<p>It's 230 °C, <strong>5 °C now</strong>.</p>" in filled("It's {{Deg|230}}, **{{Wrap|5}}**.").html
+    out = filled("{{Stub\n| topic = [[Flour]] and *more*\n\n# not a heading\n}}\n\nMine.[^1]\n\n[^1]: My own")
+    assert "A note" in out.html and "My own" in out.html and not out.toc and "{{" not in out.html
+    assert "About something." in filled("{{Stub|topic=}}").html
+    assert 'class="here">Rye<' in filled("{{Name}}").html
+    # One mistake doesn't break the rest.
+    assert filled("{{Open}}\n\n*after*").html.endswith("<p><em>after</em></p>\n")
+    assert "A template can't show itself" in filled("{{Loop}}").html and "line of its own" in filled("see {{Bread}} here").html
+    assert 'wikilink new"' in filled("{{Nothing|x}}").html and "Template:Nothing" in filled("{{Nothing}}").html
+    for text in ("`{{Deg|1}}`", "```\n{{Deg|1}}\n```", "{{#if:x|y}}", "{{{Deg}}}", "{{<b>}}"):
+        assert "°C" not in filled(text).html and not filled(text).templates
+    assert "{{Deg|1}}" in render("{{Deg|1}}", "w", "a.net").html                                # a comment, for example
+    assert "&lt;script" in filled("{{Deg|<script>}}").html
+    out = filled(TEMPLATES["Template:Bread"], title="Template:Bread")                          # by itself it shows its blanks
+    assert "{{{more}}}" in out.html and "template-end" in out.html and "How to use it" in out.html
+
+
+def test_templates_and_sections():
+    source = "{{Stub\n| topic =\n# x\n}}\n\n{{Part}}\n\n## {{Deg|5}}\n\na\n\n## Extra\n\nb\n\n## End\n\nc\n"
+    out = filled(source, edit="/e")
+    assert [(a, t) for _, a, t in out.toc] == [("extra_2", "Extra"), ("deg_5", "5 °C"), ("extra", "Extra"), ("end", "End")]
+    assert re.findall(r"section=(\w+)", out.html) == ["deg_5", "extra", "end"]                  # not the template's
+    assert find_section(source, "extra").text == "## Extra\n\nb" and find_section(source, "deg_5").text.endswith("\n\na")
+
+
+def test_templates_have_limits():
+    import time
+    assert len(filled("{{Two}}").html) < 1_000_000 and "too many templates" in filled("{{Two}}").html
+    began = time.monotonic()
+    for text in ("{{" * 100_000, "{{a|" * 50_000 + "}}" * 50_000, "{{{" * 50_000 + "}}}" * 50_000, "{{Deg|1}} " * 20_000):
+        filled(text)
+    assert time.monotonic() - began < 20
+
+
+def test_template_titles():
+    assert clean_title("template: Bread_rolls") == "Template:Bread rolls"
+    for bad in ("Template:", "Template:Category:X", "Template:!x"):
+        with pytest.raises(TitleError):
+            clean_title(bad)

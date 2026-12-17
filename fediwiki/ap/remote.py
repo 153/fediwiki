@@ -28,7 +28,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import BlockedServer, Comment, Edit, Follow, Page, Revision, User, Wiki, utcnow
 from ..wikitext import (DOMAIN_RE, WIKI_NAME_RE, TitleError, block_text, clean_line, clean_lines, clean_title, digest,
-                        parse_wiki_address, plain_text, title_key)
+                        is_template, parse_wiki_address, plain_text, title_key)
 from . import ACCEPT, as_list, id_of, parse_time, text_of
 from .signatures import sign_request
 
@@ -562,6 +562,70 @@ def store_page(db: Session, wiki: Wiki, data: dict) -> Page:
     return page
 
 
+MAX_TEMPLATES = 50                           # fetched for one page
+TEMPLATE_PAUSE = 600                         # seconds before asking again for one that a server didn't have
+_no_template: dict[tuple[int, str], float] = {}
+
+
+def _store_templates(db: Session, wiki: Wiki, data: dict) -> None:
+    """Get the templates that a page from another server says it uses, if ours are missing or out of date."""
+    items = as_list(data.get("templates"))[:MAX_TEMPLATES]
+    if page := db.scalar(select(Page).where(Page.ap_id == id_of(data))):
+        listed = {id_of(i) for i in items}                   # it doesn't name those that have been deleted
+        for old in pages.template_pages(db, page)[:MAX_TEMPLATES]:
+            if old.ap_id not in listed and is_stale(db, old):
+                items.append({"id": old.ap_id})
+    for item in items:
+        ap_id = id_of(item)
+        if not isinstance(item, dict) or not ap_id or urls.host_of(ap_id) != urls.host_of(wiki.ap_id):
+            continue
+        page = db.scalar(select(Page).where(Page.ap_id == ap_id))
+        if page is not None and not page.deleted and page.revision and page.revision.ap_id == id_of(item.get("currentRevision")):
+            continue
+        try:
+            found = fetch(db, ap_id)
+            if not is_template(text_of(found.get("name"))):
+                continue
+            store_page(db, wiki, found)
+            db.commit()
+        except FetchError as e:
+            db.rollback()
+            log.info("couldn't get a template: %s", e)
+            if not e.gone:
+                return                                       # the page still shows, without them
+            if page is not None:
+                mark_deleted(db, page)
+                db.commit()
+
+
+def lacking_templates(db: Session, wiki: Wiki, titles: list[str]) -> list[str]:
+    """The ones we don't have, and haven't just asked for. At most ten."""
+    now = time.monotonic()
+    for key in [k for k, until in _no_template.items() if until < now]:
+        _no_template.pop(key, None)
+    if not titles or not reachable(wiki.domain):
+        return []
+    return [t for t in titles if (wiki.id, title_key(t)) not in _no_template and pages.find(db, wiki, t) is None][:10]
+
+
+def find_templates(db: Session, wiki: Wiki, titles: list[str]) -> bool:
+    """Ask for these. True if any came."""
+    came = False
+    for title in titles:
+        key = wiki.id, title_key(title)
+        if len(_no_template) < 50_000:
+            _no_template[key] = time.monotonic() + TEMPLATE_PAUSE
+        try:
+            if look_up(db, wiki, title) is not None:
+                came = True
+                _no_template.pop(key, None)
+        except FetchError:
+            db.rollback()
+            if not reachable(wiki.domain):
+                break
+    return came
+
+
 def mark_deleted(db: Session, page: Page) -> None:
     page.deleted, page.fetched_at = True, utcnow()
     pages.index(db, page, "")
@@ -581,6 +645,7 @@ def look_up(db: Session, wiki: Wiki, title: str) -> Page | None:
         raise
     page = store_page(db, wiki, data)
     db.commit()
+    _store_templates(db, wiki, data)
     return page
 
 
@@ -593,13 +658,16 @@ def is_stale(db: Session, page: Page) -> bool:
 
 @_retried
 def refresh(db: Session, page: Page) -> None:
+    data: dict = {}
     try:
-        store_page(db, page.wiki, fetch(db, page.ap_id or ""))
+        data = fetch(db, page.ap_id or "")
+        store_page(db, page.wiki, data)
     except FetchError as e:
         if not e.gone:
             raise
         mark_deleted(db, page)
     db.commit()
+    _store_templates(db, page.wiki, data)
 
 
 def _walk(db: Session, url: str | None, limit: int):

@@ -17,9 +17,10 @@ from xml.parsers import expat
 from .ap import parse_time
 from .config import settings
 from .errors import ServiceError
-from .mwtext import LEFT_OUT, Site, code_span, convert, fence, fit_title
-from .wikitext import HOME, clean_line, digest, normalize_text, title_key
+from .mwtext import LEFT_OUT, Site, code_span, convert, fence, fit_title, has_own
+from .wikitext import HOME, clean_line, digest, is_template, normalize_text, title_key
 
+MAX_TEMPLATE, MAX_TEMPLATES = 50_000, 5000          # characters in one that's looked at, and how many
 MAX_PAGE = 100_000_000              # characters in one page with its history, which is read in one go
 # Names that every MediaWiki knows, whatever its language.
 NAMESPACES = {-2: "Media", -1: "Special", 1: "Talk", 2: "User", 3: "User talk", 4: "Project", 5: "Project talk", 6: "File",
@@ -165,6 +166,7 @@ class Export:
         """What the wiki is, and what each page is called here."""
         reader = _Reader()
         found: list[tuple[str, int, bool]] = []
+        templates: dict[int, tuple[str, str]] = {}           # place in the file: title, text
         for page in self._pages(reader):
             try:
                 number = int(page["ns"])
@@ -176,6 +178,8 @@ class Export:
             usable = False
             if number % 2 or number < 0:
                 self.left_out["talk pages"] += 1
+            elif number == 10 and len(templates) < MAX_TEMPLATES and (rows := self._history(page)) and len(rows[-1]["text"]) <= MAX_TEMPLATE:
+                templates[len(found)] = title, rows[-1]["text"]
             elif number in LEFT_OUT:
                 self.left_out[KINDS.get(number, "other pages")] += 1
             elif not self._history(page):
@@ -216,6 +220,42 @@ class Export:
             taken[title_key(new)] = self.names[i] = self.site.titles[title] = new
             if title_key(new) != title_key(title) and number != 14:
                 self.renamed.append((title, new))
+        self._choose_templates(templates, taken)
+
+    def _choose_templates(self, texts: dict[int, tuple[str, str]], taken: dict[str, str]) -> None:
+        """Import the templates that are simple enough to work here, and only use others that are."""
+        known, moved = self.site.templates, {}
+        rows: dict[str, tuple[int, str, str]] = {}           # by lower-case name
+        for i, (title, text) in texts.items():
+            name = title.partition(":")[2].strip()
+            low = name.lower()
+            new = fit_title(f"Template:{name}")
+            if m := re.match(r"\s*#\w+\s*:?\s*\[\[([^\[\]|#\n]+)", text):
+                moved[low] = self.site.namespace(m[1].strip())[2].replace("_", " ").strip().lower()
+            elif new and is_template(new) and not has_own(low) and low not in rows and title_key(new) not in taken:
+                rows[low] = i, new, text
+        for low, (_, new, _) in rows.items():
+            known[low] = new.partition(":")[2], False
+        known |= {low: known[to] for low, to in moved.items() if to in known and low not in known}
+        done = {low: convert(text, new, self.site, template=True) for low, (_, new, text) in rows.items()}
+        good = {low for low, d in done.items() if d.complete}
+        while bad := {low for low in good if any(moved.get(c, c) not in good for c in done[low].called)}:
+            good -= bad
+        for low in list(known):
+            at = moved.get(low, low)
+            if at not in good:
+                del known[low]
+                continue
+            known[low] = known[low][0], "\n" in done[at].text.strip()
+        while more := [low for low, (_, alone) in known.items()
+                       if not alone and any(known[c][1] for c in done[moved.get(low, low)].called)]:
+            known |= {low: (known[low][0], True) for low in more}
+        for low in good:
+            i, new, _ = rows[low]
+            taken[title_key(new)] = self.names[i] = new
+            self.site.titles[texts[i][0]] = new
+        if left := len(texts) - len(good) - len(moved):
+            self.left_out[KINDS[10]] += left
 
     def _addresses(self, base: str) -> str:
         """Note where the wiki is. Returns the title of its front page, from that page's address."""
@@ -264,13 +304,13 @@ class Export:
                              "sourceDigest": digest(source or ""), "hidden": hidden, "summary": "" if hidden else clean_line(r.get("comment", ""), 300),
                              "attributedTo": {"id": there or f"mediawiki:{self.site.name}:{who}", "name": who}, "minor": r["minor"],
                              "license": self.license, "published": r["timestamp"].strip()})
-            yield ({"title": new, "protected": new == HOME, "formerTitles": [title] if title_key(title) != title_key(new) else [],
+            yield ({"title": new, "protected": new == HOME or is_template(new), "formerTitles": [title] if title_key(title) != title_key(new) else [],
                     "comments": [], "fork": {}}, rows)
 
     def _text(self, r: dict, title: str, new: str, redirect: bool, latest: bool) -> str:
         if (model := r.get("model", "wikitext").strip()) not in ("wikitext", ""):
             return normalize_text(fence(r["text"], re.sub(r"\W", "", model)[:20]))
-        done = convert(r["text"], new, self.site, redirect and latest)
+        done = convert(r["text"], new, self.site, redirect and latest, is_template(new))
         if latest:
             for name in done.templates:
                 self.templates.setdefault(clean_line(name, 100), []).append(new)
@@ -288,7 +328,7 @@ class Export:
                 out.append(f"- {code_span(here)}, for [[{page}]]" + (f" ([the original]({url.replace('(', '%28').replace(')', '%29')}))" if url else ""))
             out.append("")
         if self.templates:
-            out += ["## Templates to replace", "", "Fediwiki has no templates. These are in the pages as they were written, to be replaced with ordinary text.", ""]
+            out += ["## Templates to replace", "", "Simple templates came along. These were too complex, so they are in the pages as they were written. Replace each with ordinary text, or write a simpler template with the same name.", ""]
             for name, pages in sorted(self.templates.items(), key=lambda x: (-len(x[1]), x[0])):
                 more = f" and {len(pages) - 20} more" if len(pages) > 20 else ""
                 out.append(f"- {code_span(name)}: " + ", ".join(f"[[{p}]]" for p in pages[:20]) + more)

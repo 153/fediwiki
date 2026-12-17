@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 
 def _add_imports(conn) -> None:
@@ -202,9 +202,19 @@ def _add_import_license(conn) -> None:
     conn.exec_driver_sql("ALTER TABLE imports ADD COLUMN license VARCHAR NOT NULL DEFAULT ''")
 
 
+def _add_templates(conn) -> None:
+    for sql in (
+        "ALTER TABLE pages ADD COLUMN index_again BOOLEAN NOT NULL DEFAULT 0",
+        "CREATE INDEX ix_pages_index_again ON pages (index_again)",
+        # Pages that may use one. The worker looks at them.
+        "UPDATE pages SET index_again = 1 WHERE NOT deleted AND revision_id IN (SELECT id FROM revisions WHERE source LIKE '%{{%')",
+    ):
+        conn.exec_driver_sql(sql)
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
                                    5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
-                                   8: _add_messages, 9: _add_bell, 10: _add_import_license}
+                                   8: _add_messages, 9: _add_bell, 10: _add_import_license, 11: _add_templates}
 
 
 class Base(DeclarativeBase):

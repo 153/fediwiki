@@ -1188,3 +1188,27 @@ def test_36_a_changed_description_travels(ann, bob):
     path = f"/u/{ann.name}@{ann.server.domain}"
     html = wait_for(lambda: (h := bob.get(path)) and "Baker." in h and h, "Ann's description")
     assert "Ann B." in html and '<a href="https://example.org/" rel="nofollow noopener">' in html
+
+
+def test_37_templates_travel(ann, bob, eve):
+    w = ann.wiki("templates")
+    ann.write(w, "Template:Note", "First words about {{{1}}}.")
+    ann.write(w, "Template:Outer", "{{Note|{{{1}}}}} Category too.\n")
+    ann.write(w, "Rye", "{{Outer|rye}}")
+    # Bob only reads. His server fetches what the page needs.
+    assert "First words about rye." in bob.get(f"/w/{w}/Rye")
+    # Eve follows, so a change to a template reaches her server by itself.
+    eve.get(f"/w/{w}/Rye")
+    eve.post(f"/wiki/{w}/follow")
+    wait_for(lambda: ann.server.sql("SELECT 1 FROM follows f JOIN users u ON u.id=f.user_id WHERE u.ap_id=? AND f.accepted", eve.id), "the follow")
+    ann.edit(w, "Template:Note", "Second words about {{{1}}}.\n\nCategory: Noted")
+    wait_for(lambda: eve.server.sql("SELECT 1 FROM revisions WHERE source LIKE 'Second words about%'"), "the new template")
+    wait_for(lambda: "Second words about" in eve.get(f"/w/{w}/Rye"), "the page with it")
+    # Bob's copy is old. Opening the page brings the template along, though the page itself didn't change.
+    bob.server.sql("UPDATE pages SET fetched_at='2026-01-01 00:00:00.000000'")
+    assert "Second words about rye." in bob.get(f"/w/{w}/Rye")
+    # It's locked for people elsewhere, and theirs wait for a moderator.
+    page = bob.page(w, "Template:Note")
+    assert "is locked" in bob.get(f"/page/{page['id']}/edit")
+    bob.write(w, "Template:Mine", "Bob's.")
+    assert bob.settled()["status"] == "held"

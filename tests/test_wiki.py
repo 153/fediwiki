@@ -782,15 +782,16 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 10
+    assert SCHEMA_VERSION == 11
     with old.begin() as conn:
         for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
+        conn.exec_driver_sql("DROP INDEX ix_pages_index_again")
         for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
                                           "link_limit", "moved_to", "rename_policy", "max_picture_bytes")),
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
-                                          "fork_number", "fork_title", "fork_wiki")),
+                                          "fork_number", "fork_title", "fork_wiki", "index_again")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
                                ("users", ("last_seen_at", "message_policy", "alerts_seen_at")), ("deliveries", ("message_id",)),
                                ("imports", ("license",))):
@@ -1688,3 +1689,87 @@ def test_mediawiki_import(people):
         assert r.status_code == 400 and "MediaWiki export" in r.text and why in r.text, why
     assert ann.c.get("/w/eleven").status_code == 404
     assert send(ann, "eleven", gzip.compress(good)).headers["location"] == "/w/eleven"      # an admin needs nobody's approval
+
+
+def test_templates_on_a_server(people):
+    first = people("first")                                        # an admin, if nobody came before
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("templ")
+    ann.write(w, "Template:Bread", "```navbox\ntitle: Breads\nAll: [[Rye]] · [[Wheat]]\n```\nCategory: Breads\n\n{{end}}\nShows the breads, {{{x}}}.")
+    template = page_of(w, "Template:Bread")
+    assert template.protected
+    ann.write(w, "Rye", "Dark.\n\n{{Bread}}")
+    html = ann.get(f"/w/{w}/Rye")
+    assert 'class="navbox"' in html and "Shows the breads" not in html and f'/wiki/{w}/category/Breads' in html
+    assert "Rye" in ann.get(f"/wiki/{w}/category/Breads")
+    html = ann.get(f"/w/{w}/Template:Bread")
+    assert '<code class="copy">{{Bread}}</code>' in html and "Shows the breads" in html
+    assert "Rye" in ann.get(f"/page/{template.id}/links")
+    listed = ann.get(f"/wiki/{w}/pages")
+    assert 'id="templates"' in listed and "Nothing links to these" not in listed
+    assert "Wheat" in listed.partition("not written yet")[2]
+    # Only moderators change it, or start one, unless they say otherwise.
+    assert bob.edit(template.id, "Vandal", title="Template:Bread", base=template.revision_id).status_code == 303
+    assert last_edit().status == "refused" and last_edit().reason == "protected"
+    bob.write(w, "Template:Note", "A note about {{{1}}}.")
+    held = last_edit()
+    assert held.status == "held" and page_of(w, "Template:Note") is None
+    ann.post(f"/edits/{held.id}/approve")
+    assert page_of(w, "Template:Note").protected
+    # A change reaches the pages that use it, with their categories.
+    ann.edit(template.id, "Short. {{Note|bread}}\n\nCategory: Loaves", title="Template:Bread")
+    html = ann.get(f"/w/{w}/Rye")
+    assert "A note about bread." in html and "Breads" not in html and f"/wiki/{w}/category/Loaves" in html
+    ann.edit(page_of(w, "Template:Note").id, "Changed, {{{1}}}.\n\nCategory: Noted", title="Template:Note")       # one inside another
+    assert "Rye" in ann.get(f"/wiki/{w}/category/Noted")
+    # Renamed, it still works. No page becomes a template or stops being one.
+    ann.post(f"/page/{template.id}/rename", title="Template:Bakery")
+    assert "Changed, bread." in ann.get(f"/w/{w}/Rye")
+    for page, title in ((template, "Bakery"), (page_of(w, "Rye"), "Template:Rye")):
+        ann.post(f"/page/{page.id}/rename", title=title)
+        assert page_of(w, title) is None
+    # Other software gets the page with its templates in place.
+    article = ann.c.get(page_of(w, "Rye").ap_id.removeprefix("http://testserver"), headers=AP).json()
+    assert "Changed, bread." in article["content"] and "{{Bread}}" in article["source"]["content"]
+    assert [t["name"] for t in article["templates"]] == ["Template:Bakery", "Template:Note"]
+    article = ann.c.get(template.ap_id.removeprefix("http://testserver"), headers=AP).json()
+    assert not any("Public" in to for to in article["to"])
+    shown = ann.post("/preview", handle=w, title="Wheat", source="{{Bakery}} {{Note|x}}").json()
+    assert "Changed, x." in shown["html"] and "Noted" in shown["categories"]
+    # A fork says which templates it lacks.
+    w2 = ann.wiki("templb")
+    ann.post(f"/page/{page_of(w, 'Rye').id}/fork", into=w2, title="Rye")
+    assert page_of(w2, "Rye") is not None
+    ann.post(f"/page/{template.id}/delete")
+    assert "Template:Bread" in ann.get(f"/w/{w}/Rye") and "Noted" not in ann.get(f"/w/{w}/Rye")
+    assert first
+
+
+def test_index_waiting(people):
+    from fediwiki import pages
+    ann = people("ann")
+    w = ann.wiki("waiting")
+    ann.write(w, "Template:T", "Category: One")
+    for n in range(pages.INDEX_AT_ONCE + 5):
+        ann.write(w, f"Page {n}", "x\n\n{{T}}")
+    ann.edit(page_of(w, "Template:T").id, "Category: Two", title="Template:T")
+    with db() as s:
+        assert pages.index_waiting(s) == 5 and pages.index_waiting(s) == 0
+    assert ann.get(f"/wiki/{w}/category/Two").count("Page ") >= pages.INDEX_AT_ONCE + 5
+
+
+def test_mediawiki_templates():
+    from fediwiki.mediawiki import Export
+    texts = {
+        "Template:Bread": "<noinclude>Docs</noinclude>{{Navbox|name=Bread|title=Breads|group1=Basics|list1=* [[Flour]]\n* [[Rye bread|Rye]]}}<includeonly>[[Category:Breads]]</includeonly>",
+        "Template:Stub": "''About {{{1|something}}}, {{PAGENAME}}''", "Template:St": "#REDIRECT [[Template:Stub]]",
+        "Template:Hard": "{{#if:{{{1|}}}|a|b}}", "Template:Uses hard": "x {{Hard|1}}", "Template:Wrap": "{{stub|{{{topic}}}}} and"}
+    body = mw_page("Rye", ("A", "{{stub|''rye''}} {{St}} {{Hard|2}} {{uses hard}} {{Wrap|topic=[[Flour|fl]]}}\n\n{{Bread}}"))
+    body += "".join(mw_page(t, ("A", s), ns=10, redirect=s.startswith("#")) for t, s in texts.items())
+    e = Export(io.BytesIO((MW_HEAD + body + "</mediawiki>").encode()), "L")
+    found = {rows[-1]["name"]: (entry, rows[-1]["source"]) for entry, rows in e.each_page()}
+    assert set(found) == {"Rye", "Template:Bread", "Template:Stub", "Template:Wrap"}
+    assert found["Rye"][1] == ("{{Stub|*rye*}} {{Stub}} `{{Hard|2}}` `{{uses hard}}` {{Wrap|topic=[[Flour|fl]]}}\n\n{{Bread}}\n")
+    assert found["Template:Bread"][1] == "```navbox\ntitle: Breads\nBasics: [[Flour]] · [[Rye bread|Rye]]\n```\n\nCategory: Breads\n"
+    assert found["Template:Stub"][1] == "*About {{{1|something}}}, {{PAGENAME}}*\n" and found["Template:Stub"][0]["protected"]
+    assert set(e.templates) == {"Hard", "uses hard"}

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
 from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, pictures,
-                presence, ratelimit, search, urls, wikis)
+                presence, ratelimit, search, transclude, urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
 from ..ap.serialize import wiki_actor
@@ -23,8 +23,8 @@ from ..errors import ServiceError
 from ..merge import diff_rows
 from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, PictureOffer, Revision, User, Version, Wiki, utcnow
 from ..models import File as Picture
-from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category,
-                        normalize_text, title_key, with_definitions)
+from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category, is_template,
+                        normalize_text, template_of, title_key, with_definitions)
 from ..wikitext import render as render_text
 from .account_routes import FORM, go
 from .deps import address, current_user, flash, render, require_user, safe_path
@@ -40,6 +40,15 @@ def _may_fetch(request: Request, user: User | None) -> None:
     if not limiter.allow(key):
         raise ServiceError("You've opened many pages from other servers. " +
                            ("Try again later." if user else "Log in, or try again later."), 429)
+
+
+def _can_fetch(request: Request, user: User | None) -> bool:
+    """For what a page can do without."""
+    try:
+        _may_fetch(request, user)
+    except ServiceError:
+        return False
+    return True
 
 
 def find_wiki(request: Request, db: Session, handle: str, user: User | None) -> Wiki:
@@ -101,7 +110,7 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
     known = db.scalars(select(Wiki).where(Wiki.local.is_(False), Wiki.deleted.is_(False)).order_by(Wiki.name).limit(50))
     return render(request, "front.html", user, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
                   known=[w for w in known if not remote.is_blocked(db, w.domain)], follows=follows, main=main, home=home,
-                  home_html=pages.rendered(db, main, home.revision.source).html if home else "",
+                  home_html=pages.rendered(db, main, home.revision.source, title=home.title).html if home else "",
                   followed=pages.recent(db, followed, limit=15) if followed else [],
                   revisions=pages.recent(db, limit=15))
 
@@ -266,8 +275,16 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
                                if not remote.is_blocked(db, a.partition("@")[2])], **ctx)
     ctx = wiki_context(db, wiki, user, page)
     may_edit = ctx["moderator"] or not page.protected
-    out = pages.rendered(db, wiki, page.revision.source, section_links=True,
-                         edit=f"/page/{page.id}/edit" if may_edit else "")
+    def rendered():
+        return pages.rendered(db, wiki, page.revision.source, section_links=True, title=page.title,
+                              edit=f"/page/{page.id}/edit" if may_edit else "")
+    out = rendered()
+    if not wiki.local:
+        for _ in range(3):                                   # what comes may use others
+            lacking = remote.lacking_templates(db, wiki, out.templates)
+            if not lacking or not _can_fetch(request, user) or not remote.find_templates(db, wiki, lacking):
+                break
+            out = rendered()
     came_from = request.query_params.get("from")
     if out.redirect and follow_redirect and not came_from:
         return RedirectResponse(f"{out.redirect.path().split('#')[0]}?from={quote(page.title)}", status_code=302)
@@ -280,15 +297,23 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
     return render(request, "page.html", user, page=page, out=out, unreachable=unreachable, came_from=came_from,
                   version_count=len(forks.shown(db, page)), categories=pages.categories_of(db, page), writers=pages.contributors(db, page)[:6], mine=mine,
                   old_titles=[(a, pages.linking_to(db, wiki, a.title)) for a in pages.old_titles(db, page)] if ctx["moderator"] else [],
-                  is_home=page.title_key == title_key(HOME), **(listing or {}),
+                  is_home=page.title_key == title_key(HOME), usage=_usage(page) if is_template(page.title) else "", **(listing or {}),
                   abandoned=page.title_key == title_key(HOME) and adoption.is_abandoned(db, wiki), **ctx)
+
+
+def _usage(page: Page) -> str:
+    """What to write in a page to show this template."""
+    names = transclude.blanks(page.revision.source or "")
+    return "{{" + "|".join([template_of(page.title), *(n if n.isdigit() else f"{n}=" for n in names)]) + "}}"
 
 
 @router.get("/wiki/{handle}/pages")
 def list_pages(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     ctx = wiki_context(db, wiki, user)
-    return render(request, "pages.html", user, pages=[p for p in pages.all_pages(db, wiki) if not is_category(p.title)],
+    found = pages.all_pages(db, wiki)
+    return render(request, "pages.html", user, pages=[p for p in found if not is_category(p.title) and not is_template(p.title)],
+                  templates=[p for p in found if is_template(p.title)],
                   unlinked=pages.unlinked(db, wiki) if wiki.local else [], categories=pages.categories(db, wiki),
                   wanted=pages.wanted(db, wiki) if wiki.local else [],
                   deleted=pages.deleted_pages(db, wiki) if ctx["moderator"] else [], **ctx)
@@ -709,7 +734,7 @@ def revision_page(request: Request, revision_id: int, user: User | None = Depend
     _may_see(revision, ctx["moderator"])
     source = _source(db, revision)
     return render(request, "revision.html", user, page=page, revision=revision, source=source,
-                  out=pages.rendered(db, page.wiki, source), **ctx)
+                  out=pages.rendered(db, page.wiki, source, title=page.title), **ctx)
 
 
 @router.get("/page/{page_id}/diff")
@@ -1043,7 +1068,7 @@ def revert(request: Request, page_id: int, number: int = Form(...), user: User =
 
 
 @router.post("/preview", dependencies=FORM)
-def preview(handle: str = Form(""), source: str = Form(""), base: int = Form(0), section: str = Form(""),
+def preview(handle: str = Form(""), title: str = Form(""), source: str = Form(""), base: int = Form(0), section: str = Form(""),
             user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = wikis.find(db, handle)
     if wiki is None or len(source) > wiki.max_source_bytes * 2:
@@ -1052,7 +1077,11 @@ def preview(handle: str = Form(""), source: str = Form(""), base: int = Form(0),
     start = db.get(Revision, base) if section else None
     if start and start.page.wiki_id == wiki.id and not start.page.deleted and (part := find_section(start.source or "", section)):
         source = with_definitions(source, part.rest)
-    out = pages.rendered(db, wiki, source)
+    try:
+        title = clean_title(title)
+    except TitleError:
+        title = ""                                           # it isn't finished yet
+    out = pages.rendered(db, wiki, source, title=title)
     return JSONResponse({"html": out.html, "categories": out.categories})
 
 

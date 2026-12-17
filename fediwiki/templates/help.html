@@ -39,6 +39,31 @@ Temperature: 230 °C
 Time: 40 minutes
 ```</code></pre>
 <p>Each line is a fact: its name, a colon, and what it is. A name with nothing after the colon is a heading. Only <code>title</code> and <code>image</code> are special.</p>
+<h2>Navboxes</h2>
+<p>A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:</p>
+<pre><code>```navbox
+title: Bread
+Basics: [[Flour]] · [[Yeast]] · [[Water]]
+Methods: [[Sourdough]] · [[No-knead bread]]
+```</code></pre>
+<p>Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template.</p>
+<h2 id="templates">Templates</h2>
+<p>A template is a text that several pages show. Change it once, and it changes on all of them. Give a new page a title that starts with <code>Template:</code>, such as <code>Template:Bread</code>, and write the text there. Then put this in each page that should show it:</p>
+<div class="scroll"><table class="list syntax"><tbody>
+<tr><td><code>{{ '{{Bread}}' }}</code></td><td>Shows the page Template:Bread of the same subwiki. Put it on a line of its own, unless its text is a single paragraph or a few words</td></tr>
+<tr><td><code>{{ '{{Stub|topic=baking}}' }}</code></td><td>Fills in a blank of the template</td></tr>
+<tr><td><code>{{ '{{Degrees|230}}' }}</code></td><td>Fills in the first blank without a name, which the template calls 1</td></tr>
+<tr><td><code>{{ '`{{Bread}}`' }}</code></td><td>Shown as it's written</td></tr>
+</tbody></table></div>
+<p>In the template itself:</p>
+<div class="scroll"><table class="list syntax"><tbody>
+<tr><td><code>{{ '{{{topic}}}' }}</code></td><td>A blank. If a page leaves it empty, nothing is shown there. In an infobox or navbox, a line that's left without a value isn't shown at all</td></tr>
+<tr><td><code>{{ '{{{topic|baking}}}' }}</code></td><td>A blank with words to show if it's left empty</td></tr>
+<tr><td><code>{{ '{{PAGENAME}}' }}</code></td><td>The title of the page that shows the template</td></tr>
+<tr><td><code>{{ '{{end}}' }}</code></td><td>On a line of its own: other pages don't show what's below it. Use it to explain the template</td></tr>
+<tr><td><code>Category: Breads</code></td><td>Puts every page that shows the template in the category. Below the line with “end”, it's only for the template</td></tr>
+</tbody></table></div>
+<p>A template can show in many pages at once, so it's locked: only moderators can change it, unless they unlock it. If you start one and aren't a moderator, one looks at it first. “Links here” on a template's page lists the pages that use it.</p>
 <h2>Code and formulas</h2>
 <div class="scroll"><table class="list"><tbody>
 <tr><td><code>```python<br>print("Hi")<br>```</code></td><td>Code, in colour if you give its language</td></tr>

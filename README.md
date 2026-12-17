@@ -14,7 +14,7 @@ with the account they already have.
   compared and brought over in both directions.
 - **Find subwikis** in a directory of those on every server yours knows.
 - **Give a subwiki its own look:** a logo, a colour and a menu, which it keeps wherever it's read.
-- **More than text:** infoboxes, galleries, pictures in any size and from any server, coloured code, formulas, and categories inside categories.
+- **More than text:** infoboxes, navboxes, templates, galleries, pictures in any size and from any server, coloured code, formulas, and categories inside categories.
 - **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
 - **Leave when you like.** Moderators can download a whole subwiki, with its history and credits, and
   restore it on another server.
@@ -71,7 +71,7 @@ Other commands, each starting with `python -m fediwiki`:
 
 | File in `fediwiki/` | What's in it |
 |---|---|
-| `wikitext.py`, `blocks.py`, `merge.py` | Wiki text, links, infoboxes, formulas, merging and comparing. No database |
+| `wikitext.py`, `blocks.py`, `transclude.py`, `merge.py` | Wiki text, links, infoboxes, templates, formulas, merging and comparing. No database |
 | `editing.py` | The one path every edit takes |
 | `wikis.py`, `pages.py`, `accounts.py` | Subwikis, pages and people |
 | `forks.py`, `drafts.py` | Forks and other versions of a page, and saved drafts |

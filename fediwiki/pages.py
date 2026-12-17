@@ -5,14 +5,14 @@ from __future__ import annotations
 import unicodedata
 from typing import Iterable
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from . import search
 from .config import settings
 from .models import Alias, Category, Link, Page, Revision, User, Wiki
-from .wikitext import (_REDIRECT_RE, HOME, Rendered, Target, category_of, file_key, is_category, parse_target, render,
-                       title_key)
+from .wikitext import (_REDIRECT_RE, HOME, Rendered, Target, category_of, file_key, is_category, is_template, parse_target,
+                       render, title_key)
 
 
 def find(db: Session, wiki: Wiki, title: str) -> Page | None:
@@ -51,20 +51,93 @@ def missing(db: Session, targets: Iterable[Target]) -> set[Target]:
 
 
 def rendered(db: Session, wiki: Wiki, source: str, absolute: bool = False, edit: str = "",
-             section_links: bool = False, category_lines: bool = True) -> Rendered:
+             section_links: bool = False, category_lines: bool = True, title: str = "") -> Rendered:
+    """Without `category_lines`, it isn't a page's text, and can't use templates either. `title` is the page's own."""
     return render(source, wiki.name, wiki.domain, files=wiki.files_url or "", absolute=absolute, edit=edit,
-                  section_links=section_links, category_lines=category_lines,
+                  section_links=section_links, category_lines=category_lines, title=title,
+                  template=(lambda name: template_text(db, wiki, name)) if category_lines else None,
                   missing=lambda targets: missing(db, targets))
+
+
+def template_text(db: Session, wiki: Wiki, title: str, again: bool = True) -> str | None:
+    page = find(db, wiki, title)
+    if page is None or page.revision is None or page.revision.source is None:
+        return None
+    if again and (m := _REDIRECT_RE.match(page.revision.source)):
+        target = parse_target(m[1], wiki.name, wiki.domain)
+        if target and target.title and is_template(target.title) and target.wiki == f"{wiki.name}@{wiki.domain}":
+            return template_text(db, wiki, target.title, again=False)
+    return page.revision.source
+
+
+def using(db: Session, wiki: Wiki, keys: list[str]) -> list[int]:
+    """The ids of the subwiki's pages that use templates with these title keys."""
+    return list(db.scalars(select(func.distinct(Link.page_id)).join(Page, Page.id == Link.page_id).where(
+        Link.wiki == f"{wiki.name}@{wiki.domain}", Link.title_key.in_(keys), Page.wiki_id == wiki.id)))
+
+
+def template_pages(db: Session, page: Page) -> list[Page]:
+    """The templates that a page uses, also those inside others."""
+    here = f"{page.wiki.name}@{page.wiki.domain}"
+    keys = select(Link.title_key).where(Link.page_id == page.id, Link.wiki == here, Link.title_key.startswith("template:"))
+    old = select(Alias.page_id).where(Alias.wiki_id == page.wiki_id, Alias.title_key.in_(keys))
+    return list(db.scalars(select(Page).where(Page.wiki_id == page.wiki_id, Page.deleted.is_(False), Page.id != page.id,
+                                              Page.title_key.in_(keys) | Page.id.in_(old), Page.title_key.startswith("template:"))
+                           .order_by(Page.title_key).limit(200)))
+
+
+INDEX_AT_ONCE = 30
+
+
+def _template_changed(db: Session, page: Page) -> None:
+    """Pages that use a template are in its categories too. The first few follow at once, and the worker does the rest."""
+    keys = [page.title_key, *db.scalars(select(Alias.title_key).where(Alias.page_id == page.id))]
+    ids = [i for i in using(db, page.wiki, keys) if i != page.id]
+    for start in range(0, len(ids), 500):
+        db.execute(update(Page).where(Page.id.in_(ids[start:start + 500])).values(index_again=True))
+    for i in ids[:INDEX_AT_ONCE]:
+        _index_text(db, db.get(Page, i))
+
+
+def index_waiting(db: Session, limit: int = 20) -> int:
+    """For the worker: pages whose templates have changed."""
+    ids = db.scalars(select(Page.id).where(Page.index_again).limit(limit)).all()
+    for i in ids:
+        _index_text(db, db.get(Page, i))
+        db.commit()
+    return len(ids)
 
 
 def index(db: Session, page: Page, source: str) -> None:
     """Note the page's links, categories and words."""
-    db.execute(delete(Link).where(Link.page_id == page.id))
-    db.execute(delete(Category).where(Category.page_id == page.id))
+    _index_text(db, page, source)
     if page.deleted:
         search.remove(db, page.id)
+    else:
+        search.store(db, page.id, page.title, source)
+    if is_template(page.title):
+        _template_changed(db, page)
+
+
+def _index_text(db: Session, page: Page, source: str | None = None) -> None:
+    db.execute(delete(Link).where(Link.page_id == page.id))
+    db.execute(delete(Category).where(Category.page_id == page.id))
+    db.execute(update(Page).where(Page.id == page.id).values(index_again=False))
+    if source is None:
+        source = page.revision.source if page.revision else None
+    if page.deleted or source is None:
         return
     out = render(source, page.wiki.name, page.wiki.domain)
+    here = f"{page.wiki.name}@{page.wiki.domain}"
+    if "{{" in source:
+        # The links in a template are the template's, or each page in a navbox would be linked from all the others.
+        full = render(source, page.wiki.name, page.wiki.domain, title=page.title,
+                      template=lambda name: template_text(db, page.wiki, name))
+        out.categories = full.categories
+        linked = {t.key for t in out.links if t.wiki == here}
+        for title in full.templates:
+            if title_key(title) not in linked:
+                db.add(Link(page_id=page.id, wiki=here, title_key=title_key(title), title=title))
     for wiki, key, title in {(t.wiki, t.key): (t.wiki, t.key, t.title or HOME) for t in out.links}.values():
         db.add(Link(page_id=page.id, wiki=wiki, title_key=key, title=title))
     for key, name in {file_key(f): f for f in out.files}.items():
@@ -72,7 +145,6 @@ def index(db: Session, page: Page, source: str) -> None:
     for name in out.categories:
         db.add(Category(page_id=page.id, wiki_id=page.wiki_id, name_key=title_key(name), name=name))
     db.flush()
-    search.store(db, page.id, page.title, source)
 
 
 def set_title(db: Session, page: Page, title: str) -> None:
@@ -163,7 +235,7 @@ def unlinked(db: Session, wiki: Wiki, limit: int = 200) -> list[Page]:
         keys.setdefault(page_id, []).append(key)
     out = []
     for page in all_pages(db, wiki):
-        if page.title_key == title_key(HOME) or is_category(page.title):
+        if page.title_key == title_key(HOME) or is_category(page.title) or is_template(page.title):
             continue
         if any(linked.get(key, set()) - {page.id} for key in [page.title_key, *keys.get(page.id, [])]):
             continue
