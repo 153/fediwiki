@@ -56,18 +56,20 @@
 </main>
 </div>
 <footer class="site">
-  <span>{{ settings.domain }}</span>
-  <a href="/about">About</a>
-  <a href="/directory">Directory</a>
-  <a href="/help">Writing help</a>
-  <a href="/log">Moderation log</a>
-  <a href="https://github.com/153/fediwiki">fediwiki {{ version }}</a>
   <form method="post" action="/theme" class="theme">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
     <label>Theme
       <select name="theme">{% for t, label in THEMES.items() %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     {% if LANGUAGES|length > 1 %}<label>Language
       <select name="language">{% for c in LANGUAGES %}<option value="{{ c.code }}" lang="{{ c.code }}"{% if c.code == language %} selected{% endif %}>{{ c.name }}{% if c.draft %} ({{ tr('draft') }}){% endif %}</option>{% endfor %}</select></label>{% endif %}
     <button class="small quiet">Use</button></form>
+  <div class="about-site">
+    <span>{{ settings.domain }}</span>
+    <a href="/about">About</a>
+    <a href="/directory">Directory</a>
+    <a href="/help">Writing help</a>
+    <a href="/log">Moderation log</a>
+    <a href="https://github.com/153/fediwiki">fediwiki {{ version }}</a>
+  </div>
 </footer>
 </body>
 </html>
