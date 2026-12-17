@@ -226,6 +226,8 @@ h3 > .section-link, h4 > .section-link, h5 > .section-link, h6 > .section-link {
 .navbox summary { background: var(--wash); padding: .35rem .7rem; text-align: center; font-weight: 600; cursor: pointer; }
 .navbox table { display: table; width: 100%; margin: 0; font-size: inherit; } .navbox :is(th, td) { border: 0; padding: .35rem .7rem; vertical-align: top; }
 .navbox tr + tr > *, .navbox summary + table tr > * { border-top: 1px solid var(--rule); }
+.navbox .hlist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: .5em; } .navbox .hlist li { margin: 0; }
+.navbox .hlist li:not(:last-child)::after { content: "·"; font-weight: bold; margin-left: .5em; }
 .navbox th { background: none; width: 9rem; text-align: right; } .navbox .part { text-align: center; background: var(--wash); }
 .template-end { border-top: 1px dashed var(--faint); padding-top: .4rem; margin-top: 2rem; font: .9rem/1.4 var(--sans); color: var(--faint); }
 .syntax td:first-child { min-width: 9.6rem; }

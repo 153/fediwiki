@@ -382,3 +382,12 @@ def test_line_breaks():
     assert html("**one\ntwo**\nthree").count("<br>") == 2 and "<br>" in html("- one\n  two")
     for text in ("[[File:a.jpg|right|A]]\nText", "Text\n[[File:a.jpg|A]]", "Text\n[[Category:A]]\n[[Category:B]]", "```\none\ntwo\n```"):
         assert "<br>" not in html(text), text
+
+
+def test_navbox_links_in_a_row():
+    """Like MediaWiki's: a list across the box, with a dot between each, whether they were written with dots or spaces."""
+    for row in ("[[Flour]] [[Rye]] [[Wheat|Spelt · wheat]]", "[[Flour]] · [[Rye]] • [[Wheat|Spelt · wheat]]"):
+        shown = html(f"```navbox\ntitle: Bread\nBasics: {row}\n```")
+        assert shown.count("<li>") == 3 and '<ul class="hlist">' in shown and "Spelt · wheat</a></li>" in shown
+    assert "<li>" not in html("```navbox\nBasics: [[Flour]] and [[Rye]]\nOne: [[Flour]]\n```")
+    assert html("```navbox\n[[Flour]] [[Rye]]\n```").count("<li>") == 2

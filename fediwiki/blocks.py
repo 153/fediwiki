@@ -110,6 +110,44 @@ def _infobox(text: str) -> list[Token]:
             _close("box_body", "tbody"), _close("box", "table")]
 
 
+_LINKS_RE = re.compile(r"(?:\s*\[\[[^\[\]\n]+\]\])+\s*")
+
+
+def _items(value: str) -> list[str]:
+    """A navbox's links, apart. Dots or bullets between them are taken out, as the list shows its own. Links with only
+    spaces between them are apart too. Ones in links, templates and code stay."""
+    items, depth, quoted, start = [], 0, False, 0
+    for i, c in enumerate(value):
+        if c == "`":
+            quoted = not quoted
+        elif not quoted and value.startswith(("[[", "{{"), i):
+            depth += 1
+        elif not quoted and depth and value.startswith(("]]", "}}"), i - 1) and value[i - 1:i + 1] in ("]]", "}}"):
+            depth -= 1
+        elif not quoted and not depth and c in "·•":
+            items.append(value[start:i])
+            start = i + 1
+    items.append(value[start:])
+    out = []
+    for item in (i.strip() for i in items):
+        if _LINKS_RE.fullmatch(item):
+            out += re.findall(r"\[\[[^\[\]\n]+\]\]", item)
+        elif item:
+            out.append(item)
+    return out
+
+
+def _links(value: str) -> list[Token]:
+    """Several in a row, with a dot between each."""
+    items = _items(value)
+    if len(items) < 2:
+        return [_words(value)]
+    out = [_open("navbox_list", "ul", **{"class": "hlist"})]
+    for item in items:
+        out += [_open("navbox_item", "li"), _words(item), _close("navbox_item", "li")]
+    return out + [_close("navbox_list", "ul")]
+
+
 def _navbox(text: str) -> list[Token]:
     """Links to related pages, across the end of a page. Its title folds it."""
     title, folded, rows = "", False, []
@@ -124,11 +162,11 @@ def _navbox(text: str) -> list[Token]:
             folded = value.casefold() == "yes"
         elif m and value:
             rows += [_open("box_row", "tr"), _open("box_cell", "th"), _words(name), _close("box_cell", "th"),
-                     _open("box_cell", "td"), _words(value), _close("box_cell", "td"), _close("box_row", "tr")]
+                     _open("box_cell", "td"), *_links(value), _close("box_cell", "td"), _close("box_row", "tr")]
         else:
             tag = "th" if m else "td"
             rows += [_open("box_row", "tr"), _open("box_cell", tag, **{"colspan": "2"} | ({"class": "part"} if m else {})),
-                     _words(name or value), _close("box_cell", tag), _close("box_row", "tr")]
+                     *([_words(name)] if m else _links(value)), _close("box_cell", tag), _close("box_row", "tr")]
     table = [_open("box", "table"), _open("box_body", "tbody"), *rows, _close("box_body", "tbody"), _close("box", "table")] if rows else []
     if not title:
         return [_open("navbox", "section", **{"class": "navbox"}), *table, _close("navbox", "section")]

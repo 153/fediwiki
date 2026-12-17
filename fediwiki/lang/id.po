@@ -1359,8 +1359,8 @@ msgstr "Kotak navigasi"
 msgid "A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:"
 msgstr "Kotak navigasi adalah kotak tautan ke halaman terkait. Letaknya di akhir halaman, dan klik pada judulnya akan melipatnya:"
 
-msgid "Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
-msgstr "Setiap baris adalah satu kelompok: namanya, titik dua, dan tautannya. Baris tanpa titik dua membentang selebar kotak. Dengan <code>folded: yes</code>, kotak awalnya terlipat. Halaman yang sedang Anda buka ditampilkan tebal. Untuk menampilkan kotak navigasi yang sama di banyak halaman, jadikan templat."
+msgid "Each line is a group: its name, a colon, and its links. They're shown in a row with a dot between them, so spaces between links are enough. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
+msgstr "Setiap baris adalah satu kelompok: namanya, titik dua, dan tautannya. Tautan ditampilkan berderet dengan titik di antaranya, jadi spasi di antara tautan sudah cukup. Baris tanpa titik dua membentang selebar kotak. Dengan <code>folded: yes</code>, kotak awalnya terlipat. Halaman yang sedang Anda buka ditampilkan tebal. Untuk menampilkan kotak navigasi yang sama di banyak halaman, jadikan templat."
 
 msgid "Templates"
 msgstr "Templat"

@@ -1372,8 +1372,8 @@ msgstr "Palettes"
 msgid "A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:"
 msgstr "Une palette est un encadré de liens vers des pages liées. Elle se met à la fin d'une page, et un clic sur son titre la replie :"
 
-msgid "Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
-msgstr "Chaque ligne est un groupe : son nom, un deux-points et ses liens. Une ligne sans deux-points traverse l'encadré. Avec <code>folded: yes</code>, l'encadré est replié au départ. La page où vous êtes est en gras. Pour montrer la même palette dans beaucoup de pages, faites-en un modèle."
+msgid "Each line is a group: its name, a colon, and its links. They're shown in a row with a dot between them, so spaces between links are enough. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
+msgstr "Chaque ligne est un groupe : son nom, un deux-points et ses liens. Ils sont affichés en ligne, séparés par un point : des espaces entre les liens suffisent donc. Une ligne sans deux-points traverse l'encadré. Avec <code>folded: yes</code>, l'encadré est replié au départ. La page où vous êtes est en gras. Pour montrer la même palette dans beaucoup de pages, faites-en un modèle."
 
 msgid "Templates"
 msgstr "Modèles"

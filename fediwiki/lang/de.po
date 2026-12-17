@@ -1372,8 +1372,8 @@ msgstr "Navigationsleisten"
 msgid "A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:"
 msgstr "Eine Navigationsleiste ist ein Kasten mit Links auf verwandte Seiten. Sie gehört ans Ende einer Seite, und ein Klick auf ihren Titel klappt sie zu:"
 
-msgid "Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
-msgstr "Jede Zeile ist eine Gruppe: ihr Name, ein Doppelpunkt und ihre Links. Eine Zeile ohne Doppelpunkt geht über die ganze Breite. Mit <code>folded: yes</code> ist der Kasten anfangs zugeklappt. Die Seite, auf der du bist, ist fett gedruckt. Soll dieselbe Navigationsleiste auf vielen Seiten stehen, mach eine Vorlage daraus."
+msgid "Each line is a group: its name, a colon, and its links. They're shown in a row with a dot between them, so spaces between links are enough. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
+msgstr "Jede Zeile ist eine Gruppe: ihr Name, ein Doppelpunkt und ihre Links. Sie stehen in einer Reihe mit einem Punkt dazwischen, Leerzeichen zwischen den Links genügen also. Eine Zeile ohne Doppelpunkt geht über die ganze Breite. Mit <code>folded: yes</code> ist der Kasten anfangs zugeklappt. Die Seite, auf der du bist, ist fett gedruckt. Soll dieselbe Navigationsleiste auf vielen Seiten stehen, mach eine Vorlage daraus."
 
 msgid "Templates"
 msgstr "Vorlagen"
