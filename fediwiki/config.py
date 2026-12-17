@@ -29,6 +29,7 @@ DEFAULTS: dict[str, Any] = {
     "adoption_days": 90,          # days without any of a subwiki's moderators before others can offer to run it
     "newcomer_edits": 3,          # accepted edits to a subwiki before someone is trusted there
     "edits_per_10_minutes": 30,
+    "guest_pages_per_minute": 60,   # for each network that isn't logged in; 0: any number
     "max_page_kb": 500,
     "upload_max_mb": 5,
     "restore_max_mb": 200,
@@ -85,6 +86,7 @@ class Settings:
     adoption_days: int
     newcomer_edits: int
     edits_per_10_minutes: int
+    guest_pages_per_minute: int
     max_page_kb: int
     upload_max_mb: int
     restore_max_mb: int

@@ -41,9 +41,36 @@ msgstr "Ce qui est public"
 msgid "Everything you save in a subwiki is public, with your name on it, and other servers keep copies. When something is deleted here, they're asked to delete theirs, but nobody can make them."
 msgstr "Tout ce que vous enregistrez dans un sous-wiki est public et porte votre nom, et d'autres serveurs en gardent des copies. Quand quelque chose est supprimé ici, on leur demande de supprimer leur copie, mais personne ne peut les y obliger."
 
+msgid "Admins of this server can see the network address you last wrote from, to stop spam. Nobody else can."
+msgstr "Les admins de ce serveur voient l'adresse réseau d'où vous avez écrit en dernier, pour arrêter le spam. Personne d'autre ne la voit."
+
 # ---- admin.html
 msgid "Admin"
 msgstr "Administration"
+
+msgid "People who'd like an account"
+msgstr "Demandes de compte"
+
+msgid ", from {address}"
+msgstr ", depuis {address}"
+
+msgid "Accept"
+msgstr "Accepter"
+
+msgid "Why not? (they'll see this)"
+msgstr "Pourquoi pas ? (la personne le verra)"
+
+msgid "Why it's turned down"
+msgstr "Raison du refus"
+
+msgid "Turn down"
+msgstr "Refuser"
+
+msgid "Turn them all down"
+msgstr "Tout refuser"
+
+msgid "For when a program has filled this list. They can ask again."
+msgstr "Au cas où un programme aurait rempli cette liste. Chacun peut refaire une demande."
 
 msgid "Subwikis to import"
 msgstr "Sous-wikis à importer"
@@ -56,9 +83,6 @@ msgstr "import en cours"
 
 msgid "Look inside"
 msgstr "Regarder dedans"
-
-msgid "Turn down"
-msgstr "Refuser"
 
 msgid "Reported messages"
 msgstr "Messages signalés"
@@ -99,15 +123,6 @@ msgstr "Il n'a pas de modération."
 msgid "a moderator is back"
 msgstr "quelqu'un de la modération est revenu"
 
-msgid "Accept"
-msgstr "Accepter"
-
-msgid "Why not? (they'll see this)"
-msgstr "Pourquoi pas ? (la personne le verra)"
-
-msgid "Why it's turned down"
-msgstr "Raison du refus"
-
 msgid "People"
 msgstr "Comptes"
 
@@ -128,6 +143,63 @@ msgstr "Lien pour un nouveau mot de passe"
 
 msgid "If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server."
 msgstr "Si vous perdez votre propre mot de passe, lancez <code>python -m fediwiki reset-password NOM</code> sur le serveur."
+
+msgid "New accounts"
+msgstr "Nouveaux comptes"
+
+msgid "Who can sign up"
+msgstr "Qui peut s'inscrire"
+
+msgid "If spammers find this server, let an admin say yes to each person for a while."
+msgstr "Si des spammeurs trouvent ce serveur, faites accepter chaque personne par un admin pendant quelque temps."
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Nobody new, because of <code>open_signups</code> in config.toml."
+msgstr "Personne de nouveau, à cause de <code>open_signups</code> dans config.toml."
+
+msgid "Spam filter"
+msgstr "Filtre antispam"
+
+msgid "cheap watches&#10;casino.example"
+msgstr "montres pas chères&#10;casino.example"
+
+msgid "Words, phrases and web addresses nobody can use here"
+msgstr "Mots, expressions et adresses web que personne ne peut utiliser ici"
+
+msgid "One on each line, at most {max_filters}. Edits, comments, messages, new subwikis and descriptions that add one are refused, in every subwiki on this server and from everyone but admins. A star matches any ending: <code>casino*</code>. Subwikis have filters of their own, which only make an edit wait for a moderator."
+msgstr "Un par ligne, {max_filters} au plus. Les modifications, commentaires, messages, nouveaux sous-wikis et descriptions qui en ajoutent un sont refusés, dans tous les sous-wikis de ce serveur et pour tout le monde sauf les admins. Un astérisque remplace n'importe quelle fin : <code>casino*</code>. Les sous-wikis ont leurs propres filtres, qui mettent seulement une modification en attente de la modération."
+
+msgid "Banned network addresses"
+msgstr "Adresses réseau bannies"
+
+msgid "People there can read, but not sign up, log in or write. Yours is {my_address}. The list of people above shows where each one last wrote from."
+msgstr "On peut y lire, mais pas s'inscrire, se connecter ni écrire. La vôtre est {my_address}. La liste des personnes ci-dessus montre d'où chacune a écrit en dernier."
+
+msgid "until {until}"
+msgstr "jusqu'au {until}"
+
+msgid "Lift the ban"
+msgstr "Lever le bannissement"
+
+msgid "Address or range"
+msgstr "Adresse ou plage"
+
+msgid "Many people can share one address, and it can be someone else's tomorrow. A week is often enough."
+msgstr "Une adresse peut être partagée par beaucoup de monde, et être demain celle de quelqu'un d'autre. Une semaine suffit souvent."
+
+msgid "How long"
+msgstr "Durée"
+
+msgid "Shown to people it stops"
+msgstr "Montré aux personnes bloquées"
+
+msgid "Why"
+msgstr "Raison"
+
+msgid "Ban"
+msgstr "Bannir"
 
 msgid "Subwikis"
 msgstr "Sous-wikis"
@@ -156,9 +228,6 @@ msgstr "Débloquer"
 msgid "Server"
 msgstr "Serveur"
 
-msgid "Why"
-msgstr "Raison"
-
 msgid "Block"
 msgstr "Bloquer"
 
@@ -173,6 +242,11 @@ msgstr "{status}, essayé {attempts} fois"
 
 msgid "Try them all again now"
 msgstr "Tout réessayer maintenant"
+
+msgid "Turn down {n} request"
+msgid_plural "Turn down {n} requests"
+msgstr[0] "Refuser {n} demande"
+msgstr[1] "Refuser {n} demandes"
 
 msgid "The last message"
 msgid_plural "The last {n} messages"
@@ -419,6 +493,108 @@ msgid_plural "{n} pages are in this category."
 msgstr[0] "Une page est dans cette catégorie."
 msgstr[1] "{n} pages sont dans cette catégorie."
 
+# ---- cleanup.html
+msgid "Clean up after {label}"
+msgstr "Nettoyer après {label}"
+
+msgid "This is about {title} only."
+msgstr "Ceci ne concerne que {title}."
+
+msgid "This is about every subwiki on this server."
+msgstr "Ceci concerne tous les sous-wikis de ce serveur."
+
+msgid "Nothing changes until you press the button at the bottom."
+msgstr "Rien ne change tant que vous n'appuyez pas sur le bouton en bas."
+
+msgid "What they did"
+msgstr "Ce que cette personne a fait"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Pages to put back"
+msgstr "Pages à rétablir"
+
+msgid "They changed these last. Each goes back to the version before."
+msgstr "Cette personne a été la dernière à les modifier. Chacune revient à la version d'avant."
+
+msgid "What they changed"
+msgstr "Ce qui a changé"
+
+msgid "Pages to delete"
+msgstr "Pages à supprimer"
+
+msgid "Nobody else has written anything in these. A moderator can bring them back."
+msgstr "Personne d'autre n'y a rien écrit. La modération peut les rétablir."
+
+msgid "Also"
+msgstr "Aussi"
+
+msgid "Pages to look at yourself"
+msgstr "Pages à regarder vous-même"
+
+msgid "Others have worked on these since, or there's no older version to go back to. They're left as they are."
+msgstr "D'autres y ont travaillé depuis, ou il n'y a pas de version plus ancienne à laquelle revenir. Elles restent telles quelles."
+
+msgid "History"
+msgstr "Historique"
+
+msgid "Pictures they added"
+msgstr "Images ajoutées"
+
+msgid "These are left as they are too. Deleting one can't be undone."
+msgstr "Elles restent aussi telles quelles. La suppression d'une image est définitive."
+
+msgid "Subwikis they started"
+msgstr "Sous-wikis créés"
+
+msgid "There's more than fits in one go. Do this again afterwards for the rest."
+msgstr "Il y en a plus que ce qui peut être fait en une fois. Recommencez ensuite pour le reste."
+
+msgid "There's nothing to clean up from this time."
+msgstr "Il n'y a rien à nettoyer pour cette période."
+
+msgid "Their account is suspended."
+msgstr "Son compte est suspendu."
+
+msgid "Suspend their account"
+msgstr "Suspendre son compte"
+
+msgid "Delete the subwikis they started too"
+msgstr "Supprimer aussi les sous-wikis créés"
+
+msgid "Shown in the public log"
+msgstr "Visible dans le journal public"
+
+msgid "Clean up"
+msgstr "Nettoyer"
+
+msgid "{n} comment to remove. Its words can't be brought back."
+msgid_plural "{n} comments to remove. Their words can't be brought back."
+msgstr[0] "{n} commentaire à retirer. Son texte ne pourra pas être rétabli."
+msgstr[1] "{n} commentaires à retirer. Leur texte ne pourra pas être rétabli."
+
+msgid "{n} waiting edit to turn down"
+msgid_plural "{n} waiting edits to turn down"
+msgstr[0] "{n} modification en attente à refuser"
+msgstr[1] "{n} modifications en attente à refuser"
+
+msgid "{n} fork to take off the list of other versions"
+msgid_plural "{n} forks to take off the lists of other versions"
+msgstr[0] "{n} fork à retirer de la liste des autres versions"
+msgstr[1] "{n} forks à retirer des listes des autres versions"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} image"
+msgstr[1] "{n} images"
+
+msgid "Ban them there"
+msgstr "Bannir cette personne de ce sous-wiki"
+
+msgid "Ban them from each subwiki they wrote in"
+msgstr "Bannir cette personne de chaque sous-wiki où elle a écrit"
+
 # ---- compare.html
 msgid "Two versions of {title}"
 msgstr "Deux versions de {title}"
@@ -574,9 +750,6 @@ msgstr "Ordre"
 
 msgid "Any language"
 msgstr "Toutes les langues"
-
-msgid "Show"
-msgstr "Afficher"
 
 msgid ", last changed {when}"
 msgstr ", dernier changement {when}"
@@ -803,9 +976,6 @@ msgstr "Annuler"
 
 msgid "Throw this draft away"
 msgstr "Jeter ce brouillon"
-
-msgid "Save"
-msgstr "Enregistrer"
 
 msgid "Create page"
 msgstr "Créer la page"
@@ -1455,11 +1625,6 @@ msgid_plural "{n} versions"
 msgstr[0] "{n} version"
 msgstr[1] "{n} versions"
 
-msgid "{n} picture"
-msgid_plural "{n} pictures"
-msgstr[0] "{n} image"
-msgstr[1] "{n} images"
-
 msgid "And {n} more."
 msgstr "Et {n} de plus."
 
@@ -1751,9 +1916,6 @@ msgstr "Elle est protégée : seule la modération peut la modifier."
 msgid "Lock page"
 msgstr "Protéger la page"
 
-msgid "How long"
-msgstr "Durée"
-
 msgid "Then only moderators can edit it."
 msgstr "Seule la modération pourra alors la modifier."
 
@@ -1812,9 +1974,6 @@ msgstr "Lire"
 
 msgid "Talk"
 msgstr "Discussion"
-
-msgid "History"
-msgstr "Historique"
 
 msgid "Links here"
 msgstr "Pages liées"
@@ -1882,11 +2041,23 @@ msgid "about {title}"
 msgstr "sur {title}"
 
 # ---- register.html
+msgid "An admin looks at each request for an account here. This server doesn't send email, so log in later to see whether you have one."
+msgstr "Un admin regarde chaque demande de compte. Ce serveur n'envoie pas d'e-mails : connectez-vous plus tard pour voir si vous en avez un."
+
 msgid "You'll be <code>@name@{domain}</code>. It can't be changed later."
 msgstr "Vous serez <code>@nom@{domain}</code>. On ne peut plus le changer ensuite."
 
 msgid "Display name (optional)"
 msgstr "Nom affiché (facultatif)"
+
+msgid "What you'd like to write about"
+msgstr "Ce sur quoi vous aimeriez écrire"
+
+msgid "Why you'd like to join"
+msgstr "Pourquoi vous voulez nous rejoindre"
+
+msgid "Only admins can see this."
+msgstr "Seuls les admins peuvent voir ceci."
 
 msgid "A distorted picture of five letters and digits"
 msgstr "Une image déformée de cinq lettres et chiffres"
@@ -1902,6 +2073,9 @@ msgstr "Vous avez un compte ? <a>Connectez-vous</a>"
 
 msgid "This server isn't taking new accounts."
 msgstr "Ce serveur n'accepte pas de nouveaux comptes."
+
+msgid "Ask for an account"
+msgstr "Demander un compte"
 
 # ---- reset.html
 msgid "New password"
@@ -2041,6 +2215,15 @@ msgstr "Personnes que vous avez bloquées"
 msgid "Current password"
 msgstr "Mot de passe actuel"
 
+msgid "Other devices"
+msgstr "Autres appareils"
+
+msgid "If you stayed logged in on a phone or computer that isn't yours, you can log out of it from here."
+msgstr "Si vous êtes encore connecté sur un téléphone ou un ordinateur qui n'est pas à vous, vous pouvez vous en déconnecter d'ici."
+
+msgid "Log out everywhere else"
+msgstr "Se déconnecter partout ailleurs"
+
 msgid "Delete your account"
 msgstr "Supprimer votre compte"
 
@@ -2147,6 +2330,12 @@ msgstr "Vous n'avez encore rien écrit sur vous."
 
 msgid "Send a message"
 msgstr "Envoyer un message"
+
+msgid "Clean up after them"
+msgstr "Nettoyer après cette personne"
+
+msgid "Clean up after them in {title}"
+msgstr "Nettoyer après cette personne dans {title}"
 
 msgid "Their page on {domain}"
 msgstr "Sa page sur {domain}"
@@ -2292,9 +2481,6 @@ msgstr "exclusion des modifications"
 msgid "For a ban, how long"
 msgstr "Pour une exclusion, sa durée"
 
-msgid "Shown in the public log"
-msgstr "Visible dans le journal public"
-
 msgid "Other servers"
 msgstr "Autres serveurs"
 
@@ -2304,17 +2490,11 @@ msgstr "Une règle pour toutes les personnes d'un serveur. Elle ne s'applique pa
 msgid "What to do"
 msgstr "Que faire"
 
-msgid "Spam filter"
-msgstr "Filtre antispam"
-
-msgid "cheap watches&#10;casino.example"
-msgstr "montres pas chères&#10;casino.example"
-
 msgid "Words, phrases and web addresses to stop"
 msgstr "Mots, expressions et adresses web à arrêter"
 
-msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list."
-msgstr "Un par ligne. Une modification ou un commentaire qui en ajoute un attend la modération, de qui que ce soit, sauf des personnes ayant un rôle ci-dessus. Seule la modération voit cette liste."
+msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. A star matches any ending: <code>casino*</code>. Only moderators see this list."
+msgstr "Un par ligne. Une modification ou un commentaire qui en ajoute un attend la modération, quel que soit son auteur, sauf les personnes ayant un rôle ci-dessus. Un astérisque remplace n'importe quelle fin : <code>casino*</code>. Seule la modération voit cette liste."
 
 msgid "Any number"
 msgstr "Sans limite"
@@ -2352,6 +2532,9 @@ msgstr "Le nom {name} est déjà pris."
 
 msgid "The password needs at least 8 characters."
 msgstr "Le mot de passe doit avoir au moins 8 caractères."
+
+msgid "That password is among the first that others would guess. Pick another one."
+msgstr "Ce mot de passe est l'un des premiers que d'autres essaieraient. Choisissez-en un autre."
 
 msgid "That password is too long."
 msgstr "Ce mot de passe est trop long."
@@ -2487,6 +2670,11 @@ msgstr "la version {n} de {value} a un titre inutilisable"
 msgid "{n} about pages"
 msgstr "{n} sur des pages"
 
+msgid "{n} person who'd like an account"
+msgid_plural "{n} people who'd like an account"
+msgstr[0] "{n} personne demande un compte"
+msgstr[1] "{n} personnes demandent un compte"
+
 msgid "{n} report about messages"
 msgid_plural "{n} reports about messages"
 msgstr[0] "{n} signalement de messages"
@@ -2507,6 +2695,9 @@ msgid_plural "{n} edits, comments and forks to review"
 msgstr[0] "{n} modification, commentaire ou fork à examiner"
 msgstr[1] "{n} modifications, commentaires et forks à examiner"
 
+msgid "{n} to let in"
+msgstr "{n} à accepter"
+
 msgid "{n} reported"
 msgstr "{n} à traiter"
 
@@ -2518,6 +2709,22 @@ msgstr "{n} à reprendre"
 
 msgid "{n} to review"
 msgstr "{n} à examiner"
+
+# ---- cleanup.py
+msgid "You can't do that to your own account."
+msgstr "Vous ne pouvez pas faire cela à votre propre compte."
+
+msgid "This can't be done to an admin."
+msgstr "Ce n'est pas possible pour un admin."
+
+msgid "Pick how far back to go."
+msgstr "Choisissez jusqu'où remonter."
+
+msgid "{name} is a moderator here. Only an admin can do this."
+msgstr "{name} fait partie de la modération ici. Seul un admin peut faire cela."
+
+msgid "Put back version {number}"
+msgstr "Version {number} rétablie"
 
 # ---- comments.py
 msgid "{server} doesn't have talk pages yet."
@@ -2749,6 +2956,19 @@ msgstr "Il n'y a rien à signaler de cette personne."
 msgid "You can't block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
+# ---- network.py
+msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
+msgstr "Cette plage est trop large : /{n4} au plus, ou /{n6} en IPv6."
+
+msgid "That would ban your own address."
+msgstr "Cela bannirait votre propre adresse."
+
+msgid "Your network address is banned from signing up, logging in and writing here."
+msgstr "Votre adresse réseau est bannie : elle ne permet pas de s'inscrire, de se connecter ni d'écrire ici."
+
+msgid "That isn't a network address or a range of them, like 203.0.113.7 or 203.0.113.0/24."
+msgstr "Ce n'est pas une adresse réseau ni une plage d'adresses, comme 203.0.113.7 ou 203.0.113.0/24."
+
 # ---- pictures.py
 msgid "{server} doesn't take pictures from other servers."
 msgstr "{server} n'accepte pas d'images d'autres serveurs."
@@ -2767,6 +2987,38 @@ msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} minute"
 msgstr[1] "{n} minutes"
+
+# ---- signups.py
+msgid "An admin turned down your request for an account."
+msgstr "Un admin a refusé votre demande de compte."
+
+msgid "That can't be done."
+msgstr "Ce n'est pas possible."
+
+msgid "Say in a few words why you'd like to join."
+msgstr "Dites en quelques mots pourquoi vous voulez nous rejoindre."
+
+msgid "Too many people are waiting for an account already. Try again in a few days."
+msgstr "Trop de personnes attendent déjà un compte. Réessayez dans quelques jours."
+
+msgid "An admin hasn't looked at your request for an account yet. Try again later."
+msgstr "Aucun admin n'a encore regardé votre demande de compte. Réessayez plus tard."
+
+msgid "An admin turned down your request for an account: {reason}"
+msgstr "Un admin a refusé votre demande de compte : {reason}"
+
+msgid "Another admin has settled this already."
+msgstr "Un autre admin s'en est déjà occupé."
+
+# ---- spam.py
+msgid "That's too many: at most {n}."
+msgstr "C'est trop : au plus {n}."
+
+msgid "Each line needs at least 3 characters, or it would catch nearly everything."
+msgstr "Chaque ligne doit avoir au moins 3 caractères, sinon elle arrêterait presque tout."
+
+msgid "This server's spam filter stops “{words}”. Take it out, or ask an admin if it belongs there."
+msgstr "Le filtre antispam de ce serveur bloque « {words} ». Retirez-le, ou demandez à un admin s'il a sa place ici."
 
 # ---- transclude.py
 msgid "A template can't show itself"
@@ -2800,11 +3052,19 @@ msgstr "Enregistré."
 msgid "Your password is changed. You've been logged out everywhere else."
 msgstr "Votre mot de passe est changé. Vous êtes maintenant déconnecté partout ailleurs."
 
+msgid "You've been logged out everywhere else."
+msgstr "Vous êtes maintenant déconnecté partout ailleurs."
+
 msgid "Your account is deleted."
 msgstr "Votre compte est supprimé."
 
 msgid "The import of !{name} is turned down, and its file is deleted."
 msgstr "L'import de !{name} est refusé, et son fichier supprimé."
+
+msgid "{n} request is turned down."
+msgid_plural "{n} requests are turned down."
+msgstr[0] "{n} demande est refusée."
+msgstr[1] "{n} demandes sont refusées."
 
 msgid "The report is closed, and its copy of the messages is deleted."
 msgstr "Le signalement est clos, et sa copie des messages supprimée."
@@ -2819,6 +3079,9 @@ msgstr "Ce n'étaient pas les caractères de l'image. En voici une autre."
 
 msgid "Too many new accounts from your network. Try again in {time}."
 msgstr "Trop de nouveaux comptes depuis votre réseau. Réessayez dans {time}."
+
+msgid "An admin will look at your request. Come back later and log in here to see whether you have an account."
+msgstr "Un admin va regarder votre demande. Revenez plus tard et connectez-vous ici pour voir si vous avez un compte."
 
 msgid "Too many wrong passwords. Try again in {time}."
 msgstr "Trop de mots de passe erronés. Réessayez dans {time}."
@@ -2835,14 +3098,39 @@ msgstr "Personne de ce nom n'est connu ici."
 msgid "This account has been deleted."
 msgstr "Ce compte a été supprimé."
 
+msgid "{n} page put back"
+msgid_plural "{n} pages put back"
+msgstr[0] "{n} page rétablie"
+msgstr[1] "{n} pages rétablies"
+
+msgid "{n} page deleted"
+msgid_plural "{n} pages deleted"
+msgstr[0] "{n} page supprimée"
+msgstr[1] "{n} pages supprimées"
+
+msgid "{n} comment removed"
+msgid_plural "{n} comments removed"
+msgstr[0] "{n} commentaire retiré"
+msgstr[1] "{n} commentaires retirés"
+
+msgid "{n} waiting edit turned down"
+msgid_plural "{n} waiting edits turned down"
+msgstr[0] "{n} modification en attente refusée"
+msgstr[1] "{n} modifications en attente refusées"
+
+msgid "Done: {list}."
+msgstr "C'est fait : {list}."
+
+msgid "{n} page couldn't be put back. Have a look at it."
+msgid_plural "{n} pages couldn't be put back. Have a look at them."
+msgstr[0] "{n} page n'a pas pu être rétablie. Regardez-la."
+msgstr[1] "{n} pages n'ont pas pu être rétablies. Regardez-les."
+
 msgid "Only admins can see this page."
 msgstr "Seuls les admins peuvent voir cette page."
 
 msgid "{title} is imported as !{name}."
 msgstr "{title} est importé sous le nom !{name}."
-
-msgid "That can't be done."
-msgstr "Ce n'est pas possible."
 
 msgid "{name} is a moderator of !{name2} now."
 msgstr "{name} fait maintenant partie de la modération de !{name2}."
@@ -2850,11 +3138,17 @@ msgstr "{name} fait maintenant partie de la modération de !{name2}."
 msgid "Turned down. {name} gets an alert."
 msgstr "Refusé. {name} reçoit une alerte."
 
+msgid "{name} has an account now."
+msgstr "{name} a maintenant un compte."
+
+msgid "The ban is lifted."
+msgstr "Le bannissement est levé."
+
+msgid "{network} is banned."
+msgstr "{network} est banni."
+
 msgid "There's no such account here."
 msgstr "Ce compte n'existe pas ici."
-
-msgid "You can't do that to your own account."
-msgstr "Vous ne pouvez pas faire cela à votre propre compte."
 
 msgid "{name} is suspended."
 msgstr "{name} est suspendu."
@@ -2888,6 +3182,9 @@ msgstr "De retour : {name}."
 
 msgid "Nobody here by that name"
 msgstr "Personne de ce nom ici"
+
+msgid "{name} is turned down, and can see that when logging in."
+msgstr "La demande de {name} est refusée, et cela se verra à la connexion."
 
 msgid "That's this server."
 msgstr "C'est ce serveur-ci."
@@ -2926,6 +3223,9 @@ msgstr "{day} {month} {year}"
 
 msgid "This form has expired. Go back, reload the page and try again."
 msgstr "Ce formulaire a expiré. Revenez en arrière, rechargez la page et réessayez."
+
+msgid "That's many pages in a short time. Try again in {time}, or log in."
+msgstr "Cela fait beaucoup de pages en peu de temps. Réessayez dans {time}, ou connectez-vous."
 
 # ---- web/feeds.py
 msgid "{title} (new page)"
@@ -2994,9 +3294,6 @@ msgstr "Votre brouillon est enregistré. Vous seul pouvez le voir, sous « Vos 
 
 msgid "The draft is gone."
 msgstr "Le brouillon est jeté."
-
-msgid "Put back version {number}"
-msgstr "Version {number} rétablie"
 
 msgid "The edit is withdrawn. Its text is still here if you want it."
 msgstr "La modification est retirée. Son texte est encore ici si vous en avez besoin."
@@ -3220,12 +3517,6 @@ msgstr "Seuls la modération et les membres de confiance de ce sous-wiki peuvent
 
 msgid "This subwiki has moved. Open its new address, which is at the top of its pages."
 msgstr "Ce sous-wiki a déménagé. Ouvrez sa nouvelle adresse, en haut de ses pages."
-
-msgid "That's too many: at most {n}."
-msgstr "C'est trop : au plus {n}."
-
-msgid "Each line needs at least 3 characters, or it would catch nearly everything."
-msgstr "Chaque ligne doit avoir au moins 3 caractères, sinon elle arrêterait presque tout."
 
 msgid "Pick what to do with their edits."
 msgstr "Choisissez que faire de leurs modifications."
@@ -3587,6 +3878,27 @@ msgstr "Terminal"
 msgid "High contrast"
 msgstr "Contraste élevé"
 
+msgid "Anyone can sign up"
+msgstr "Tout le monde peut s'inscrire"
+
+msgid "An admin says yes to each person"
+msgstr "Un admin accepte chaque personne"
+
+msgid "Nobody new"
+msgstr "Personne de nouveau"
+
+msgid "In the last day"
+msgstr "Depuis un jour"
+
+msgid "In the last week"
+msgstr "Depuis une semaine"
+
+msgid "In the last month"
+msgstr "Depuis un mois"
+
+msgid "Ever"
+msgstr "Depuis toujours"
+
 # ---- what an import leaves out
 msgid "pages about its users"
 msgstr "pages sur ses utilisateurs"
@@ -3789,6 +4101,33 @@ msgstr "a approuvé un import"
 
 msgid "turned down an import"
 msgstr "a refusé un import"
+
+msgid "let someone sign up"
+msgstr "a accepté un nouveau compte"
+
+msgid "turned down a new account"
+msgstr "a refusé un nouveau compte"
+
+msgid "turned down new accounts"
+msgstr "a refusé de nouveaux comptes"
+
+msgid "changed who can sign up"
+msgstr "a changé qui peut s'inscrire"
+
+msgid "changed the server's spam filter"
+msgstr "a changé le filtre antispam du serveur"
+
+msgid "banned a network address"
+msgstr "a banni une adresse réseau"
+
+msgid "unbanned a network address"
+msgstr "a levé le bannissement d'une adresse réseau"
+
+msgid "cleaned up after"
+msgstr "a nettoyé après"
+
+msgid "This server's spam filter stopped it."
+msgstr "Le filtre antispam de ce serveur l'a arrêté."
 
 msgid "suspended an account"
 msgstr "a suspendu un compte"

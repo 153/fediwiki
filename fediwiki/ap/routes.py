@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import __version__, directory, forks, pages, urls, wikis
+from .. import __version__, directory, forks, pages, signups, urls, wikis
 from ..accounts import instance_keys
 from ..config import settings
 from ..db import SessionLocal
@@ -85,7 +85,7 @@ def nodeinfo():
         n_pages = count(Page.wiki_id.in_(here), Page.deleted.is_(False))
         n_wikis = count(Wiki.local, Wiki.deleted.is_(False))
     return {"version": "2.1", "software": {"name": "fediwiki", "version": __version__}, "protocols": ["activitypub"],
-            "services": {"inbound": [], "outbound": []}, "openRegistrations": settings.open_signups,
+            "services": {"inbound": [], "outbound": []}, "openRegistrations": signups.mode(db) != "closed",
             "usage": {"users": {"total": users}, "localPosts": n_pages},
             "metadata": {"nodeName": settings.name, "subwikis": n_wikis}}
 

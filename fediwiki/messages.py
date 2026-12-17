@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from . import ratelimit, urls
+from . import ratelimit, spam, urls
 from .errors import ServiceError
 from .lang import tr
 from .models import Block, Message, Report, User, utcnow
@@ -138,6 +138,7 @@ def send(db: Session, sender: User, other: User, text: str) -> Message:
         raise ServiceError(tr("This server doesn't connect to that one."), 403)
     if other.deleted or not other.inbox:
         raise ServiceError(tr("Messages can't be sent to {name}.", name=other.label))
+    spam.check(db, sender, text)
     _check_pace(db, sender, other)
 
     before = db.scalar(select(Message.ap_id).where(Message.owner_id == sender.id, Message.other_id == other.id)

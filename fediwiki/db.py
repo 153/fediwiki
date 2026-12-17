@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 
 def _add_imports(conn) -> None:
@@ -217,9 +217,24 @@ def _add_languages(conn) -> None:
         conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN language VARCHAR NOT NULL DEFAULT ''")
 
 
+def _add_spam_defences(conn) -> None:
+    for sql in (
+        "ALTER TABLE users ADD COLUMN last_address VARCHAR NOT NULL DEFAULT ''",
+        """CREATE TABLE signups (
+            id INTEGER NOT NULL PRIMARY KEY, username VARCHAR NOT NULL UNIQUE, password_hash VARCHAR NOT NULL,
+            display_name VARCHAR NOT NULL, note TEXT NOT NULL, address VARCHAR NOT NULL, status VARCHAR NOT NULL,
+            reason VARCHAR NOT NULL, created_at DATETIME NOT NULL)""",
+        """CREATE TABLE address_bans (
+            id INTEGER NOT NULL PRIMARY KEY, network VARCHAR NOT NULL UNIQUE, note VARCHAR NOT NULL, until DATETIME,
+            created_at DATETIME NOT NULL)""",
+    ):
+        conn.exec_driver_sql(sql)
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
                                    5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
-                                   8: _add_messages, 9: _add_bell, 10: _add_import_license, 11: _add_templates, 12: _add_languages}
+                                   8: _add_messages, 9: _add_bell, 10: _add_import_license, 11: _add_templates, 12: _add_languages,
+                                   13: _add_spam_defences}
 
 
 class Base(DeclarativeBase):

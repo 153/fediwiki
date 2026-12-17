@@ -11,6 +11,7 @@ os.environ.update({
     "FEDIWIKI_SECRET": "test-secret",
     "FEDIWIKI_DELIVERY": "0",
     "FEDIWIKI_CAPTCHA": "0",
+    "FEDIWIKI_GUEST_PAGES_PER_MINUTE": "0",
     "FEDIWIKI_SUBWIKIS_PER_DAY": "100",
 })
 

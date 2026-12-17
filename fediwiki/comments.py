@@ -13,7 +13,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import alerts, urls, wikis
+from . import alerts, spam, urls, wikis
 from .config import settings
 from .editing import LOCK, MAX_HELD
 from .errors import ServiceError
@@ -122,6 +122,7 @@ def post(db: Session, author: User, page: Page, source: str, title: str = "", to
         raise ServiceError(tr("Say in a few words what the topic is."))
     if len(source.encode()) > MAX_BYTES:
         raise ServiceError(tr("A comment can be at most {n} KB.", n=MAX_BYTES // 1000), 413)
+    spam.check(db, author, f"{title}\n{source}")
     ap_id = urls.new_comment()
     comment = Comment(ap_id=ap_id, activity_id=ap_id.replace("/comment/", "/activities/create/"), page_id=page.id,
                       topic_id=topic.id if topic else None, author_id=author.id, title="" if topic else title,
@@ -166,6 +167,8 @@ def problem_with(db: Session, comment: Comment, again: bool = False) -> str | No
         return "too-large"
     if not comment.outside and comment.license != wiki.license:
         return "license-mismatch"
+    if not again and not author.local and spam.refused(db, author, f"{comment.title}\n{comment.source}"):
+        return "not-permitted"
     if not again and not wikis.can_moderate(db, author, wiki):
         mine = select(func.count()).select_from(Comment).where(Comment.author_id == author.id, Comment.id != comment.id)
         if (db.scalar(mine.where(Comment.updated_at > utcnow() - timedelta(minutes=10))) or 0) >= settings.edits_per_10_minutes \

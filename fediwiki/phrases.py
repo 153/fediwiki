@@ -223,7 +223,7 @@ def _in_code(source: str, found: dict[str, str | None]) -> None:
 
 def texts() -> dict[str, tuple[str | None, str]]:
     """Everything to translate: the English, its plural if it has one, and the file it's in."""
-    from . import comments, directory, editing, mediawiki, messages, pictures, wikis
+    from . import cleanup, comments, directory, editing, mediawiki, messages, pictures, signups, wikis
     from .web import deps
     all_: dict[str, tuple[str | None, str]] = {}
 
@@ -253,7 +253,7 @@ def texts() -> dict[str, tuple[str | None, str]]:
     keep(dict.fromkeys(ast.literal_eval(s) for s in re.findall(r'\btr\(("(?:[^"\\]|\\.)*")\)', script)), "site.js")
     for table in (editing.REASONS, comments.REASONS, pictures.REASONS, wikis.POLICIES, wikis.RENAMERS, wikis.RENAME_REFUSED,
                   wikis.ACCENTS, wikis.ROLES, wikis.SERVER_RULES, wikis.DURATIONS, comments.POLICIES, messages.POLICIES,
-                  directory.ORDERS, deps.THEMES):
+                  directory.ORDERS, deps.THEMES, signups.MODES, cleanup.SINCE):
         keep(dict.fromkeys(table.values()), "choices and reasons")
     keep(dict.fromkeys([*mediawiki.KINDS.values(), *mediawiki.LEFT]), "what an import leaves out")
     keep(dict.fromkeys(lang.KEPT), "kept")

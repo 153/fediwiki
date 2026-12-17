@@ -13,10 +13,9 @@ from ..db import get_db
 from ..errors import ServiceError
 from ..lang import say, tr
 from ..models import Message, User
-from .deps import flash, render, require_user, verify_csrf
+from .deps import FORM, flash, render, require_user
 
 router = APIRouter()
-FORM = [Depends(verify_csrf)]
 
 
 def go(path: str) -> RedirectResponse:

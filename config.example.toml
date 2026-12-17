@@ -4,7 +4,7 @@
 # name = "Fediwiki"              # shown in the header
 # main_wiki = ""                 # name of a subwiki here to show on the front page
 # contact = ""                   # shown on the About page, for reports and takedown requests
-# open_signups = true
+# open_signups = true            # false: nobody. While true, admins can change it on the Admin page
 # captcha = true
 
 # subwiki_creation = "members"   # or "admins"
@@ -12,6 +12,7 @@
 # adoption_days = 90             # days without any of its moderators before people can offer to run a subwiki; 0: never
 # newcomer_edits = 3             # edits accepted in a subwiki before someone's no longer reviewed there
 # edits_per_10_minutes = 30      # per person, per subwiki
+# guest_pages_per_minute = 60    # pages that visitors from one network can open without an account; 0: any number
 # max_page_kb = 500
 # upload_max_mb = 5              # per image; 0 turns uploads off
 # restore_max_mb = 200           # largest subwiki download that can be restored here

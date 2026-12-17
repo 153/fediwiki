@@ -14,11 +14,12 @@ from jinja2 import Environment
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
-from .. import __version__, adoption, bell, comments, editing, lang, messages, pages, pictures, urls, wikis
+from .. import __version__, adoption, bell, cleanup, comments, editing, lang, messages, network, pages, pictures, ratelimit, signups, urls, wikis
+from ..ap import wants_activitypub
 from ..config import settings
 from ..db import SessionLocal, get_db
-from ..lang import tr
 from ..lang import Table, many, tr
+from ..errors import ServiceError
 from ..models import User, utcnow
 from ..phrases import Loader, script_texts
 from ..wikitext import lines_html
@@ -87,7 +88,28 @@ async def verify_csrf(request: Request) -> None:
     sent = str((await request.form()).get("csrf") or "")
     expected = request.session.get("csrf") or ""
     if not expected or not hmac.compare_digest(sent.encode(), expected.encode()):
-        raise HTTPException(403, tr(tr("This form has expired. Go back, reload the page and try again.")))
+        raise HTTPException(403, tr("This form has expired. Go back, reload the page and try again."))
+
+
+def check_address(request: Request, db: Session = Depends(get_db)) -> None:
+    """Forms aren't taken from banned addresses. Logging out, and choosing a theme or language, always works."""
+    if request.url.path in ("/logout", "/theme"):
+        return
+    network.check(db, address(request))
+    if (user := current_user(request, db)) is not None:
+        network.note_address(db, user, address(request))
+
+
+FORM = [Depends(verify_csrf), Depends(check_address)]
+
+
+def slow_guests(request: Request) -> None:
+    """Programs that copy whole wikis can slow a small server to a crawl."""
+    if request.session.get("uid") or not network.counts(request.method, request.url.path) \
+            or wants_activitypub(request.headers.get("accept")):
+        return
+    if wait := network.guest_wait(address(request)):
+        raise ServiceError(tr("That's many pages in a short time. Try again in {time}, or log in.", time=ratelimit.minutes(wait)), 429, wait)
 
 
 def flash(request: Request, message: str, kind: str = "info") -> None:
@@ -166,22 +188,24 @@ GLOBALS = dict(tr=lang.tr, many=lang.many, WRITTEN=lang.WRITTEN, LANGUAGES=list(
                              REASONS=Table(editing.REASONS), POLICIES=Table(wikis.POLICIES),
                              COMMENT_REASONS=Table(comments.REASONS), TALK_POLICIES=Table(comments.POLICIES),
                MESSAGE_POLICIES=Table(messages.POLICIES), ACCENTS=Table(wikis.ACCENTS),
-                             ROLES=Table(wikis.ROLES), RENAMERS=Table(wikis.RENAMERS), PICTURE_REASONS=Table(pictures.REASONS), picture_limit=pictures.limit, SERVER_RULES=Table(wikis.SERVER_RULES), DURATIONS=Table(wikis.DURATIONS))
+                             ROLES=Table(wikis.ROLES), RENAMERS=Table(wikis.RENAMERS), PICTURE_REASONS=Table(pictures.REASONS), picture_limit=pictures.limit, SERVER_RULES=Table(wikis.SERVER_RULES), SIGNUP_MODES=Table(signups.MODES), SINCE=Table(cleanup.SINCE), DURATIONS=Table(wikis.DURATIONS))
 for each in templates.values():
     each.env.filters.update(FILTERS)
     each.env.globals.update(GLOBALS)
 
 
 def render(request: Request, name: str, user: User | None, status: int = 200, **ctx):
-    mail, rings, about, found = 0, 0, "", []
-    if user is not None:
-        with SessionLocal() as db:
+    mail, rings, about, found, can_join = 0, 0, "", [], False
+    with SessionLocal() as db:
+        if user is None:
+            can_join = signups.mode(db) != "closed"
+        else:
             mail, found = messages.unread(db, user), bell.waiting(db, user)
             rings, about = bell.ring(db, user, found)
     theme, mode = request.cookies.get("theme"), request.cookies.get("mode")
     if theme in MODES and mode is None:         # from when these were one setting
         mode = theme
-    ctx.update(user=user, csrf=csrf_token(request), flashes=request.session.pop("flash", []), mail=mail, rings=rings,
+    ctx.update(user=user, can_join=can_join, csrf=csrf_token(request), flashes=request.session.pop("flash", []), mail=mail, rings=rings,
                rings_about=about, waits={w.kind: w.total for w in found},
                theme=theme if theme in THEMES else "moss", mode=mode if mode in MODES else "auto", THEMES=Table(THEMES), language=lang.current(), written_in=written_in(ctx.get("wiki")),
                script_words={} if lang.current() == "en" else {text: tr(text) for text in SCRIPT_TEXTS},

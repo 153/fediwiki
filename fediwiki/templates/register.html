@@ -4,16 +4,19 @@
 {% block content %}
 <h1>Sign up</h1>
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
-{% if settings.open_signups %}
+{% if how != 'closed' %}
+{% if how == 'ask' %}<p>An admin looks at each request for an account here. This server doesn't send email, so log in later to see whether you have one.</p>{% endif %}
 <form class="card narrow" method="post" action="/register">{{ token(csrf) }}
   <label>Username <input name="username" value="{{ username or '' }}" required pattern="[a-zA-Z0-9_]{2,32}" autocomplete="username" autocapitalize="none" autofocus></label>
   <p class="hint">You'll be <code>@name@{{ settings.domain }}</code>. It can't be changed later.</p>
   <label>Display name (optional) <input name="display_name" value="{{ display_name or '' }}" maxlength="80"></label>
   <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+  {% if how == 'ask' %}<label>Why you'd like to join <textarea name="note" rows="4" required maxlength="{{ max_note }}" placeholder="What you'd like to write about">{{ note or '' }}</textarea></label>
+  <p class="hint">Only admins can see this.</p>{% endif %}
   {% if challenge %}<img class="captcha" src="/captcha/{{ challenge }}.png" width="260" height="80" alt="A distorted picture of five letters and digits">
   <label>The characters in the picture <input name="captcha" required autocomplete="off" spellcheck="false" maxlength="12"></label>
   <p class="hint"><a href="/register">Show another picture</a></p>{% endif %}
-  <button>Sign up</button></form>
+  <button>{{ tr('Ask for an account') if how == 'ask' else tr('Sign up') }}</button></form>
 <p>Have an account? <a href="/login">Log in</a></p>
 {% else %}<p>This server isn't taking new accounts.</p>{% endif %}
 {% endblock %}

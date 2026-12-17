@@ -41,9 +41,36 @@ msgstr "Apa yang bersifat publik"
 msgid "Everything you save in a subwiki is public, with your name on it, and other servers keep copies. When something is deleted here, they're asked to delete theirs, but nobody can make them."
 msgstr "Semua yang Anda simpan di subwiki bersifat publik dengan nama Anda, dan server lain menyimpan salinannya. Jika sesuatu dihapus di sini, server lain diminta menghapus salinannya, tetapi tidak ada yang bisa memaksa mereka."
 
+msgid "Admins of this server can see the network address you last wrote from, to stop spam. Nobody else can."
+msgstr "Admin server ini bisa melihat alamat jaringan terakhir yang Anda pakai untuk menulis, guna menghentikan spam. Orang lain tidak bisa."
+
 # ---- admin.html
 msgid "Admin"
 msgstr "Admin"
+
+msgid "People who'd like an account"
+msgstr "Orang yang ingin punya akun"
+
+msgid ", from {address}"
+msgstr ", dari {address}"
+
+msgid "Accept"
+msgstr "Terima"
+
+msgid "Why not? (they'll see this)"
+msgstr "Mengapa tidak? (orang itu akan melihatnya)"
+
+msgid "Why it's turned down"
+msgstr "Alasan penolakan"
+
+msgid "Turn down"
+msgstr "Tolak"
+
+msgid "Turn them all down"
+msgstr "Tolak semuanya"
+
+msgid "For when a program has filled this list. They can ask again."
+msgstr "Untuk saat daftar ini dipenuhi oleh program. Mereka bisa meminta lagi."
 
 msgid "Subwikis to import"
 msgstr "Subwiki yang akan diimpor"
@@ -56,9 +83,6 @@ msgstr "sedang diimpor"
 
 msgid "Look inside"
 msgstr "Lihat isinya"
-
-msgid "Turn down"
-msgstr "Tolak"
 
 msgid "Reported messages"
 msgstr "Pesan yang dilaporkan"
@@ -99,15 +123,6 @@ msgstr "Subwiki ini tidak punya moderator."
 msgid "a moderator is back"
 msgstr "seorang moderator sudah kembali"
 
-msgid "Accept"
-msgstr "Terima"
-
-msgid "Why not? (they'll see this)"
-msgstr "Mengapa tidak? (orang itu akan melihatnya)"
-
-msgid "Why it's turned down"
-msgstr "Alasan penolakan"
-
 msgid "People"
 msgstr "Pengguna"
 
@@ -128,6 +143,63 @@ msgstr "Tautan atur ulang kata sandi"
 
 msgid "If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server."
 msgstr "Jika Anda kehilangan kata sandi sendiri, jalankan <code>python -m fediwiki reset-password NAMA</code> di server."
+
+msgid "New accounts"
+msgstr "Akun baru"
+
+msgid "Who can sign up"
+msgstr "Siapa yang bisa mendaftar"
+
+msgid "If spammers find this server, let an admin say yes to each person for a while."
+msgstr "Jika spammer menemukan server ini, biarkan admin menyetujui setiap orang untuk sementara."
+
+msgid "Save"
+msgstr "Simpan"
+
+msgid "Nobody new, because of <code>open_signups</code> in config.toml."
+msgstr "Tidak ada yang baru, karena <code>open_signups</code> di config.toml."
+
+msgid "Spam filter"
+msgstr "Penyaring spam"
+
+msgid "cheap watches&#10;casino.example"
+msgstr "jam tangan murah&#10;casino.example"
+
+msgid "Words, phrases and web addresses nobody can use here"
+msgstr "Kata, frasa, dan alamat web yang tidak boleh dipakai siapa pun di sini"
+
+msgid "One on each line, at most {max_filters}. Edits, comments, messages, new subwikis and descriptions that add one are refused, in every subwiki on this server and from everyone but admins. A star matches any ending: <code>casino*</code>. Subwikis have filters of their own, which only make an edit wait for a moderator."
+msgstr "Satu per baris, paling banyak {max_filters}. Suntingan, komentar, pesan, subwiki baru, dan deskripsi yang menambahkannya ditolak, di setiap subwiki di server ini dan dari semua orang kecuali admin. Tanda bintang cocok dengan akhiran apa pun: <code>casino*</code>. Subwiki punya penyaring sendiri, yang hanya membuat suntingan menunggu moderator."
+
+msgid "Banned network addresses"
+msgstr "Alamat jaringan yang diblokir"
+
+msgid "People there can read, but not sign up, log in or write. Yours is {my_address}. The list of people above shows where each one last wrote from."
+msgstr "Dari sana orang bisa membaca, tetapi tidak bisa mendaftar, masuk, atau menulis. Alamat Anda {my_address}. Daftar orang di atas menunjukkan dari mana masing-masing terakhir menulis."
+
+msgid "until {until}"
+msgstr "sampai {until}"
+
+msgid "Lift the ban"
+msgstr "Cabut blokir"
+
+msgid "Address or range"
+msgstr "Alamat atau rentang"
+
+msgid "Many people can share one address, and it can be someone else's tomorrow. A week is often enough."
+msgstr "Satu alamat bisa dipakai banyak orang, dan besok bisa menjadi milik orang lain. Seminggu sering kali cukup."
+
+msgid "How long"
+msgstr "Berapa lama"
+
+msgid "Shown to people it stops"
+msgstr "Ditampilkan kepada orang yang dihentikan"
+
+msgid "Why"
+msgstr "Alasan"
+
+msgid "Ban"
+msgstr "Blokir"
 
 msgid "Subwikis"
 msgstr "Subwiki"
@@ -156,9 +228,6 @@ msgstr "Buka blokir"
 msgid "Server"
 msgstr "Server"
 
-msgid "Why"
-msgstr "Alasan"
-
 msgid "Block"
 msgstr "Blokir"
 
@@ -173,6 +242,10 @@ msgstr "{status}, dicoba {attempts}×"
 
 msgid "Try them all again now"
 msgstr "Coba semua lagi sekarang"
+
+msgid "Turn down {n} request"
+msgid_plural "Turn down {n} requests"
+msgstr[0] "Tolak {n} permintaan"
 
 msgid "The last message"
 msgid_plural "The last {n} messages"
@@ -413,6 +486,104 @@ msgid "One page is in this category."
 msgid_plural "{n} pages are in this category."
 msgstr[0] "Ada {n} halaman dalam kategori ini."
 
+# ---- cleanup.html
+msgid "Clean up after {label}"
+msgstr "Bersihkan jejak {label}"
+
+msgid "This is about {title} only."
+msgstr "Ini hanya tentang {title}."
+
+msgid "This is about every subwiki on this server."
+msgstr "Ini tentang semua subwiki di server ini."
+
+msgid "Nothing changes until you press the button at the bottom."
+msgstr "Tidak ada yang berubah sampai Anda menekan tombol di bawah."
+
+msgid "What they did"
+msgstr "Yang dilakukan orang ini"
+
+msgid "Show"
+msgstr "Tampilkan"
+
+msgid "Pages to put back"
+msgstr "Halaman yang akan dikembalikan"
+
+msgid "They changed these last. Each goes back to the version before."
+msgstr "Orang ini yang terakhir mengubahnya. Masing-masing kembali ke versi sebelumnya."
+
+msgid "What they changed"
+msgstr "Yang diubah"
+
+msgid "Pages to delete"
+msgstr "Halaman yang akan dihapus"
+
+msgid "Nobody else has written anything in these. A moderator can bring them back."
+msgstr "Tidak ada orang lain yang menulis di dalamnya. Moderator bisa mengembalikannya."
+
+msgid "Also"
+msgstr "Juga"
+
+msgid "Pages to look at yourself"
+msgstr "Halaman yang perlu Anda lihat sendiri"
+
+msgid "Others have worked on these since, or there's no older version to go back to. They're left as they are."
+msgstr "Orang lain sudah mengerjakannya sejak itu, atau tidak ada versi lama untuk dikembalikan. Halaman ini dibiarkan apa adanya."
+
+msgid "History"
+msgstr "Riwayat"
+
+msgid "Pictures they added"
+msgstr "Gambar yang ditambahkan"
+
+msgid "These are left as they are too. Deleting one can't be undone."
+msgstr "Ini juga dibiarkan apa adanya. Gambar yang dihapus tidak bisa dikembalikan."
+
+msgid "Subwikis they started"
+msgstr "Subwiki yang dibuat"
+
+msgid "There's more than fits in one go. Do this again afterwards for the rest."
+msgstr "Ada lebih banyak daripada yang bisa dikerjakan sekaligus. Ulangi lagi nanti untuk sisanya."
+
+msgid "There's nothing to clean up from this time."
+msgstr "Tidak ada yang perlu dibersihkan dari waktu ini."
+
+msgid "Their account is suspended."
+msgstr "Akunnya ditangguhkan."
+
+msgid "Suspend their account"
+msgstr "Tangguhkan akunnya"
+
+msgid "Delete the subwikis they started too"
+msgstr "Hapus juga subwiki yang dibuatnya"
+
+msgid "Shown in the public log"
+msgstr "Ditampilkan di log publik"
+
+msgid "Clean up"
+msgstr "Bersihkan"
+
+msgid "{n} comment to remove. Its words can't be brought back."
+msgid_plural "{n} comments to remove. Their words can't be brought back."
+msgstr[0] "{n} komentar akan dihapus. Isinya tidak bisa dikembalikan."
+
+msgid "{n} waiting edit to turn down"
+msgid_plural "{n} waiting edits to turn down"
+msgstr[0] "{n} suntingan yang menunggu akan ditolak"
+
+msgid "{n} fork to take off the list of other versions"
+msgid_plural "{n} forks to take off the lists of other versions"
+msgstr[0] "{n} fork akan dikeluarkan dari daftar versi lain"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} gambar"
+
+msgid "Ban them there"
+msgstr "Blokir orang ini di sana"
+
+msgid "Ban them from each subwiki they wrote in"
+msgstr "Blokir orang ini dari setiap subwiki tempat ia menulis"
+
 # ---- compare.html
 msgid "Two versions of {title}"
 msgstr "Dua versi {title}"
@@ -566,9 +737,6 @@ msgstr "Urutan"
 
 msgid "Any language"
 msgstr "Semua bahasa"
-
-msgid "Show"
-msgstr "Tampilkan"
 
 msgid ", last changed {when}"
 msgstr ", terakhir diubah {when}"
@@ -795,9 +963,6 @@ msgstr "Batal"
 
 msgid "Throw this draft away"
 msgstr "Buang draf ini"
-
-msgid "Save"
-msgstr "Simpan"
 
 msgid "Create page"
 msgstr "Buat halaman"
@@ -1446,10 +1611,6 @@ msgid "{n} version"
 msgid_plural "{n} versions"
 msgstr[0] "{n} versi"
 
-msgid "{n} picture"
-msgid_plural "{n} pictures"
-msgstr[0] "{n} gambar"
-
 msgid "And {n} more."
 msgstr "Dan {n} lagi."
 
@@ -1740,9 +1901,6 @@ msgstr "Halaman ini dikunci: hanya moderator yang bisa menyuntingnya."
 msgid "Lock page"
 msgstr "Kunci halaman"
 
-msgid "How long"
-msgstr "Berapa lama"
-
 msgid "Then only moderators can edit it."
 msgstr "Setelah itu hanya moderator yang bisa menyuntingnya."
 
@@ -1799,9 +1957,6 @@ msgstr "Baca"
 
 msgid "Talk"
 msgstr "Diskusi"
-
-msgid "History"
-msgstr "Riwayat"
 
 msgid "Links here"
 msgstr "Pranala balik"
@@ -1869,11 +2024,23 @@ msgid "about {title}"
 msgstr "tentang {title}"
 
 # ---- register.html
+msgid "An admin looks at each request for an account here. This server doesn't send email, so log in later to see whether you have one."
+msgstr "Admin memeriksa setiap permintaan akun di sini. Server ini tidak mengirim email, jadi cobalah masuk nanti untuk melihat apakah Anda sudah punya akun."
+
 msgid "You'll be <code>@name@{domain}</code>. It can't be changed later."
 msgstr "Anda akan menjadi <code>@nama@{domain}</code>. Ini tidak bisa diubah nanti."
 
 msgid "Display name (optional)"
 msgstr "Nama tampilan (opsional)"
+
+msgid "What you'd like to write about"
+msgstr "Yang ingin Anda tulis"
+
+msgid "Why you'd like to join"
+msgstr "Mengapa Anda ingin bergabung"
+
+msgid "Only admins can see this."
+msgstr "Hanya admin yang bisa melihat ini."
 
 msgid "A distorted picture of five letters and digits"
 msgstr "Gambar lima huruf dan angka yang dikaburkan"
@@ -1889,6 +2056,9 @@ msgstr "Sudah punya akun? <a>Masuk</a>"
 
 msgid "This server isn't taking new accounts."
 msgstr "Server ini tidak menerima akun baru."
+
+msgid "Ask for an account"
+msgstr "Minta akun"
 
 # ---- reset.html
 msgid "New password"
@@ -2028,6 +2198,15 @@ msgstr "Orang yang Anda blokir"
 msgid "Current password"
 msgstr "Kata sandi saat ini"
 
+msgid "Other devices"
+msgstr "Perangkat lain"
+
+msgid "If you stayed logged in on a phone or computer that isn't yours, you can log out of it from here."
+msgstr "Jika Anda masih masuk di ponsel atau komputer yang bukan milik Anda, Anda bisa keluar darinya dari sini."
+
+msgid "Log out everywhere else"
+msgstr "Keluar di semua tempat lain"
+
 msgid "Delete your account"
 msgstr "Hapus akun Anda"
 
@@ -2134,6 +2313,12 @@ msgstr "Anda belum menulis apa pun tentang diri Anda."
 
 msgid "Send a message"
 msgstr "Kirim pesan"
+
+msgid "Clean up after them"
+msgstr "Bersihkan jejak orang ini"
+
+msgid "Clean up after them in {title}"
+msgstr "Bersihkan jejak orang ini di {title}"
 
 msgid "Their page on {domain}"
 msgstr "Halamannya di {domain}"
@@ -2279,9 +2464,6 @@ msgstr "dilarang menyunting"
 msgid "For a ban, how long"
 msgstr "Untuk larangan, berapa lama"
 
-msgid "Shown in the public log"
-msgstr "Ditampilkan di log publik"
-
 msgid "Other servers"
 msgstr "Server lain"
 
@@ -2291,17 +2473,11 @@ msgstr "Aturan untuk semua orang dari satu server. Tidak berlaku untuk orang yan
 msgid "What to do"
 msgstr "Tindakan"
 
-msgid "Spam filter"
-msgstr "Penyaring spam"
-
-msgid "cheap watches&#10;casino.example"
-msgstr "jam tangan murah&#10;casino.example"
-
 msgid "Words, phrases and web addresses to stop"
 msgstr "Kata, frasa, dan alamat web yang harus dicegat"
 
-msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list."
-msgstr "Satu di setiap baris. Suntingan atau komentar yang menambahkannya menunggu moderator, dari siapa pun, kecuali orang yang punya peran di atas. Hanya moderator yang melihat daftar ini."
+msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. A star matches any ending: <code>casino*</code>. Only moderators see this list."
+msgstr "Satu per baris. Suntingan atau komentar yang menambahkannya menunggu moderator, dari siapa pun, kecuali orang yang punya peran di atas. Tanda bintang cocok dengan akhiran apa pun: <code>casino*</code>. Hanya moderator yang melihat daftar ini."
 
 msgid "Any number"
 msgstr "Berapa pun"
@@ -2339,6 +2515,9 @@ msgstr "Nama {name} sudah dipakai."
 
 msgid "The password needs at least 8 characters."
 msgstr "Kata sandi perlu sedikitnya 8 karakter."
+
+msgid "That password is among the first that others would guess. Pick another one."
+msgstr "Kata sandi itu termasuk yang pertama akan ditebak orang. Pilih yang lain."
 
 msgid "That password is too long."
 msgstr "Kata sandi itu terlalu panjang."
@@ -2474,6 +2653,10 @@ msgstr "judul versi {n} di {value} tidak bisa dipakai"
 msgid "{n} about pages"
 msgstr "{n} tentang halaman"
 
+msgid "{n} person who'd like an account"
+msgid_plural "{n} people who'd like an account"
+msgstr[0] "{n} orang ingin punya akun"
+
 msgid "{n} report about messages"
 msgid_plural "{n} reports about messages"
 msgstr[0] "{n} laporan tentang pesan"
@@ -2490,6 +2673,9 @@ msgid "{n} edit, comment or fork to review"
 msgid_plural "{n} edits, comments and forks to review"
 msgstr[0] "{n} suntingan, komentar, atau fork untuk ditinjau"
 
+msgid "{n} to let in"
+msgstr "{n} menunggu diterima"
+
 msgid "{n} reported"
 msgstr "{n} dilaporkan"
 
@@ -2501,6 +2687,22 @@ msgstr "{n} untuk diambil alih"
 
 msgid "{n} to review"
 msgstr "{n} untuk ditinjau"
+
+# ---- cleanup.py
+msgid "You can't do that to your own account."
+msgstr "Anda tidak bisa melakukan itu pada akun sendiri."
+
+msgid "This can't be done to an admin."
+msgstr "Ini tidak bisa dilakukan terhadap admin."
+
+msgid "Pick how far back to go."
+msgstr "Pilih sejauh mana ke belakang."
+
+msgid "{name} is a moderator here. Only an admin can do this."
+msgstr "{name} adalah moderator di sini. Hanya admin yang bisa melakukan ini."
+
+msgid "Put back version {number}"
+msgstr "Mengembalikan versi {number}"
 
 # ---- comments.py
 msgid "{server} doesn't have talk pages yet."
@@ -2730,6 +2932,19 @@ msgstr "Tidak ada yang bisa dilaporkan dari orang ini."
 msgid "You can't block yourself."
 msgstr "Anda tidak bisa memblokir diri sendiri."
 
+# ---- network.py
+msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
+msgstr "Rentang itu terlalu lebar: paling banyak /{n4}, atau /{n6} untuk IPv6."
+
+msgid "That would ban your own address."
+msgstr "Itu akan memblokir alamat Anda sendiri."
+
+msgid "Your network address is banned from signing up, logging in and writing here."
+msgstr "Alamat jaringan Anda diblokir, sehingga tidak bisa mendaftar, masuk, atau menulis di sini."
+
+msgid "That isn't a network address or a range of them, like 203.0.113.7 or 203.0.113.0/24."
+msgstr "Itu bukan alamat jaringan atau rentangnya, seperti 203.0.113.7 atau 203.0.113.0/24."
+
 # ---- pictures.py
 msgid "{server} doesn't take pictures from other servers."
 msgstr "{server} tidak menerima gambar dari server lain."
@@ -2747,6 +2962,38 @@ msgstr "Gambar itu masih dalam perjalanan."
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} menit"
+
+# ---- signups.py
+msgid "An admin turned down your request for an account."
+msgstr "Admin menolak permintaan akun Anda."
+
+msgid "That can't be done."
+msgstr "Itu tidak bisa dilakukan."
+
+msgid "Say in a few words why you'd like to join."
+msgstr "Jelaskan secara singkat mengapa Anda ingin bergabung."
+
+msgid "Too many people are waiting for an account already. Try again in a few days."
+msgstr "Sudah terlalu banyak orang yang menunggu akun. Coba lagi beberapa hari lagi."
+
+msgid "An admin hasn't looked at your request for an account yet. Try again later."
+msgstr "Admin belum melihat permintaan akun Anda. Coba lagi nanti."
+
+msgid "An admin turned down your request for an account: {reason}"
+msgstr "Admin menolak permintaan akun Anda: {reason}"
+
+msgid "Another admin has settled this already."
+msgstr "Admin lain sudah menyelesaikan ini."
+
+# ---- spam.py
+msgid "That's too many: at most {n}."
+msgstr "Itu terlalu banyak: paling banyak {n}."
+
+msgid "Each line needs at least 3 characters, or it would catch nearly everything."
+msgstr "Setiap baris perlu sedikitnya 3 karakter, kalau tidak hampir semuanya akan tercegat."
+
+msgid "This server's spam filter stops “{words}”. Take it out, or ask an admin if it belongs there."
+msgstr "Penyaring spam server ini menghentikan “{words}”. Hapus kata itu, atau tanyakan kepada admin jika memang perlu ada di sana."
 
 # ---- transclude.py
 msgid "A template can't show itself"
@@ -2780,11 +3027,18 @@ msgstr "Tersimpan."
 msgid "Your password is changed. You've been logged out everywhere else."
 msgstr "Kata sandi Anda sudah diubah. Anda sudah dikeluarkan di semua tempat lain."
 
+msgid "You've been logged out everywhere else."
+msgstr "Anda sudah keluar di semua tempat lain."
+
 msgid "Your account is deleted."
 msgstr "Akun Anda sudah dihapus."
 
 msgid "The import of !{name} is turned down, and its file is deleted."
 msgstr "Impor !{name} ditolak, dan berkasnya dihapus."
+
+msgid "{n} request is turned down."
+msgid_plural "{n} requests are turned down."
+msgstr[0] "{n} permintaan ditolak."
 
 msgid "The report is closed, and its copy of the messages is deleted."
 msgstr "Laporan ditutup, dan salinan pesannya dihapus."
@@ -2798,6 +3052,9 @@ msgstr "Itu bukan karakter dalam gambar. Ini gambar yang lain."
 
 msgid "Too many new accounts from your network. Try again in {time}."
 msgstr "Terlalu banyak akun baru dari jaringan Anda. Coba lagi dalam {time}."
+
+msgid "An admin will look at your request. Come back later and log in here to see whether you have an account."
+msgstr "Admin akan melihat permintaan Anda. Kembalilah nanti dan masuk di sini untuk melihat apakah Anda sudah punya akun."
 
 msgid "Too many wrong passwords. Try again in {time}."
 msgstr "Terlalu banyak kata sandi yang salah. Coba lagi dalam {time}."
@@ -2814,14 +3071,34 @@ msgstr "Tidak ada yang dikenal dengan nama itu di sini."
 msgid "This account has been deleted."
 msgstr "Akun ini telah dihapus."
 
+msgid "{n} page put back"
+msgid_plural "{n} pages put back"
+msgstr[0] "{n} halaman dikembalikan"
+
+msgid "{n} page deleted"
+msgid_plural "{n} pages deleted"
+msgstr[0] "{n} halaman dihapus"
+
+msgid "{n} comment removed"
+msgid_plural "{n} comments removed"
+msgstr[0] "{n} komentar dihapus"
+
+msgid "{n} waiting edit turned down"
+msgid_plural "{n} waiting edits turned down"
+msgstr[0] "{n} suntingan yang menunggu ditolak"
+
+msgid "Done: {list}."
+msgstr "Selesai: {list}."
+
+msgid "{n} page couldn't be put back. Have a look at it."
+msgid_plural "{n} pages couldn't be put back. Have a look at them."
+msgstr[0] "{n} halaman tidak bisa dikembalikan. Silakan periksa."
+
 msgid "Only admins can see this page."
 msgstr "Hanya admin yang bisa melihat halaman ini."
 
 msgid "{title} is imported as !{name}."
 msgstr "{title} sudah diimpor sebagai !{name}."
-
-msgid "That can't be done."
-msgstr "Itu tidak bisa dilakukan."
 
 msgid "{name} is a moderator of !{name2} now."
 msgstr "{name} sekarang moderator !{name2}."
@@ -2829,11 +3106,17 @@ msgstr "{name} sekarang moderator !{name2}."
 msgid "Turned down. {name} gets an alert."
 msgstr "Ditolak. {name} mendapat pemberitahuan."
 
+msgid "{name} has an account now."
+msgstr "{name} sekarang punya akun."
+
+msgid "The ban is lifted."
+msgstr "Blokir dicabut."
+
+msgid "{network} is banned."
+msgstr "{network} diblokir."
+
 msgid "There's no such account here."
 msgstr "Akun itu tidak ada di sini."
-
-msgid "You can't do that to your own account."
-msgstr "Anda tidak bisa melakukan itu pada akun sendiri."
 
 msgid "{name} is suspended."
 msgstr "{name} ditangguhkan."
@@ -2868,6 +3151,9 @@ msgstr "{name} sudah kembali."
 msgid "Nobody here by that name"
 msgstr "Tidak ada yang bernama itu di sini"
 
+msgid "{name} is turned down, and can see that when logging in."
+msgstr "{name} ditolak, dan akan melihatnya saat mencoba masuk."
+
 msgid "That's this server."
 msgstr "Itu server ini."
 
@@ -2900,6 +3186,9 @@ msgstr "{day} {month} {year}"
 
 msgid "This form has expired. Go back, reload the page and try again."
 msgstr "Formulir ini sudah kedaluwarsa. Kembalilah, muat ulang halamannya, lalu coba lagi."
+
+msgid "That's many pages in a short time. Try again in {time}, or log in."
+msgstr "Itu banyak halaman dalam waktu singkat. Coba lagi dalam {time}, atau masuk."
 
 # ---- web/feeds.py
 msgid "{title} (new page)"
@@ -2967,9 +3256,6 @@ msgstr "Draf Anda tersimpan. Hanya Anda yang bisa melihatnya, di “Suntingan An
 
 msgid "The draft is gone."
 msgstr "Drafnya sudah dibuang."
-
-msgid "Put back version {number}"
-msgstr "Mengembalikan versi {number}"
 
 msgid "The edit is withdrawn. Its text is still here if you want it."
 msgstr "Suntingan sudah ditarik kembali. Teksnya masih ada di sini jika Anda memerlukannya."
@@ -3193,12 +3479,6 @@ msgstr "Hanya moderator dan penyunting tepercaya subwiki ini yang bisa melakukan
 
 msgid "This subwiki has moved. Open its new address, which is at the top of its pages."
 msgstr "Subwiki ini sudah pindah. Buka alamat barunya, yang ada di bagian atas halamannya."
-
-msgid "That's too many: at most {n}."
-msgstr "Itu terlalu banyak: paling banyak {n}."
-
-msgid "Each line needs at least 3 characters, or it would catch nearly everything."
-msgstr "Setiap baris perlu sedikitnya 3 karakter, kalau tidak hampir semuanya akan tercegat."
 
 msgid "Pick what to do with their edits."
 msgstr "Pilih apa yang dilakukan dengan suntingan mereka."
@@ -3560,6 +3840,27 @@ msgstr "Terminal"
 msgid "High contrast"
 msgstr "Kontras tinggi"
 
+msgid "Anyone can sign up"
+msgstr "Siapa pun bisa mendaftar"
+
+msgid "An admin says yes to each person"
+msgstr "Admin menyetujui setiap orang"
+
+msgid "Nobody new"
+msgstr "Tidak ada yang baru"
+
+msgid "In the last day"
+msgstr "Sehari terakhir"
+
+msgid "In the last week"
+msgstr "Seminggu terakhir"
+
+msgid "In the last month"
+msgstr "Sebulan terakhir"
+
+msgid "Ever"
+msgstr "Sepanjang waktu"
+
 # ---- what an import leaves out
 msgid "pages about its users"
 msgstr "halaman tentang penggunanya"
@@ -3762,6 +4063,33 @@ msgstr "menyetujui impor"
 
 msgid "turned down an import"
 msgstr "menolak impor"
+
+msgid "let someone sign up"
+msgstr "menerima akun baru"
+
+msgid "turned down a new account"
+msgstr "menolak akun baru"
+
+msgid "turned down new accounts"
+msgstr "menolak akun-akun baru"
+
+msgid "changed who can sign up"
+msgstr "mengubah siapa yang bisa mendaftar"
+
+msgid "changed the server's spam filter"
+msgstr "mengubah penyaring spam server"
+
+msgid "banned a network address"
+msgstr "memblokir alamat jaringan"
+
+msgid "unbanned a network address"
+msgstr "mencabut blokir alamat jaringan"
+
+msgid "cleaned up after"
+msgstr "membersihkan jejak"
+
+msgid "This server's spam filter stopped it."
+msgstr "Penyaring spam server ini menghentikannya."
 
 msgid "suspended an account"
 msgstr "menangguhkan akun"

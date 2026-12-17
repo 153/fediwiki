@@ -8,11 +8,11 @@ from datetime import timedelta
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import urls
+from . import spam, urls
 from .config import settings
 from .errors import ServiceError
 from .lang import tr
-from .models import Follow, KeyValue, PasswordReset, Role, User, Wiki, utcnow
+from .models import Follow, KeyValue, PasswordReset, Role, Signup, User, Wiki, utcnow
 from .security import generate_keypair, hash_password, valid_name, verify_password
 from .wikitext import clean_line, clean_lines, digest
 
@@ -27,7 +27,8 @@ def check_name_free(db: Session, name: str) -> None:
         raise ServiceError(tr("Nobody can use the name {name}, because it could be mistaken for the server itself. "
                            "Pick another one.", name=name))
     if (db.scalar(select(User.id).where(User.local, User.username == name)) is not None
-            or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None):
+            or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name)) is not None
+            or db.scalar(select(Signup.id).where(Signup.status == "waiting", Signup.username == name)) is not None):
         raise ServiceError(tr("The name {name} is taken.", name=name))
 
 
@@ -39,22 +40,48 @@ def _new_user(name: str, **values) -> User:
                 private_key_pem=private, public_key_pem=public, **values)
 
 
-def _check_password(password: str) -> None:
+# What programs that guess passwords try first, of those that are long enough.
+COMMON = frozenset("""00000000 11111111 12121212 12341234 12344321 12345678 123456789 1234567890 12345678910 123123123 123321123
+    147258369 159753159 1q2w3e4r 1q2w3e4r5t 1qaz2wsx 1qazxsw2 66666666 77777777 87654321 88888888 987654321 99999999 a1234567
+    a12345678 aa123456 aa12345678 abc12345 abcd1234 abcdefgh abcdefg1 admin123 admin1234 administrator alexander asdfasdf asdf1234
+    asdfghjk asdfghjkl baseball basketball butterfly changeme changeme1 charlie1 chocolate computer corvette danielle
+    dragon123 elephant fediverse fediwiki football football1 football123 hello123 hello1234 iloveyou iloveyou1 iloveyou2 internet jennifer
+    jordan23 letmein1 letmein123 liverpool liverpool1 login123 manchester master123 mercedes michael1 michelle midnight monkey123
+    mustang1 nicholas p@ssw0rd p@ssword pa55word pass1234 passw0rd password password! password1 password12 password123
+    password1234 princess princess1 q1w2e3r4 q1w2e3r4t5 qazwsxedc qwer1234 qwerty12 qwerty123 qwerty1234 qwerty12345 qwertyui qwertyuiop
+    samantha sunshine sunshine1 superman superman1 test1234 testtest trustno1 victoria welcome1 welcome123 whatever
+    wikipedia zaq12wsx zxcvbnm1 zxcvbnm123 starwars passwort passwort1 passwort123 hallo123 schatz123 motdepasse azertyuiop
+    azerty123 doudou123 bismillah sayangku indonesia rahasia123""".split())
+
+
+def _check_password(password: str, name: str = "") -> None:
     if len(password) < 8:
         raise ServiceError(tr("The password needs at least 8 characters."))
+    low = password.casefold()
+    if low in COMMON or len(set(low)) < 3 or (name and len(low.replace(name, "")) < 4):
+        raise ServiceError(tr("That password is among the first that others would guess. Pick another one."))
     if len(password) > 1000:
         raise ServiceError(tr("That password is too long."))
 
 
-def register(db: Session, name: str, password: str, display_name: str = "") -> User:
+def check_new(db: Session, name: str, password: str) -> str:
+    """Whether someone new can have these. The name as it's kept."""
     name = name.strip().lower()
     if not valid_name(name):
         raise ServiceError(tr("A username is 2 to 32 characters: a-z, 0-9 and _."))
-    _check_password(password)
+    _check_password(password, name)
     check_name_free(db, name)
+    return name
+
+
+def register(db: Session, name: str, password: str, display_name: str = "") -> User:
+    return add(db, check_new(db, name, password), hash_password(password), display_name)
+
+
+def add(db: Session, name: str, password_hash: str, display_name: str = "") -> User:
     first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
     user = _new_user(name, display_name=clean_line(display_name, 80) or None, is_admin=first,
-                     password_hash=hash_password(password))
+                     password_hash=password_hash)
     db.add(user)
     db.commit()
     return user
@@ -83,8 +110,10 @@ def instance_keys(db: Session) -> tuple[str, str]:
 
 
 def log_in(db: Session, name: str, password: str) -> User | None:
+    from . import signups
     user = find_local(db, name)
     if user is None or user.deleted or not verify_password(password, user.password_hash):
+        signups.check_waiting(db, name, password)
         return None
     if user.suspended:
         raise ServiceError(tr("This account is suspended."), 403)
@@ -97,8 +126,13 @@ def change_password(db: Session, user: User, old: str, new: str) -> None:
     set_password(db, user, new)
 
 
+def log_out_elsewhere(db: Session, user: User) -> None:
+    user.session_version += 1
+    db.commit()
+
+
 def set_password(db: Session, user: User, new: str) -> None:
-    _check_password(new)
+    _check_password(new, user.username)
     user.password_hash = hash_password(new)
     user.session_version += 1      # logs out every other device
     db.commit()
@@ -131,7 +165,7 @@ def who_resets(db: Session, token: str) -> User:
 
 def reset_password(db: Session, token: str, new: str) -> User:
     user = who_resets(db, token)
-    _check_password(new)
+    _check_password(new, user.username)
     db.delete(db.get(PasswordReset, user.id))
     set_password(db, user, new)
     return user
@@ -139,6 +173,7 @@ def reset_password(db: Session, token: str, new: str) -> User:
 
 def update_profile(db: Session, user: User, display_name: str, bio: str) -> None:
     from .ap import outbound
+    spam.check(db, user, f"{clean_line(display_name, 80)}\n{clean_lines(bio, MAX_BIO)}", f"{user.display_name or ''}\n{user.bio}")
     before = user.display_name, user.bio
     user.display_name, user.bio = clean_line(display_name, 80) or None, clean_lines(bio, MAX_BIO)
     if before != (user.display_name, user.bio):
@@ -177,7 +212,7 @@ def forget(db: Session, user: User) -> None:
     pictures.forget(db, user)
     if (reset := db.get(PasswordReset, user.id)) is not None:
         db.delete(reset)
-    user.deleted, user.display_name, user.bio = True, None, ""
+    user.deleted, user.display_name, user.bio, user.last_address = True, None, "", ""
     for row in db.scalars(select(Follow).where(Follow.user_id == user.id)):
         db.delete(row)
     for row in db.scalars(select(Role).where(Role.user_id == user.id, Role.role != "banned")):

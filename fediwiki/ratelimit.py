@@ -51,6 +51,7 @@ class Limiter:
 wrong_passwords_account = Limiter(5, 15 * 60)     # (username, address)
 wrong_passwords_address = Limiter(20, 15 * 60)    # (address,)
 signups = Limiter(10, 3600)                       # (address,)
+guest_pages = Limiter(60, 60)                      # (network,): pages opened without an account
 fetches_guest = Limiter(30, 3600)                 # opening pages this server hasn't fetched yet
 fetches_member = Limiter(300, 3600)
 category_checks = Limiter(1, 30 * 60)             # (subwiki, name): asking a server whether a category has a text

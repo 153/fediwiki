@@ -13,7 +13,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import accounts, comments, editing, forks, messages, pictures, ratelimit, urls, wikis
+from .. import accounts, comments, editing, forks, messages, pictures, ratelimit, spam, urls, wikis
 from ..models import Comment, Edit, Follow, Page, PictureOffer, Revision, SeenActivity, User, Wiki, utcnow
 from ..wikitext import TitleError, block_text, clean_line, clean_lines, clean_title, digest, parse_wiki_address
 from . import PUBLIC, as_list, id_of, outbound, parse_time, remote, text_of
@@ -287,6 +287,8 @@ def _on_message(db: Session, note: dict, signer: User, people: list[User], other
     text, published = _message_text(note), parse_time(note.get("published"))
     if not text or (published is not None and published < utcnow() - TOO_OLD):
         raise Ignored("an empty or very old message")
+    if spam.refused(db, signer, text):
+        raise Ignored("this server's spam filter stopped it", 403)
     wanted = [p for p in people if messages.takes(db, p, signer)]
     if not wanted:
         raise Ignored("they don't take messages from this person", 403)

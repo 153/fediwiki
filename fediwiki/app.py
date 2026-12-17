@@ -6,7 +6,7 @@ import logging
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -23,7 +23,7 @@ from .errors import ServiceError
 from .lang import tr
 from .web.account_routes import router as account_router
 from .web.message_routes import router as message_router
-from .web.deps import HERE, Language, LoginRequired, current_user, render
+from .web.deps import HERE, Language, LoginRequired, current_user, render, slow_guests
 from .web.routes import router as web_router
 
 log = logging.getLogger("fediwiki")
@@ -89,9 +89,9 @@ def create_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
     app.include_router(ap_router)
-    app.include_router(account_router)
+    app.include_router(account_router, dependencies=[Depends(slow_guests)])
     app.include_router(message_router)
-    app.include_router(web_router)
+    app.include_router(web_router, dependencies=[Depends(slow_guests)])
 
     @app.exception_handler(LoginRequired)
     async def login_required(request: Request, exc: LoginRequired):
@@ -102,7 +102,10 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ServiceError)
     async def service_error(request: Request, exc: ServiceError):
-        return render(request, "error.html", _user(request), status=exc.status, message=exc.message)
+        response = render(request, "error.html", _user(request), status=exc.status, message=exc.message)
+        if exc.wait:
+            response.headers["Retry-After"] = str(exc.wait)
+        return response
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):

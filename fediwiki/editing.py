@@ -13,7 +13,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import alerts, pages, urls, wikis
+from . import alerts, pages, spam, urls, wikis
 from .config import settings
 from .db import SessionLocal
 from .errors import ServiceError
@@ -83,6 +83,7 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
     if base is not None and title != base.title and not wikis.can_rename(db, author, wiki):
         raise ServiceError(tr("{value} The title is back to what it was. Save again to keep "
                            "the rest of your edit.", value=tr(wikis.RENAME_REFUSED[wiki.rename_policy])), 403)
+    spam.check(db, author, f"{title}\n{summary}\n{source}", f"{base.title}\n{base.source}" if base else "")
     ap_id = urls.new_edit()
     edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
                 minor=minor and page is not None, wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
@@ -249,6 +250,10 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
             raise Refused("unknown-base")
         if not again and _renames(db, edit) and not wikis.can_rename(db, author, wiki):
             raise Refused("not-permitted", note=wikis.RENAME_REFUSED[wiki.rename_policy])
+    if not again and not author.local:               # people here have been told before it got this far
+        base = _base(db, edit) if edit.page_ap_id else None
+        if spam.refused(db, author, f"{edit.title}\n{edit.summary}\n{edit.source}", f"{base.title}\n{base.source}" if base else ""):
+            raise Refused("not-permitted", note=spam.REFUSED)
     if not again and not moderator:
         recent = db.scalar(select(func.count()).select_from(Edit).where(
             Edit.wiki_id == wiki.id, Edit.author_id == author.id, Edit.id != edit.id,

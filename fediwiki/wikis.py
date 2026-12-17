@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import urls
+from . import spam, urls
 from .config import settings
 from .errors import ServiceError
 from .lang import WRITTEN, tr, tr_in
@@ -56,7 +56,6 @@ ROLES = {"moderator": "Moderator", "reviewer": "Trusted editor", "editor": "Appr
 SERVER_RULES = {"hold": "always review their edits", "ban": "refuse their edits"}
 DURATIONS = {"": "until someone changes it", "1": "for a day", "7": "for a week", "30": "for a month", "90": "for three months",
              "365": "for a year"}
-MAX_FILTERS = 300
 LOGO_SIZE = 256
 
 
@@ -139,6 +138,7 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
     check_can_create(db, user)
     if license not in LICENSES:
         raise ServiceError(tr("Pick a licence for the text."))
+    spam.check(db, user, f"{name}\n{title}\n{description}")
     wiki = new_wiki(db, user, name, title, description, license, policy)
     wiki.language = language if language in WRITTEN else ""
     db.commit()
@@ -163,6 +163,7 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
         raise ServiceError(tr("Pick who can edit."))
     if talk not in TALK:
         raise ServiceError(tr("Pick who can comment."))
+    spam.check(db, user, f"{title}\n{description}", f"{wiki.title}\n{wiki.description}")
     rename = rename or wiki.rename_policy
     if rename not in RENAMERS:
         raise ServiceError(tr("Pick who can rename pages."))
@@ -190,6 +191,7 @@ def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: 
     menu = normalize_text(menu)
     if len(menu.encode()) > MAX_MENU:
         raise ServiceError(tr("The menu is too long: at most {n} characters.", n=MAX_MENU), 413)
+    spam.check(db, user, menu, wiki.menu or "")
     if logo:
         if not settings.upload_max_mb:
             raise ServiceError(tr("This server doesn't take pictures."), 403)
@@ -350,12 +352,8 @@ def spam_found(db: Session, wiki: Wiki, user: User, new: str, old: str = "") -> 
     """What the subwiki's filter finds in what someone adds, in words for its moderators. `old`: what was there before."""
     if is_trusted(db, wiki, user):
         return ""
-    new, old = new.casefold(), old.casefold()
-    for phrase in wiki.filters.split("\n"):
-        if phrase:
-            at = re.compile(rf"(?<!\w){re.escape(phrase.casefold())}(?!\w)")
-            if len(at.findall(new)) > len(at.findall(old)):
-                return f"It adds “{phrase}”."
+    if phrase := spam.added(wiki.filters, new, old):
+        return f"It adds “{phrase}”."
     if wiki.link_limit and accepted_edits(db, wiki, user) < settings.newcomer_edits:
         added = len(_WEB_LINK_RE.findall(new)) - len(_WEB_LINK_RE.findall(old))
         if added > wiki.link_limit:
@@ -365,12 +363,7 @@ def spam_found(db: Session, wiki: Wiki, user: User, new: str, old: str = "") -> 
 
 def set_filters(db: Session, moderator: User, wiki: Wiki, filters: str, link_limit: int) -> None:
     require_moderator(db, moderator, wiki)
-    phrases = list(dict.fromkeys(p for line in filters.splitlines() if (p := clean_line(line, 100))))
-    if len(phrases) > MAX_FILTERS:
-        raise ServiceError(tr("That's too many: at most {n}.", n=MAX_FILTERS))
-    if any(len(p) < 3 or not re.search(r"\w", p) for p in phrases):
-        raise ServiceError(tr("Each line needs at least 3 characters, or it would catch nearly everything."))
-    wiki.filters, wiki.link_limit = "\n".join(phrases), max(0, min(link_limit, 1000))
+    wiki.filters, wiki.link_limit = "\n".join(spam.read_phrases(filters)), max(0, min(link_limit, 1000))
     log(db, wiki, moderator, "changed the spam filter")
     db.commit()
 

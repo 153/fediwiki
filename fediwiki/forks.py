@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import blocks, editing, pages, urls, wikis
+from . import blocks, editing, pages, spam, urls, wikis
 from .ap import remote
 from .ap.remote import FetchError
 from .config import settings
@@ -172,6 +172,7 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
     if lost:
         missing.append(many("{n} picture ({names})", "{n} pictures ({names})", len(lost), names=", ".join(lost[:5])))
     text = expand_links(original.source, page.wiki.domain)
+    spam.check(db, user, f"{title}\n{text}")
     if found := wikis.spam_found(db, wiki, user, f"{title}\n{text}"):
         raise ServiceError(tr("This subwiki's spam filter doesn't let you fork the page there. {found}", found=found), 403)
 

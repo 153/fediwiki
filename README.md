@@ -16,6 +16,8 @@ with the account they already have.
 - **Give a subwiki its own look:** a logo, a colour and a menu, which it keeps wherever it's read.
 - **More than text:** infoboxes, navboxes, templates, galleries, pictures in any size and from any server, coloured code, formulas, and categories inside categories.
 - **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
+- **Tools against spam:** accounts that an admin says yes to, word filters for a subwiki or the whole server, banned network
+  addresses, and cleaning up everything someone did in one go.
 - **Leave when you like.** Moderators can download a whole subwiki, with its history and credits, and
   restore it on another server.
 - **Bring a wiki from MediaWiki,** with its history and authors. Wiki text is converted, and a page lists what's left to do by hand.
@@ -52,6 +54,10 @@ Run one server process only. Everything is in one SQLite file, `fediwiki.db`. To
 runs, use `sqlite3 fediwiki.db ".backup copy.db"`, and keep `config.toml` with it. Files people have sent to be imported wait
 for an admin in `fediwiki.db.imports`.
 
+Visitors without an account can open 60 pages a minute from one network, which slows down programs that copy whole wikis. Change
+it with `guest_pages_per_minute`. This and banning network addresses need `proxy_headers = true` behind a web server. Without it,
+everyone seems to come from the same address, and neither has any effect.
+
 Other commands, each starting with `python -m fediwiki`:
 
 | Command | What it does |
@@ -79,6 +85,7 @@ file. It's shown as a draft until `X-Draft: yes` is removed.
 | `wikitext.py`, `blocks.py`, `transclude.py`, `merge.py` | Wiki text, links, infoboxes, templates, formulas, merging and comparing. No database |
 | `editing.py` | The one path every edit takes |
 | `wikis.py`, `pages.py`, `accounts.py` | Subwikis, pages and people |
+| `signups.py`, `spam.py`, `network.py`, `cleanup.py` | Who can sign up, the server's spam filter, network addresses, and cleaning up after someone |
 | `forks.py`, `drafts.py` | Forks and other versions of a page, and saved drafts |
 | `directory.py`, `adoption.py` | The directory of subwikis, and finding someone to run an abandoned one |
 | `pictures.py` | Adding pictures to subwikis on other servers |

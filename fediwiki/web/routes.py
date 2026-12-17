@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, pages, pictures,
+from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, network, pages, pictures,
                 presence, ratelimit, search, transclude, urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
@@ -37,7 +37,7 @@ router = APIRouter()
 # ---- getting things from other servers, for someone waiting -----------------------------------------
 
 def _may_fetch(request: Request, user: User | None) -> None:
-    limiter, key = ((ratelimit.fetches_member, (user.id,)) if user else (ratelimit.fetches_guest, (address(request),)))
+    limiter, key = ((ratelimit.fetches_member, (user.id,)) if user else (ratelimit.fetches_guest, (network.group(address(request)),)))
     if not limiter.allow(key):
         raise ServiceError(tr("You've opened many pages from other servers.") + " " +
                            (tr("Try again later.") if user else tr("Log in, or try again later.")), 429)

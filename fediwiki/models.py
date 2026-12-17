@@ -43,6 +43,7 @@ class User(Base):
     last_seen_at: Mapped[datetime | None]                     # someone here: when they last used the site, to within hours
     alerts_seen_at: Mapped[datetime | None]                   # when they last looked at their alerts
     language: Mapped[str] = mapped_column(default="")                   # of the interface, if they chose one
+    last_address: Mapped[str] = mapped_column(default="")               # someone here: where they last wrote from, for admins
     message_policy: Mapped[str] = mapped_column(default="anyone")       # who can write to them: see messages.py
 
     @property
@@ -394,6 +395,32 @@ class PasswordReset(Base):
     token: Mapped[str] = mapped_column(unique=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     user: Mapped[User] = relationship()
+
+
+class Signup(Base):
+    """Someone who asked for an account here, where an admin has to say yes. status: waiting, refused."""
+    __tablename__ = "signups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str]
+    display_name: Mapped[str] = mapped_column(default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    address: Mapped[str] = mapped_column(default="")
+    status: Mapped[str] = mapped_column(default="waiting")
+    reason: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class AddressBan(Base):
+    """A network address, or a range of them, that nobody can sign up, log in or write from."""
+    __tablename__ = "address_bans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    network: Mapped[str] = mapped_column(unique=True)
+    note: Mapped[str] = mapped_column(default="")
+    until: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class Logo(Base):

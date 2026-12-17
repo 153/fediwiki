@@ -14,6 +14,8 @@
 <form class="card" method="post" action="/settings/password">{{ token(csrf) }}<h2>Password</h2>
   <label>Current password <input type="password" name="old" required autocomplete="current-password"></label>
   <label>New password <input type="password" name="new" required minlength="8" autocomplete="new-password"></label><button>Change it</button></form>
+<form class="card" method="post" action="/settings/logout">{{ token(csrf) }}<h2>Other devices</h2>
+  <p>If you stayed logged in on a phone or computer that isn't yours, you can log out of it from here.</p><button class="quiet">Log out everywhere else</button></form>
 <details class="card"><summary>Delete your account</summary><form method="post" action="/settings/delete">{{ token(csrf) }}
   <p>Your name, page, messages, follows and roles go, here and on other servers that cooperate. What you wrote in subwikis stays, credited to “deleted user”. Nobody can take your username afterwards. This can't be undone.</p>
   <label>Password <input type="password" name="password" required autocomplete="current-password"></label><button class="danger">Delete my account</button></form></details>

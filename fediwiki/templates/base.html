@@ -38,7 +38,7 @@
         </details>
       {% else %}
         <a href="/login?next={{ here|urlencode }}">Log in</a>
-        {% if settings.open_signups %}<a class="button small" href="/register">Sign up</a>{% endif %}
+        {% if can_join %}<a class="button small" href="/register">Sign up</a>{% endif %}
       {% endif %}
       <form method="post" action="/theme" class="mode">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
         <button class="to-dark" name="mode" value="dark" title="Dark mode" aria-label="Switch to dark mode">{{ icon("moon") }}</button>

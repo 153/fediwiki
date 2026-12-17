@@ -2,26 +2,28 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import accounts, adoption, alerts, bell, captcha, imports, messages, pages, ratelimit, wikis
+from .. import (accounts, adoption, alerts, bell, captcha, cleanup, imports, messages, network, pages, ratelimit, signups, spam,
+                wikis)
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
 from ..ap.routes import ap, tombstone
 from ..ap.serialize import user_actor
 from ..config import settings
-from ..db import get_db
+from ..db import SessionLocal, get_db
 from ..errors import ServiceError
-from ..lang import catalogs, current, many, tr
+from ..lang import Table, catalogs, current, joined, many, tr
 from ..models import BlockedServer, Delivery, Page, User, Wiki, utcnow
 from ..wikitext import DOMAIN_RE, clean_line
-from .deps import MODES, THEMES, address, current_user, flash, render, require_user, safe_path, start_session, verify_csrf
+from .deps import FORM, MODES, THEMES, address, current_user, flash, render, require_user, safe_path, start_session
 
 router = APIRouter()
-FORM = [Depends(verify_csrf)]
 
 
 def go(path: str) -> RedirectResponse:
@@ -31,12 +33,15 @@ def go(path: str) -> RedirectResponse:
 # ---- in and out -------------------------------------------------------------------------------
 
 
-def _signup_page(request: Request, status: int = 200, error: str = "", username: str = "", display_name: str = ""):
+def _signup_page(request: Request, status: int = 200, error: str = "", username: str = "", display_name: str = "",
+                 note: str = ""):
+    with SessionLocal() as db:
+        how = "open" if signups.nobody_yet(db) else signups.mode(db)
     challenge = None
-    if settings.captcha and settings.open_signups:
+    if settings.captcha and how != "closed":
         challenge = request.session["captcha"] = captcha.new_challenge()
     return render(request, "register.html", None, status=status, error=error, username=username,
-                  display_name=display_name, challenge=challenge)
+                  display_name=display_name, note=note, challenge=challenge, how=how, max_note=signups.MAX_NOTE)
 
 
 @router.get("/register")
@@ -46,21 +51,23 @@ def register_page(request: Request, user: User | None = Depends(current_user)):
 
 @router.post("/register", dependencies=FORM)
 def register(request: Request, username: str = Form(""), password: str = Form(""), display_name: str = Form(""),
-             answer: str = Form("", alias="captcha"), db: Session = Depends(get_db)):
-    first = not db.scalar(select(func.count()).select_from(User).where(User.local, User.is_bot.is_(False)))
-    if not settings.open_signups and not first:
-        raise ServiceError(tr("This server isn't taking new accounts."), 403)
-    values = {"username": username[:100], "display_name": display_name[:100]}
+             note: str = Form(""), answer: str = Form("", alias="captcha"), db: Session = Depends(get_db)):
+    where = network.group(address(request))
+    values = {"username": username[:100], "display_name": display_name[:100], "note": note[:signups.MAX_NOTE]}
     if settings.captcha and not captcha.check(request.session.pop("captcha", None), answer):
         return _signup_page(request, 400, tr("Those weren't the characters in the picture. Here's another one."), **values)
-    if wait := ratelimit.signups.wait((address(request),)):
+    if wait := ratelimit.signups.wait((where,)):
         return _signup_page(request, 429, tr("Too many new accounts from your network. Try again in {time}.",
                                              time=ratelimit.minutes(wait)), **values)
     try:
-        user = accounts.register(db, username, password, display_name)
+        user = signups.sign_up(db, username, password, display_name, note, address(request)[:45])
     except ServiceError as e:
         return _signup_page(request, e.status, e.message, **values)
-    ratelimit.signups.count((address(request),))
+    ratelimit.signups.count((where,))
+    if user is None:
+        flash(request, tr("An admin will look at your request. Come back later and log in here to see whether you have an account."))
+        return go("/login")
+    network.note_address(db, user, address(request))
     start_session(request, user)
     flash(request, tr("Welcome! You're @{name}@{server}.", name=user.username, server=settings.domain))
     return go("/")
@@ -82,7 +89,8 @@ def login_page(request: Request, next: str = "/", user: User | None = Depends(cu
 @router.post("/login", dependencies=FORM)
 def login(request: Request, username: str = Form(""), password: str = Form(""), next: str = Form("/"),
           db: Session = Depends(get_db)):
-    one, everyone = (username.strip().lower()[:100], address(request)), (address(request),)
+    where = network.group(address(request))
+    one, everyone = (username.strip().lower()[:100], where), (where,)
 
     def again(message: str, status: int):
         return render(request, "login.html", None, status=status, error=message, username=username[:100],
@@ -99,6 +107,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""), 
         ratelimit.wrong_passwords_address.count(everyone)
         return again(tr("That username and password don't match."), 403)
     ratelimit.wrong_passwords_account.clear(one)
+    network.note_address(db, user, address(request))
     start_session(request, user)
     return go(safe_path(next))
 
@@ -176,6 +185,14 @@ def save_password(request: Request, old: str = Form(""), new: str = Form(""), us
     return go("/settings")
 
 
+@router.post("/settings/logout", dependencies=FORM)
+def log_out_elsewhere(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    accounts.log_out_elsewhere(db, user)
+    start_session(request, user)
+    flash(request, tr("You've been logged out everywhere else."))
+    return go("/settings")
+
+
 @router.post("/settings/delete", dependencies=FORM)
 def delete_account(request: Request, password: str = Form(""), user: User = Depends(require_user),
                    db: Session = Depends(get_db)):
@@ -233,7 +250,39 @@ def user_page(request: Request, handle: str, user: User | None = Depends(current
         raise HTTPException(410, tr("This account has been deleted."))
     started = db.scalars(select(Wiki).where(Wiki.creator_id == who.id, Wiki.deleted.is_(False)).order_by(Wiki.name))
     return render(request, "user.html", user, who=who, revisions=pages.recent(db, author_id=who.id, limit=50),
-                  started=list(started))
+                  started=list(started), cleanups=cleanup.places(db, user, who))
+
+
+@router.get("/u/{handle}/cleanup")
+def cleanup_page(request: Request, handle: str, wiki: str = "", days: str = "7", user: User = Depends(require_user),
+                 db: Session = Depends(get_db)):
+    who, where = _to_clean(db, user, handle, wiki)
+    return render(request, "cleanup.html", user, who=who, where=where, days=days, plan=cleanup.plan(db, who, where, days))
+
+
+@router.post("/u/{handle}/cleanup", dependencies=FORM)
+def clean_up(request: Request, handle: str, wiki: str = Form(""), days: str = Form("7"), stop: str = Form(""), started: str = Form(""),
+             note: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
+    who, where = _to_clean(db, user, handle, wiki)
+    done = cleanup.carry_out(db, user, who, where, days, bool(stop), bool(started), note)
+    parts = [(done.back, many("{n} page put back", "{n} pages put back", done.back)),
+             (done.deleted, many("{n} page deleted", "{n} pages deleted", done.deleted)),
+             (done.comments, many("{n} comment removed", "{n} comments removed", done.comments)),
+             (done.edits, many("{n} waiting edit turned down", "{n} waiting edits turned down", done.edits))]
+    parts = [text for n, text in parts if n]
+    flash(request, tr("Done: {list}.", list=joined(parts)) if parts else tr("Saved."))
+    if done.left:
+        flash(request, many("{n} page couldn't be put back. Have a look at it.", "{n} pages couldn't be put back. Have a look at them.", done.left))
+    return go(f"/u/{who.handle}/cleanup?" + urlencode({"wiki": wiki, "days": days}))
+
+
+def _to_clean(db: Session, user: User, handle: str, name: str) -> tuple[User, Wiki | None]:
+    """Who to clean up after, and where: a subwiki here, or None for all of them."""
+    who, where = accounts.find_handle(db, handle), wikis.find(db, name) if name else None
+    if who is None or who.deleted or (name and (where is None or not where.local or where.deleted)):
+        raise HTTPException(404, tr("There's nothing at this address."))
+    cleanup.check(db, user, who, where)
+    return who, where
 
 
 # ---- admin --------------------------------------------------------------------------------------------
@@ -252,6 +301,8 @@ def admin_page(request: Request, q: str = "", admin: User = Depends(require_admi
     problems = db.scalars(select(Delivery).where(Delivery.last_error.is_not(None), Delivery.status != "done")
                           .order_by(Delivery.id.desc()).limit(20))
     return render(request, "admin.html", admin, q=q, imports=imports.waiting(db), reports=messages.reports(db),
+                  signups=signups.waiting(db), signup_mode=signups.mode(db), max_filters=spam.MAX_PHRASES,
+                  filters=spam.server_filters(db), bans=network.bans(db), DURATIONS=Table(wikis.DURATIONS), my_address=address(request),
                   offers=[(o, adoption.last_seen(db, o.wiki), wikis.accepted_edits(db, o.wiki, o.user)) for o in adoption.waiting(db)],
                   abandoned={w.id for w in adoption.abandoned(db)}, people=accounts.search(db, q), local_wikis=here,
                   page_counts=wikis.page_counts(db), counts=counts, problems=list(problems),
@@ -295,6 +346,50 @@ def decide_adoption(request: Request, offer_id: int, action: str = Form(""), rea
     flash(request, tr("{name} is a moderator of !{name2} now.", name=row.user.username, name2=row.wiki.name) if action == "accept"
           else tr("Turned down. {name} gets an alert.", name=row.user.username))
     return go("/admin")
+
+
+@router.post("/admin/signups", dependencies=FORM)
+def signup_mode(request: Request, mode: str = Form(""), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    signups.set_mode(db, admin, mode)
+    flash(request, tr("Saved."))
+    return go("/admin#new-accounts")
+
+
+@router.post("/admin/signups/all", dependencies=FORM)
+def refuse_signups(request: Request, last: int = Form(0), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    n = signups.refuse_all(db, admin, last)
+    flash(request, many("{n} request is turned down.", "{n} requests are turned down.", n))
+    return go("/admin")
+
+
+@router.post("/admin/signups/{signup_id}", dependencies=FORM)
+def decide_signup(request: Request, signup_id: int, action: str = Form(""), reason: str = Form(""),
+                  admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if action == "accept":
+        flash(request, tr("{name} has an account now.", name=f"@{signups.approve(db, admin, signup_id).username}"))
+    elif action == "decline":
+        flash(request, tr("{name} is turned down, and can see that when logging in.", name=signups.refuse(db, admin, signup_id, reason).username))
+    else:
+        raise ServiceError(tr("That can't be done."))
+    return go("/admin")
+
+
+@router.post("/admin/filters", dependencies=FORM)
+def server_filters(request: Request, filters: str = Form(""), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    spam.set_server_filters(db, admin, filters[:100_000])
+    flash(request, tr("Saved."))
+    return go("/admin#spam")
+
+
+@router.post("/admin/addresses", dependencies=FORM)
+def admin_addresses(request: Request, network_: str = Form("", alias="network"), note: str = Form(""), days: str = Form(""),
+                    remove: int = Form(0), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if remove:
+        network.unban(db, admin, remove)
+        flash(request, tr("The ban is lifted."))
+    else:
+        flash(request, tr("{network} is banned.", network=network.ban(db, admin, network_, note, days, address(request)).network))
+    return go("/admin#addresses")
 
 
 @router.post("/admin/reports/{report_id}", dependencies=FORM)

@@ -3,6 +3,14 @@
 {% block title %}Admin · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>Admin</h1>
+{% if signups %}<h2 id="signups">People who'd like an account</h2>
+{% for s in signups %}<div class="card"><p><strong>{{ s.username }}</strong>{% if s.display_name %} ({{ s.display_name }}){% endif %}</p>
+  <p class="meta">{{ when(s.created_at) }}{% if s.address %}, from {{ s.address }}{% endif %}</p>
+  <blockquote class="said">{{ s.note }}</blockquote>
+  <form method="post" action="/admin/signups/{{ s.id }}" class="decide">{{ token(csrf) }}<button name="action" value="accept">Accept</button>
+    <span class="row"><input name="reason" maxlength="300" placeholder="Why not? (they'll see this)" aria-label="Why it's turned down"><button class="quiet" name="action" value="decline">Turn down</button></span></form></div>{% endfor %}
+{% if signups|length > 1 %}<details class="card"><summary>Turn them all down</summary><form method="post" action="/admin/signups/all">{{ token(csrf) }}<input type="hidden" name="last" value="{{ signups[-1].id }}">
+  <p>For when a program has filled this list. They can ask again.</p><button class="danger">{{ many('Turn down {n} request', 'Turn down {n} requests', signups|length) }}</button></form></details>{% endif %}{% endif %}
 {% if imports %}<h2 id="imports">Subwikis to import</h2>
 <p>People sent these files to be imported here. Nothing in a file is opened until you look inside.</p>
 <div class="scroll"><table class="list"><tbody>{% for i in imports %}<tr><td>!{{ i.name }}</td><td>{{ person(i.user) }}</td><td>{{ i.size|size }}</td><td>{{ when(i.created_at) }}</td>
@@ -25,12 +33,30 @@
     <span class="row"><input name="reason" maxlength="300" placeholder="Why not? (they'll see this)" aria-label="Why it's turned down"><button class="quiet" name="action" value="decline">Turn down</button></span></form></div>{% endfor %}{% endif %}
 <h2>People</h2>
 <form class="row" action="/admin"><input type="search" name="q" value="{{ q }}" aria-label="Find someone"><button class="quiet">Find</button></form>
-<div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td>
+<div class="scroll"><table class="list"><tbody>{% for u in people %}<tr><td>{{ person(u) }}{% if u.is_admin %} <span class="mark">admin</span>{% endif %}{% if u.suspended %} <span class="mark warn">suspended</span>{% endif %}</td><td>joined {{ when(u.created_at) }}</td><td>{{ u.last_address }}</td>
   <td>{% if u.id != user.id %}<form class="inline" method="post" action="/admin/user">{{ token(csrf) }}<input type="hidden" name="username" value="{{ u.username }}">
     <button class="quiet small" name="action" value="{{ 'unsuspend' if u.suspended else 'suspend' }}">{{ tr('Lift suspension') if u.suspended else tr('Suspend') }}</button>
     <button class="quiet small" name="action" value="{{ 'unadmin' if u.is_admin else 'admin' }}">{{ tr('Remove as admin') if u.is_admin else tr('Make admin') }}</button>
     {% if not u.suspended %}<button class="quiet small" formaction="/admin/reset">Password reset link</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <p class="hint">If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server.</p>
+<h2 id="new-accounts">New accounts</h2>
+{% if settings.open_signups %}<form class="card" method="post" action="/admin/signups">{{ token(csrf) }}<fieldset><legend>Who can sign up</legend>
+  {% for value, label in SIGNUP_MODES.items() %}<label class="choice"><input type="radio" name="mode" value="{{ value }}"{% if signup_mode == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+  <p class="hint">If spammers find this server, let an admin say yes to each person for a while.</p><button>Save</button></form>
+{% else %}<p>Nobody new, because of <code>open_signups</code> in config.toml.</p>{% endif %}
+<h2 id="spam">Spam filter</h2>
+<form class="card" method="post" action="/admin/filters">{{ token(csrf) }}
+  <label>Words, phrases and web addresses nobody can use here <textarea name="filters" rows="6" class="source" placeholder="cheap watches&#10;casino.example">{{ filters }}</textarea></label>
+  <p class="hint">One on each line, at most {{ max_filters }}. Edits, comments, messages, new subwikis and descriptions that add one are refused, in every subwiki on this server and from everyone but admins. A star matches any ending: <code>casino*</code>. Subwikis have filters of their own, which only make an edit wait for a moderator.</p>
+  <button>Save</button></form>
+<h2 id="addresses">Banned network addresses</h2>
+<p>People there can read, but not sign up, log in or write. Yours is {{ my_address }}. The list of people above shows where each one last wrote from.</p>
+{% if bans %}<div class="scroll"><table class="list"><tbody>{% for b in bans %}<tr><td>{{ b.network }}</td><td>{{ b.note }}</td><td>{% if b.until %}until {{ b.until|full_time }}{% endif %}</td><td><form method="post" action="/admin/addresses">{{ token(csrf) }}<button class="quiet small" name="remove" value="{{ b.id }}">Lift the ban</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<form class="card" method="post" action="/admin/addresses">{{ token(csrf) }}
+  <label>Address or range <input name="network" required maxlength="50" placeholder="203.0.113.7, 203.0.113.0/24" autocomplete="off"></label>
+  <p class="hint">Many people can share one address, and it can be someone else's tomorrow. A week is often enough.</p>
+  <label>How long <select name="days">{% for key, text in DURATIONS.items() %}<option value="{{ key }}"{% if key == '7' %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+  <label>Why <input name="note" maxlength="300" placeholder="Shown to people it stops"></label><button>Ban</button></form>
 <h2>Subwikis</h2>
 <div class="scroll"><table class="list"><tbody>{% for w in local_wikis %}<tr><td>{% if w.deleted %}{{ w.title }} <span class="mark warn">deleted</span>{% else %}<a href="{{ w.path }}">{{ w.title }}</a>{% endif %} !{{ w.name }}{% if w.id in abandoned %} <span class="mark warn" title="None of its moderators has been here for {{ settings.adoption_days }} days">nobody in charge</span>{% endif %}</td><td>{{ many('{n} page', '{n} pages', page_counts.get(w.id, 0)) }}</td><td>started {{ when(w.created_at) }}</td>
   <td><form method="post" action="/admin/wiki">{{ token(csrf) }}<input type="hidden" name="name" value="{{ w.name }}"><button class="{{ 'quiet' if w.deleted else 'danger' }} small" name="action" value="{{ 'restore' if w.deleted else 'delete' }}">{{ tr('Bring back') if w.deleted else tr('Delete') }}</button></form></td></tr>{% endfor %}</tbody></table></div>

@@ -363,6 +363,15 @@ finding a page by its address, replies and answers, removing them, and private m
    Each subwiki also says what language it's written in. German, French and Indonesian are built, as drafts until someone who speaks
    them has checked them. Spanish and Japanese come next. Wiki markup stays the same in every language
 
+8. Tools against spam (built)
+   - An admin can have each new account wait for a yes, or take none for a while, without restarting the server
+   - A spam filter for the whole server. It refuses rather than holds, and applies to everyone but admins, because spammers start
+     subwikis of their own, where they'd be the moderator
+   - Banned network addresses, and a limit on the pages that visitors can open in a minute, both as in Fedibbs
+   - Cleaning up after someone: their changes are undone, pages only they wrote are deleted, and their comments and waiting edits
+     go. A page that someone else has worked on since is listed for a person to look at
+   - Passwords that are guessed first aren't taken, and people can log out everywhere else. Two-step login may come later
+
 ### Stage 6: freedom to move
 
 1. Automatic moves between servers, using the message from stage 3

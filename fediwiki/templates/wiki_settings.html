@@ -47,7 +47,7 @@
 <h2 id="spam">Spam filter</h2>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/filters">{{ token(csrf) }}
   <label>Words, phrases and web addresses to stop <textarea name="filters" rows="6" class="source" placeholder="cheap watches&#10;casino.example">{{ wiki.filters }}</textarea></label>
-  <p class="hint">One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list.</p>
+  <p class="hint">One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. A star matches any ending: <code>casino*</code>. Only moderators see this list.</p>
   <label>Most web links a newcomer can add at once <input name="link_limit" inputmode="numeric" maxlength="4" value="{{ wiki.link_limit or '' }}" placeholder="Any number"></label>
   <button>Save</button></form>
 <h2>Download everything</h2>

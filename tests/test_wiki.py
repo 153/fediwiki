@@ -782,9 +782,9 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 12
+    assert SCHEMA_VERSION == 13
     with old.begin() as conn:
-        for table in ("messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
+        for table in ("signups", "address_bans", "messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         conn.exec_driver_sql("DROP INDEX ix_pages_index_again")
@@ -793,7 +793,7 @@ def test_upgrading(tmp_path):
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki", "index_again")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor")),
-                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at", "language")), ("deliveries", ("message_id",)),
+                               ("users", ("last_seen_at", "message_policy", "alerts_seen_at", "language", "last_address")), ("deliveries", ("message_id",)),
                                ("imports", ("license",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")

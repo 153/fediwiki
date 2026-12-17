@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, person, when %}
+{% block title %}Clean up after {{ who.label }} · {{ settings.name }}{% endblock %}
+{% block content %}
+<h1>Clean up after {{ who.label }}</h1>
+<p>{% if where %}This is about <a href="{{ where.path }}">{{ where.title }}</a> only.{% else %}This is about every subwiki on this server.{% endif %} Nothing changes until you press the button at the bottom.</p>
+<form class="row" action="/u/{{ who.handle }}/cleanup"><input type="hidden" name="wiki" value="{{ where.name if where else '' }}">
+  <label>What they did <select name="days">{% for key, text in SINCE.items() %}<option value="{{ key }}"{% if key == days %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label><button class="quiet">Show</button></form>
+{% macro linked(page) %}<a class="what" href="{{ page.path }}">{{ page.title }}</a>{% if not where %} <a class="in" href="{{ page.wiki.path }}">!{{ page.wiki.name }}</a>{% endif %}{% endmacro %}
+{% if plan.back %}<h2>Pages to put back</h2>
+<p>They changed these last. Each goes back to the version before.</p>
+<ul class="changes">{% for page, target in plan.back %}<li>{{ linked(page) }} <a href="/page/{{ page.id }}/diff?old={{ target.number }}&amp;new={{ page.revision_number }}">What they changed</a></li>{% endfor %}</ul>{% endif %}
+{% if plan.delete %}<h2>Pages to delete</h2>
+<p>Nobody else has written anything in these. A moderator can bring them back.</p>
+<ul class="changes">{% for page in plan.delete %}<li>{{ linked(page) }}</li>{% endfor %}</ul>{% endif %}
+{% if plan.comments or plan.edits or plan.forks %}<h2>Also</h2><ul>
+  {% if plan.comments %}<li>{{ many('{n} comment to remove. Its words can\'t be brought back.', '{n} comments to remove. Their words can\'t be brought back.', plan.comments|length) }}</li>{% endif %}
+  {% if plan.edits %}<li>{{ many('{n} waiting edit to turn down', '{n} waiting edits to turn down', plan.edits|length) }}</li>{% endif %}
+  {% if plan.forks %}<li>{{ many('{n} fork to take off the list of other versions', '{n} forks to take off the lists of other versions', plan.forks|length) }}</li>{% endif %}</ul>{% endif %}
+{% if plan.look %}<h2>Pages to look at yourself</h2>
+<p>Others have worked on these since, or there's no older version to go back to. They're left as they are.</p>
+<ul class="changes">{% for page in plan.look %}<li>{{ linked(page) }} <a href="/page/{{ page.id }}/history">History</a></li>{% endfor %}</ul>{% endif %}
+{% if plan.pictures %}<h2>Pictures they added</h2>
+<p>These are left as they are too. Deleting one can't be undone.</p>
+<ul>{% for w, n in plan.pictures %}<li><a href="/wiki/{{ w.name }}/files">{{ w.title }}</a>: {{ many('{n} picture', '{n} pictures', n) }}</li>{% endfor %}</ul>{% endif %}
+{% if plan.started %}<h2>Subwikis they started</h2>
+<ul>{% for w in plan.started %}<li><a href="{{ w.path }}">{{ w.title }}</a> !{{ w.name }}</li>{% endfor %}</ul>{% endif %}
+{% if plan.more %}<p>There's more than fits in one go. Do this again afterwards for the rest.</p>{% endif %}
+{% if not plan.total and not plan.started %}<p>There's nothing to clean up from this time.</p>{% endif %}
+{% if plan.total or plan.started or not who.suspended %}<form class="card" method="post" action="/u/{{ who.handle }}/cleanup">{{ token(csrf) }}<input type="hidden" name="wiki" value="{{ where.name if where else '' }}"><input type="hidden" name="days" value="{{ days }}">
+  {% if user.is_admin and who.local %}{% if who.suspended %}<p>Their account is suspended.</p>{% else %}<label class="choice"><input type="checkbox" name="stop" value="1" checked> Suspend their account</label>{% endif %}
+  {% else %}<label class="choice"><input type="checkbox" name="stop" value="1" checked> {{ tr('Ban them there') if where else tr('Ban them from each subwiki they wrote in') }}</label>{% endif %}
+  {% if plan.started %}<label class="choice"><input type="checkbox" name="started" value="1"> Delete the subwikis they started too</label>{% endif %}
+  <label>Why <input name="note" maxlength="300" placeholder="Shown in the public log"></label><button class="danger">Clean up</button></form>{% endif %}
+{% endblock %}
