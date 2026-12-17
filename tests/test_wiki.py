@@ -1621,7 +1621,7 @@ def test_mediawiki_text():
             "```infobox\ntitle: Rye\nimage: Rye.png\nType: [[Bread]]\n```",
         "{{Infobox x|logo=A.svg|photo=[[File:b c.jpeg]]}}": "```infobox\ntitle: Rye\nimage: A.svg.png\nimage: b_c.jpg\n```",
         "<pre>a\n  b</pre>": "```\na\n  b\n```", "# one\n#: more": "1. one\\\n   more", "#REDIRECT [[bread]]": "#REDIRECT [[Bread]]",
-        "1. not a list\n- nor this": "1\\. not a list\n\\- nor this",
+        "1. not a list\n- nor this": "1\\. not a list \\- nor this", "one\ntwo<br>three\n\nfour": "one two\\\nthree\n\nfour",
     }.items():
         assert to(old) == new, old
     made = convert("{{Odd}} {{Cite web|title=T|url=https://e.org}}\n<gallery>\nFile:x y.png|X\n</gallery>", "Rye", site)

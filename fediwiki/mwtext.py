@@ -723,7 +723,7 @@ class _Page:
             if text in self.formulas:
                 out.append(f"$$\n{self.formulas[text]}\n$$")
             elif text and (done := self.finish(text, "\\\n").strip()):
-                out.append(re.sub(r"(\\\n)+\s*$|\\$", "", done))
+                out.append(_joined(re.sub(r"(\\\n)+\s*$|\\$", "", done)))
         i = 0
         while i < len(lines):
             line = lines[i]
@@ -920,4 +920,21 @@ _RAW_RE = re.compile(r"<!--.*?(?:-->|\Z)|<(nowiki|pre|syntaxhighlight|source|mat
                      r"([^<>]*?)(?:/>|>(.*?)(?:</\1\s*>|\Z))", re.I | re.S)
 _BLANK_RE = re.compile(r"\{\{\{([^{}|]*)(?:\|([^{}]*))?\}\}\}")
 _TEMPLATE_RE = re.compile(r"\{\{((?:[^{}]|\{(?!\{)|\}(?!\}))*)\}\}")
+_ALONE_RE = re.compile(r"\s*(\{\{.*\}\}|\[\[(File|Category):.*\]\]|[$`>|#].*)?\s*", re.I)
+
+
+def _joined(text: str) -> str:
+    """A paragraph's lines as one, because MediaWiki doesn't show where they end. Those that have to be alone stay so."""
+    if "```" in text or "$$" in text:
+        return text
+    lines = text.split("\n")
+    out = lines[:1]
+    for line in lines[1:]:
+        if out[-1].endswith("\\") or _ALONE_RE.fullmatch(out[-1]) or _ALONE_RE.fullmatch(line):
+            out.append(line)
+        else:
+            out[-1] = f"{out[-1].rstrip()} {line.lstrip()}"
+    return "\n".join(out)
+
+
 _LABELLED_RE = re.compile("\\[((?:https?:)?//[^\\s\\[\\]<>\"\x00-\x1f]+|mailto:[^\\s\\[\\]<>\"\x00-\x1f]+)(?:[ \t]+([^\\]\n]*))?\\]", re.I)

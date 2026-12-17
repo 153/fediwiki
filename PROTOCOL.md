@@ -286,6 +286,8 @@ what it says.
 
 - Text is UTF-8 with `\n` line endings. The author's server converts `\r\n` and `\r` before computing the
   digest. No other normalisation is done.
+- It's Markdown as [CommonMark](https://spec.commonmark.org/) describes it, with tables, `~~strikethrough~~`, footnotes and
+  what's below. HTML in it is shown as text. A single line ending inside a paragraph SHOULD be shown as a line break.
 - `sourceDigest` is `sha-256:` and the lowercase hex SHA-256 of the text's bytes.
 - A receiver MUST compute the digest itself, and refuse an edit with a wrong one (`invalid`).
 - Wiki links stay in the text as written. `[[Bread]]` and `[[!baking/Bread]]` are resolved from the

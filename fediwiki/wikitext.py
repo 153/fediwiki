@@ -389,6 +389,19 @@ def _render_heading_close(renderer, tokens, idx, options, env) -> str:
     return f"{link}</{tokens[idx].tag}>\n"
 
 
+def _render_softbreak(renderer, tokens, idx, options, env) -> str:
+    """A new line in the text is one on the page, which CommonMark leaves to each program. Not beside a picture, which is a
+    block of its own, or where there'd be nothing on the line, as with one that only has [[Category:Bread]]."""
+    def beside(step: int) -> str:
+        i = idx + step
+        while 0 <= i < len(tokens) and (tokens[i].type in ("template_open", "template_close")
+                                        or (tokens[i].type == "text" and not tokens[i].content.strip())):
+            i += step
+        return tokens[i].type if 0 <= i < len(tokens) else ""
+    before, after = beside(-1), beside(1)
+    return "\n" if before in ("", "wikifile") or after in ("", "wikifile", "softbreak", "hardbreak") else "<br>\n"
+
+
 def _parser() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "strikethrough", "linkify"])
     md.use(footnote_plugin)
@@ -402,6 +415,7 @@ def _parser() -> MarkdownIt:
     md.add_render_rule("categorylink", _render_categorylink)
     md.add_render_rule("wikifile", _render_file)
     md.add_render_rule("image", _render_image)
+    md.add_render_rule("softbreak", _render_softbreak)
     md.add_render_rule("link_open", _render_link_open)
     md.add_render_rule("heading_open", _render_heading_open)
     md.add_render_rule("heading_close", _render_heading_close)

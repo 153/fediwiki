@@ -374,3 +374,11 @@ def test_template_titles():
     for bad in ("Template:", "Template:Category:X", "Template:!x"):
         with pytest.raises(TitleError):
             clean_title(bad)
+
+
+def test_line_breaks():
+    """Enter starts a new line, but not beside a picture or a line with only categories."""
+    assert "one<br>\ntwo" in html("one\ntwo") and "one<br>\ntwo" in html("one  \ntwo") and "<br>" not in html("one\n\ntwo")
+    assert html("**one\ntwo**\nthree").count("<br>") == 2 and "<br>" in html("- one\n  two")
+    for text in ("[[File:a.jpg|right|A]]\nText", "Text\n[[File:a.jpg|A]]", "Text\n[[Category:A]]\n[[Category:B]]", "```\none\ntwo\n```"):
+        assert "<br>" not in html(text), text

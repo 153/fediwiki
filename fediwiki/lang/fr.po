@@ -428,15 +428,6 @@ msgstr "Passer en mode clair"
 msgid "Menu"
 msgstr "Menu"
 
-msgid "Directory"
-msgstr "Annuaire"
-
-msgid "Writing help"
-msgstr "Aide à la rédaction"
-
-msgid "Moderation log"
-msgstr "Journal de modération"
-
 msgid "Theme"
 msgstr "Thème"
 
@@ -445,6 +436,15 @@ msgstr "Langue"
 
 msgid "Use"
 msgstr "Appliquer"
+
+msgid "Directory"
+msgstr "Annuaire"
+
+msgid "Writing help"
+msgstr "Aide à la rédaction"
+
+msgid "Moderation log"
+msgstr "Journal de modération"
 
 msgid "{n} new message"
 msgid_plural "{n} new messages"
@@ -1336,8 +1336,8 @@ msgstr "Une note de bas de page"
 msgid "A table"
 msgstr "Un tableau"
 
-msgid "Leave an empty line between paragraphs."
-msgstr "Laissez une ligne vide entre les paragraphes."
+msgid "Press Enter once to start a new line, and twice for a new paragraph. This is Markdown as <a>CommonMark</a> describes it, with tables, footnotes and the things on this page added."
+msgstr "Appuyez une fois sur Entrée pour aller à la ligne, et deux fois pour un nouveau paragraphe. C'est du Markdown tel que le décrit <a>CommonMark</a>, avec en plus les tableaux, les notes et ce qui est présenté sur cette page."
 
 msgid "Shows a picture from the subwiki's Pictures, with a caption"
 msgstr "Montre une image du sous-wiki, avec une légende"

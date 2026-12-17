@@ -428,15 +428,6 @@ msgstr "Zur hellen Ansicht wechseln"
 msgid "Menu"
 msgstr "Menü"
 
-msgid "Directory"
-msgstr "Verzeichnis"
-
-msgid "Writing help"
-msgstr "Schreibhilfe"
-
-msgid "Moderation log"
-msgstr "Moderationsprotokoll"
-
 msgid "Theme"
 msgstr "Design"
 
@@ -445,6 +436,15 @@ msgstr "Sprache"
 
 msgid "Use"
 msgstr "Übernehmen"
+
+msgid "Directory"
+msgstr "Verzeichnis"
+
+msgid "Writing help"
+msgstr "Schreibhilfe"
+
+msgid "Moderation log"
+msgstr "Moderationsprotokoll"
 
 msgid "{n} new message"
 msgid_plural "{n} new messages"
@@ -1336,8 +1336,8 @@ msgstr "Eine Fußnote"
 msgid "A table"
 msgstr "Eine Tabelle"
 
-msgid "Leave an empty line between paragraphs."
-msgstr "Lass zwischen Absätzen eine Zeile leer."
+msgid "Press Enter once to start a new line, and twice for a new paragraph. This is Markdown as <a>CommonMark</a> describes it, with tables, footnotes and the things on this page added."
+msgstr "Einmal Enter beginnt eine neue Zeile, zweimal einen neuen Absatz. Das ist Markdown, wie <a>CommonMark</a> es beschreibt, ergänzt um Tabellen, Fußnoten und alles andere auf dieser Seite."
 
 msgid "Shows a picture from the subwiki's Pictures, with a caption"
 msgstr "Zeigt ein Bild aus den Bildern des Subwikis, mit Bildunterschrift"

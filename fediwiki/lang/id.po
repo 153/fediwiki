@@ -424,15 +424,6 @@ msgstr "Beralih ke mode terang"
 msgid "Menu"
 msgstr "Menu"
 
-msgid "Directory"
-msgstr "Direktori"
-
-msgid "Writing help"
-msgstr "Bantuan menulis"
-
-msgid "Moderation log"
-msgstr "Log moderasi"
-
 msgid "Theme"
 msgstr "Tema"
 
@@ -441,6 +432,15 @@ msgstr "Bahasa"
 
 msgid "Use"
 msgstr "Terapkan"
+
+msgid "Directory"
+msgstr "Direktori"
+
+msgid "Writing help"
+msgstr "Bantuan menulis"
+
+msgid "Moderation log"
+msgstr "Log moderasi"
 
 msgid "{n} new message"
 msgid_plural "{n} new messages"
@@ -1323,8 +1323,8 @@ msgstr "Catatan kaki"
 msgid "A table"
 msgstr "Tabel"
 
-msgid "Leave an empty line between paragraphs."
-msgstr "Beri baris kosong di antara paragraf."
+msgid "Press Enter once to start a new line, and twice for a new paragraph. This is Markdown as <a>CommonMark</a> describes it, with tables, footnotes and the things on this page added."
+msgstr "Tekan Enter sekali untuk baris baru, dan dua kali untuk paragraf baru. Ini Markdown seperti yang dijelaskan <a>CommonMark</a>, ditambah tabel, catatan kaki, dan hal-hal lain di halaman ini."
 
 msgid "Shows a picture from the subwiki's Pictures, with a caption"
 msgstr "Menampilkan gambar dari bagian Gambar subwiki, dengan keterangan"
