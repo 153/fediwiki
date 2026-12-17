@@ -3139,9 +3139,6 @@ msgstr "Umbenannt in {title}. Auch die alte Adresse führt hierher."
 msgid "{name} is deleted. Moderators can bring it back from All pages."
 msgstr "{name} ist gelöscht. Die Moderation kann sie unter „Alle Seiten“ zurückholen."
 
-msgid "You've opened many pages from other servers. "
-msgstr "Du hast viele Seiten von anderen Servern geöffnet. "
-
 msgid "There's no subwiki called !{name} on this server."
 msgstr "Auf diesem Server gibt es kein Subwiki namens !{name}."
 
@@ -3162,6 +3159,9 @@ msgstr "Diese Version ließ sich nicht öffnen: {why}."
 
 msgid "Pick a subwiki to put it in."
 msgstr "Wähle ein Subwiki dafür aus."
+
+msgid "You've opened many pages from other servers."
+msgstr "Du hast viele Seiten von anderen Servern geöffnet."
 
 msgid "Try again later."
 msgstr "Versuch es später wieder."

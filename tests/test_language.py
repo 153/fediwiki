@@ -31,9 +31,10 @@ def test_files(code):
                 assert "<" not in form, text
 
 
-def test_german_is_complete():
-    german = lang.catalogs()["de"]
-    assert german.name == "Deutsch" and not set(phrases.texts()) - set(german.texts)
+@pytest.mark.parametrize("code", OTHERS)
+def test_complete(code):
+    found = lang.catalogs()[code]
+    assert found.name == lang.WRITTEN[code] and not set(phrases.texts()) - set(found.texts)
 
 
 def test_which_language():
@@ -53,6 +54,11 @@ def test_words():
         assert lang.tr("No such text {n}", n=3) == "No such text 3"
         assert lang.tr("Edit {title}", title="{title} {n}") == "{title} {n} bearbeiten"        # what's filled in isn't a pattern
         assert lang.decimal(1.5) == "1,5"
+    with lang.using("fr"):                                            # nought is singular
+        assert lang.many("{n} hour ago", "{n} hours ago", 0) == "il y a 0 heure"
+        assert lang.many("{n} hour ago", "{n} hours ago", 2) == "il y a 2 heures"
+    with lang.using("id"):                                            # one form for every number
+        assert lang.many("{n} page", "{n} pages", 1) == "1 halaman" and lang.many("{n} page", "{n} pages", 5) == "5 halaman"
     assert lang.current() == "en" and lang.decimal(1.5) == "1.5"
 
 
@@ -130,12 +136,16 @@ def test_language_of_a_subwiki(people, make_client):  # noqa: F811
     assert ann.c.get("/w/brot_l2", headers=AP).json().get("contentLanguage") == "ar"
 
 
-def test_german_pages(people):  # noqa: F811
-    """Every kind of page opens in German."""
-    ann = people("ann")
-    ann.post("/theme", language="de")
+@pytest.mark.parametrize("code, word, now, gone", [
+    ("de", "Verzeichnis", "gerade eben", "Seite gibt es nicht"), ("fr", "Annuaire", "à l'instant", "page n'existe pas"),
+    ("id", "Direktori", "baru saja", "Halaman itu tidak ada")])
+def test_pages(people, code, word, now, gone):  # noqa: F811
+    """Every kind of page opens in each language."""
+    import html
+    ann = people(f"ann_{code}")
+    ann.post("/theme", language=code)
     make_admin(ann)
-    w = ann.wiki("seiten")
+    w = ann.wiki(f"seiten_{code}")
     ann.write(w, "Brot", "## Eins\n\n[[Nichts]]\n\n## Zwei\n\nCategory: Essen")
     page = page_of(w, "Brot")
     ann.post(f"/page/{page.id}/talk", title="Frage", source="Warum?")
@@ -145,7 +155,7 @@ def test_german_pages(people):  # noqa: F811
     paths += [f"/page/{page.id}/{x}" for x in ("edit", "history", "links", "talk", "versions", "fork")]
     for path in paths:
         shown = ann.get(path)
-        assert '<html lang="de"' in shown and "Verzeichnis" in shown, path
-    assert "gerade eben" in ann.get(f"/page/{page.id}/history")
-    assert "Seite gibt es nicht" in ann.get("/page/99999/history", status=404)
+        assert f'<html lang="{code}"' in shown and word in shown, path
+    assert now in html.unescape(ann.get(f"/page/{page.id}/history"))
+    assert gone in html.unescape(ann.get("/page/99999/history", status=404))
     assert csrf_of(ann.get("/settings"))

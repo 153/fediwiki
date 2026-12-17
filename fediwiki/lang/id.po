@@ -1,0 +1,3910 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: id\n"
+"X-Language-Name: Bahasa Indonesia\n"
+"X-Draft: yes\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# ---- about.html
+msgid "About"
+msgstr "Tentang"
+
+msgid "About {name}"
+msgstr "Tentang {name}"
+
+msgid "This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts."
+msgstr "Ini adalah server <strong>Fediwiki</strong>. Di sini ada wiki-wiki, yang disebut subwiki, yang bisa dibaca, diikuti, dan disunting orang di server Fediwiki mana pun dengan akun mereka sendiri."
+
+msgid "It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this."
+msgstr "Server ini memakai ActivityPub, jadi orang di Mastodon, Lemmy, dan perangkat lunak Fediverse lain juga bisa mengikuti subwiki. Untuk menyunting, diperlukan perangkat lunak wiki seperti ini."
+
+msgid "Who runs it"
+msgstr "Siapa pengelolanya"
+
+msgid "Nobody yet: the first person to sign up becomes the admin."
+msgstr "Belum ada: orang pertama yang mendaftar menjadi admin."
+
+msgid "Reports and takedown requests"
+msgstr "Laporan dan permintaan penghapusan"
+
+msgid "Write to {contact}. Give the address of the page or picture, and say what's wrong with it."
+msgstr "Tulis ke {contact}. Sebutkan alamat halaman atau gambarnya, dan apa yang salah dengannya."
+
+msgid "The people who run this server haven't given a contact address yet."
+msgstr "Pengelola server ini belum memberikan alamat kontak."
+
+msgid "What's public"
+msgstr "Apa yang bersifat publik"
+
+msgid "Everything you save in a subwiki is public, with your name on it, and other servers keep copies. When something is deleted here, they're asked to delete theirs, but nobody can make them."
+msgstr "Semua yang Anda simpan di subwiki bersifat publik dengan nama Anda, dan server lain menyimpan salinannya. Jika sesuatu dihapus di sini, server lain diminta menghapus salinannya, tetapi tidak ada yang bisa memaksa mereka."
+
+# ---- admin.html
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Subwikis to import"
+msgstr "Subwiki yang akan diimpor"
+
+msgid "People sent these files to be imported here. Nothing in a file is opened until you look inside."
+msgstr "Berkas-berkas ini dikirim untuk diimpor ke sini. Tidak ada isi berkas yang dibuka sebelum Anda melihat ke dalamnya."
+
+msgid "being imported"
+msgstr "sedang diimpor"
+
+msgid "Look inside"
+msgstr "Lihat isinya"
+
+msgid "Turn down"
+msgstr "Tolak"
+
+msgid "Reported messages"
+msgstr "Pesan yang dilaporkan"
+
+msgid "Someone here asked you to look at these. You can't see any other messages."
+msgstr "Seseorang di sini meminta Anda melihat pesan-pesan ini. Anda tidak bisa melihat pesan lain."
+
+msgid "{person} reported {person2}, {when}"
+msgstr "{person} melaporkan {person2}, {when}"
+
+msgid "suspended"
+msgstr "ditangguhkan"
+
+msgid "You can suspend an account under People."
+msgstr "Anda bisa menangguhkan akun di bagian “Pengguna”."
+
+msgid "You can block their whole server, {domain}, under Blocked servers."
+msgstr "Anda bisa memblokir seluruh servernya, {domain}, di bagian “Server yang diblokir”."
+
+msgid "Close this report"
+msgstr "Tutup laporan ini"
+
+msgid "Offers to run a subwiki"
+msgstr "Tawaran mengelola subwiki"
+
+msgid "Their moderators haven't been here for a long time. If you accept, the person becomes a moderator. Those there were stay moderators too."
+msgstr "Moderatornya sudah lama tidak ke sini. Jika Anda menerima, orang itu menjadi moderator. Moderator yang sudah ada tetap menjadi moderator."
+
+msgid "{person} would like to run {title}"
+msgstr "{person} ingin mengelola {title}"
+
+msgid "A moderator was last here {when}."
+msgstr "Moderator terakhir ke sini {when}."
+
+msgid "It has no moderators."
+msgstr "Subwiki ini tidak punya moderator."
+
+msgid "a moderator is back"
+msgstr "seorang moderator sudah kembali"
+
+msgid "Accept"
+msgstr "Terima"
+
+msgid "Why not? (they'll see this)"
+msgstr "Mengapa tidak? (orang itu akan melihatnya)"
+
+msgid "Why it's turned down"
+msgstr "Alasan penolakan"
+
+msgid "People"
+msgstr "Pengguna"
+
+msgid "Find someone"
+msgstr "Cari seseorang"
+
+msgid "Find"
+msgstr "Cari"
+
+msgid "admin"
+msgstr "admin"
+
+msgid "joined {when}"
+msgstr "bergabung {when}"
+
+msgid "Password reset link"
+msgstr "Tautan atur ulang kata sandi"
+
+msgid "If you lose your own password, run <code>python -m fediwiki reset-password NAME</code> on the server."
+msgstr "Jika Anda kehilangan kata sandi sendiri, jalankan <code>python -m fediwiki reset-password NAMA</code> di server."
+
+msgid "Subwikis"
+msgstr "Subwiki"
+
+msgid "deleted"
+msgstr "dihapus"
+
+msgid "None of its moderators has been here for {adoption_days} days"
+msgstr "Tidak ada moderatornya yang ke sini selama {adoption_days} hari"
+
+msgid "nobody in charge"
+msgstr "tidak ada pengelola"
+
+msgid "started {when}"
+msgstr "dibuat {when}"
+
+msgid "Blocked servers"
+msgstr "Server yang diblokir"
+
+msgid "Nothing is sent to them, taken from them, or shown from them."
+msgstr "Tidak ada yang dikirim ke server ini, diterima darinya, atau ditampilkan darinya."
+
+msgid "Unblock"
+msgstr "Buka blokir"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Why"
+msgstr "Alasan"
+
+msgid "Block"
+msgstr "Blokir"
+
+msgid "Deliveries to other servers"
+msgstr "Pengiriman ke server lain"
+
+msgid "{pending} waiting, {done} delivered and {failed} failed in the last two weeks."
+msgstr "Dalam dua minggu terakhir: {pending} menunggu, {done} terkirim, dan {failed} gagal."
+
+msgid "{status}, tried {attempts}×"
+msgstr "{status}, dicoba {attempts}×"
+
+msgid "Try them all again now"
+msgstr "Coba semua lagi sekarang"
+
+msgid "The last message"
+msgid_plural "The last {n} messages"
+msgstr[0] "{n} pesan terakhir"
+
+msgid "{n} accepted edit there."
+msgid_plural "{n} accepted edits there."
+msgstr[0] "{n} suntingan diterima di sana."
+
+msgid "Lift suspension"
+msgstr "Cabut penangguhan"
+
+msgid "Suspend"
+msgstr "Tangguhkan"
+
+msgid "Remove as admin"
+msgstr "Cabut peran admin"
+
+msgid "Make admin"
+msgstr "Jadikan admin"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n} halaman"
+
+msgid "Bring back"
+msgstr "Kembalikan"
+
+msgid "Delete"
+msgstr "Hapus"
+
+# ---- adopt.html
+msgid "Adopt {title}"
+msgstr "Ambil alih {title}"
+
+msgid "Adopt this subwiki"
+msgstr "Ambil alih subwiki ini"
+
+msgid "You're a moderator of it already."
+msgstr "Anda sudah menjadi moderatornya."
+
+msgid "You offered to run it {when}. An admin of this server will decide, and you'll get an alert."
+msgstr "Anda menawarkan diri untuk mengelolanya {when}. Admin server ini akan memutuskan, dan Anda akan mendapat pemberitahuan."
+
+msgid "Withdraw your offer"
+msgstr "Batalkan tawaran Anda"
+
+msgid "{title} has a moderator who still comes here, so it can't be adopted. To help them, edit its pages, or write to them on a talk page."
+msgstr "{title} punya moderator yang masih datang ke sini, jadi tidak bisa diambil alih. Untuk membantu, suntinglah halamannya, atau tulis di halaman diskusi."
+
+msgid "An admin turned your offer down"
+msgstr "Admin menolak tawaran Anda"
+
+msgid "You can offer again a month after the last time."
+msgstr "Anda bisa menawarkan diri lagi sebulan setelah yang terakhir."
+
+msgid "None of its moderators has been here since {last_seen}."
+msgstr "Tidak ada moderatornya yang ke sini sejak {last_seen}."
+
+msgid "It has no moderators any more."
+msgstr "Subwiki ini tidak punya moderator lagi."
+
+msgid "If you'd like to run it, say so here. An admin of this server decides. You'd be a moderator, able to review edits, lock pages and change its settings. Nothing in it is lost, and everyone keeps their credit."
+msgstr "Jika Anda ingin mengelolanya, sampaikan di sini. Admin server ini yang memutuskan. Anda akan menjadi moderator, yang bisa meninjau suntingan, mengunci halaman, dan mengubah pengaturannya. Tidak ada yang hilang, dan nama semua penulis tetap tercantum."
+
+msgid "What would you like to do with it?"
+msgstr "Apa yang ingin Anda lakukan dengannya?"
+
+msgid "Offer to run it"
+msgstr "Tawarkan diri untuk mengelola"
+
+# ---- alerts.html
+msgid "Alerts"
+msgstr "Pemberitahuan"
+
+msgid "Waiting for you"
+msgstr "Menunggu Anda"
+
+msgid "{fresh} new"
+msgstr "{fresh} baru"
+
+msgid "Pages and subwikis"
+msgstr "Halaman dan subwiki"
+
+msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top."
+msgstr "Belum ada apa-apa. Di sini Anda akan diberi tahu tentang perubahan dan komentar di halaman yang Anda pantau, serta balasan di topik yang Anda ikuti. Untuk memantau halaman, gunakan bintang di bagian atasnya."
+
+msgid "{person} changed {title}"
+msgstr "{person} mengubah {title}"
+
+msgid "{person} replied in {value} about {title}"
+msgstr "{person} membalas dalam {value} tentang {title}"
+
+msgid "{person} offered to run {title}, because you hadn't been here for a while"
+msgstr "{person} menawarkan diri mengelola {title}, karena Anda sudah lama tidak ke sini"
+
+msgid "{person} made you a moderator of {title}, as you offered"
+msgstr "{person} menjadikan Anda moderator {title}, sesuai tawaran Anda"
+
+msgid "{person} turned down your offer to run {title}"
+msgstr "{person} menolak tawaran Anda untuk mengelola {title}"
+
+msgid "{person} commented on {title}"
+msgstr "{person} mengomentari {title}"
+
+msgid "new"
+msgstr "baru"
+
+msgid "Pages you watch"
+msgstr "Halaman yang Anda pantau"
+
+msgid "Stop watching"
+msgstr "Berhenti memantau"
+
+msgid "the latest of {n} changes"
+msgstr "yang terbaru dari {n} perubahan"
+
+msgid "a topic"
+msgstr "sebuah topik"
+
+# ---- base.html
+msgid "Show the menu"
+msgstr "Tampilkan menu"
+
+msgid "Skip to the page"
+msgstr "Langsung ke halaman"
+
+msgid "Search, or !wiki@server"
+msgstr "Cari, atau !wiki@server"
+
+msgid "Search, or open a subwiki by its address"
+msgstr "Cari, atau buka subwiki dengan alamatnya"
+
+msgid "Your account"
+msgstr "Akun Anda"
+
+msgid "Your page"
+msgstr "Halaman Anda"
+
+msgid "Messages"
+msgstr "Pesan"
+
+msgid "Your edits"
+msgstr "Suntingan Anda"
+
+msgid "Review"
+msgstr "Tinjau"
+
+msgid "Start a subwiki"
+msgstr "Buat subwiki"
+
+msgid "Settings"
+msgstr "Pengaturan"
+
+msgid "Log out"
+msgstr "Keluar"
+
+msgid "Log in"
+msgstr "Masuk"
+
+msgid "Sign up"
+msgstr "Daftar"
+
+msgid "Dark mode"
+msgstr "Mode gelap"
+
+msgid "Switch to dark mode"
+msgstr "Beralih ke mode gelap"
+
+msgid "Light mode"
+msgstr "Mode terang"
+
+msgid "Switch to light mode"
+msgstr "Beralih ke mode terang"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Directory"
+msgstr "Direktori"
+
+msgid "Writing help"
+msgstr "Bantuan menulis"
+
+msgid "Moderation log"
+msgstr "Log moderasi"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Language"
+msgstr "Bahasa"
+
+msgid "Use"
+msgstr "Terapkan"
+
+msgid "{n} new message"
+msgid_plural "{n} new messages"
+msgstr[0] "{n} pesan baru"
+
+msgid "No new messages"
+msgstr "Tidak ada pesan baru"
+
+msgid "{n} new"
+msgstr "{n} baru"
+
+msgid "draft"
+msgstr "draf"
+
+# ---- category.html
+msgid "Category: {category}"
+msgstr "Kategori: {category}"
+
+msgid "Write about this category"
+msgstr "Tulis tentang kategori ini"
+
+msgid "A category can have a text of its own. To put it inside another category, add a line like <code>Category: Food</code> to that text."
+msgstr "Kategori bisa punya teks sendiri. Untuk memasukkannya ke kategori lain, tambahkan baris seperti <code>Category: Makanan</code> ke teks itu."
+
+msgid "All categories"
+msgstr "Semua kategori"
+
+# ---- category_list.html
+msgid "This shows the pages this server has copies of."
+msgstr "Ini menampilkan halaman yang salinannya ada di server ini."
+
+msgid "Follow the subwiki to get all of them."
+msgstr "Ikuti subwiki ini untuk mendapatkan semuanya."
+
+msgid "No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {category}</code>"
+msgstr "Tidak ada halaman dalam kategori ini. Untuk menambahkannya, tulis ini di baris tersendiri di halaman: <code>Category: {category}</code>"
+
+msgid "Category in this one"
+msgid_plural "Categories in this one"
+msgstr[0] "Kategori di dalam kategori ini"
+
+msgid "One page is in this category."
+msgid_plural "{n} pages are in this category."
+msgstr[0] "Ada {n} halaman dalam kategori ini."
+
+# ---- compare.html
+msgid "Two versions of {title}"
+msgstr "Dua versi {title}"
+
+msgid "Two versions compared"
+msgstr "Perbandingan dua versi"
+
+msgid "Lines only in {name} are marked −. Lines only in {name2} are marked +. <a>Swap them</a>"
+msgstr "Baris yang hanya ada di {name} ditandai −. Baris yang hanya ada di {name2} ditandai +. <a>Tukar</a>"
+
+msgid "See what changed"
+msgstr "Lihat apa yang berubah"
+
+msgid "Bring its changes into {title} in !{handle}"
+msgstr "Bawa perubahannya ke {title} di !{handle}"
+
+msgid "Bring these changes into {title} in !{handle}"
+msgstr "Bawa perubahan ini ke {title} di !{handle}"
+
+msgid "Either opens the editor with the changes combined. Nothing is saved until you save it there, and it's then an edit like any other."
+msgstr "Keduanya membuka penyunting dengan perubahan yang sudah digabungkan. Tidak ada yang disimpan sebelum Anda menyimpannya di sana, dan setelah itu menjadi suntingan biasa."
+
+msgid "Since the fork, the original has changed {n} time:"
+msgid_plural "Since the fork, the original has changed {n} times:"
+msgstr[0] "Sejak fork dibuat, versi aslinya sudah berubah {n} kali:"
+
+# ---- conversation.html
+msgid "All messages"
+msgstr "Semua pesan"
+
+msgid "Earlier messages"
+msgstr "Pesan sebelumnya"
+
+msgid "edited"
+msgstr "disunting"
+
+msgid "Your reply goes only to {label}"
+msgstr "Balasan Anda hanya dikirim ke {label}"
+
+msgid "· on its way"
+msgstr "· dalam perjalanan"
+
+msgid "not delivered"
+msgstr "tidak terkirim"
+
+msgid "No messages yet."
+msgstr "Belum ada pesan."
+
+msgid "Newest messages"
+msgstr "Pesan terbaru"
+
+msgid "You've blocked {label}."
+msgstr "Anda memblokir {label}."
+
+msgid "Your message"
+msgstr "Pesan Anda"
+
+msgid "Messages aren't encrypted: whoever runs this server could read them."
+msgstr "Pesan tidak dienkripsi: pengelola server ini bisa membacanya."
+
+msgid "Messages aren't encrypted: whoever runs this server or {domain} could read them."
+msgstr "Pesan tidak dienkripsi: pengelola server ini atau {domain} bisa membacanya."
+
+msgid "Send"
+msgstr "Kirim"
+
+msgid "Block, report or delete"
+msgstr "Blokir, laporkan, atau hapus"
+
+msgid "Block {label}"
+msgstr "Blokir {label}"
+
+msgid "They can't send you messages, and aren't told."
+msgstr "Orang itu tidak bisa mengirimi Anda pesan, dan tidak diberi tahu."
+
+msgid "What's wrong?"
+msgstr "Apa masalahnya?"
+
+msgid "What's wrong"
+msgstr "Masalahnya"
+
+msgid "Report"
+msgstr "Laporkan"
+
+msgid "This shows the admins of this server the last 10 messages here."
+msgstr "Ini menunjukkan 10 pesan terakhir di sini kepada admin server ini."
+
+msgid "Delete this conversation"
+msgstr "Hapus percakapan ini"
+
+msgid "Only your copy. It can't be undone."
+msgstr "Hanya salinan Anda. Ini tidak bisa dibatalkan."
+
+msgid "You"
+msgstr "Anda"
+
+msgid "also sent to {n} other"
+msgid_plural "also sent to {n} others"
+msgstr[0] "juga dikirim ke {n} orang lain"
+
+# ---- decide.html
+msgid "Approve"
+msgstr "Setujui"
+
+msgid "Why the edit is turned down"
+msgstr "Alasan suntingan ditolak"
+
+# ---- diff.html
+msgid "Changes to {title}"
+msgstr "Perubahan pada {title}"
+
+msgid "Changes to “{title}”"
+msgstr "Perubahan pada “{title}”"
+
+msgid "From <a>version {number}</a> to <a2>version {number2}</a2>, by {credit}, {when}."
+msgstr "Dari <a>versi {number}</a> ke <a2>versi {number2}</a2>, oleh {credit}, {when}."
+
+msgid "The first version, <a>version {number}</a>, by {credit}, {when}."
+msgstr "Versi pertama, <a>versi {number}</a>, oleh {credit}, {when}."
+
+msgid "Renamed from “{title}” to “{title2}”."
+msgstr "Nama diubah dari “{title}” menjadi “{title2}”."
+
+msgid "← The change before"
+msgstr "← Perubahan sebelumnya"
+
+msgid "The change after →"
+msgstr "Perubahan sesudahnya →"
+
+msgid "Put version {number} back"
+msgstr "Kembalikan versi {number}"
+
+# ---- directory.html
+msgid "Directory of subwikis"
+msgstr "Direktori subwiki"
+
+msgid "Start one"
+msgstr "Buat subwiki"
+
+msgid "Those on this server, and on the others it knows. You can read and edit them all from here."
+msgstr "Subwiki di server ini dan di server lain yang dikenalnya. Anda bisa membaca dan menyunting semuanya dari sini."
+
+msgid "What about?"
+msgstr "Tentang apa?"
+
+msgid "Find subwikis"
+msgstr "Cari subwiki"
+
+msgid "Order"
+msgstr "Urutan"
+
+msgid "Any language"
+msgstr "Semua bahasa"
+
+msgid "Show"
+msgstr "Tampilkan"
+
+msgid ", last changed {when}"
+msgstr ", terakhir diubah {when}"
+
+msgid "Looking for someone to run them"
+msgstr "Mencari pengelola"
+
+msgid "Nobody has looked after these for a long time."
+msgstr "Sudah lama tidak ada yang mengurus subwiki ini."
+
+msgid "You need an account here to offer."
+msgstr "Anda memerlukan akun di sini untuk menawarkan diri."
+
+msgid "To open a subwiki that isn't listed, put its address, like <code>!baking@example.org</code>, in the search box at the top. Its server's other subwikis are then listed here too."
+msgstr "Untuk membuka subwiki yang tidak ada di daftar, masukkan alamatnya, seperti <code>!roti@example.org</code>, di kotak pencarian di atas. Subwiki lain di servernya kemudian juga tercantum di sini."
+
+msgid "And {n} more. Search to find them."
+msgstr "Dan {n} lagi. Gunakan pencarian untuk menemukannya."
+
+msgid "None match that."
+msgstr "Tidak ada yang cocok."
+
+msgid "None yet. A subwiki is listed once it has two pages."
+msgstr "Belum ada. Subwiki dicantumkan setelah punya dua halaman."
+
+# ---- edit.html
+msgid "Edit {title}"
+msgstr "Sunting {title}"
+
+msgid "New page"
+msgstr "Halaman baru"
+
+msgid "“{title}” is locked"
+msgstr "“{title}” dikunci"
+
+msgid "Only this subwiki's moderators can edit this page. You can still read and copy its text."
+msgstr "Hanya moderator subwiki ini yang bisa menyunting halaman ini. Anda tetap bisa membaca dan menyalin teksnya."
+
+msgid "Text"
+msgstr "Teks"
+
+msgid "Edit “{title}”"
+msgstr "Sunting “{title}”"
+
+msgid "New page in {title}"
+msgstr "Halaman baru di {title}"
+
+msgid "This is one section of “{title}”. <a>Edit the whole page</a>"
+msgstr "Ini adalah satu bagian dari “{title}”. <a>Sunting seluruh halaman</a>"
+
+msgid "You have a draft of a section of this page, from {when}."
+msgstr "Anda punya draf untuk satu bagian halaman ini, {when}."
+
+msgid "You have a draft of this page, from {when}."
+msgstr "Anda punya draf untuk halaman ini, {when}."
+
+msgid "You have a draft of a new page, “{title}”, from {when}."
+msgstr "Anda punya draf halaman baru, “{title}”, {when}."
+
+msgid "You have a draft of a new page, from {when}."
+msgstr "Anda punya draf halaman baru, {when}."
+
+msgid "Open it"
+msgstr "Buka"
+
+msgid "This page has changed since you started this draft. Your changes are combined with the others' when you save."
+msgstr "Halaman ini sudah berubah sejak Anda memulai draf ini. Perubahan Anda akan digabungkan dengan perubahan orang lain saat disimpan."
+
+msgid "{also_editing} You can go on: changes in different places are combined."
+msgstr "{also_editing} Anda bisa melanjutkan: perubahan di tempat yang berbeda akan digabungkan."
+
+msgid "Changes from {title} in !{handle} are combined into the text below. Look through it, then save. Pictures aren't brought along."
+msgstr "Perubahan dari {title} di !{handle} sudah digabungkan ke teks di bawah. Periksa dulu, lalu simpan. Gambar tidak ikut dibawa."
+
+msgid "Where both changed the same lines, both versions are below, between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. The second one is from {title}. Keep what the page should say, delete the marks, and save."
+msgstr "Jika keduanya mengubah baris yang sama, kedua versi ada di bawah, di antara <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> dan <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Yang kedua berasal dari {title}. Pertahankan isi yang seharusnya ada di halaman, hapus tandanya, lalu simpan."
+
+msgid "Where you and someone else changed the same lines, both versions are below, between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Keep what the page should say, delete the marks, and save."
+msgstr "Jika Anda dan orang lain mengubah baris yang sama, kedua versi ada di bawah, di antara <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> dan <code2>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code2>. Pertahankan isi yang seharusnya ada di halaman, hapus tandanya, lalu simpan."
+
+msgid "This page is locked, so only moderators' edits are accepted."
+msgstr "Halaman ini dikunci, jadi hanya suntingan moderator yang diterima."
+
+msgid "Only approved editors' changes go live at once here. A moderator will look at yours."
+msgstr "Di sini hanya perubahan penyunting yang disetujui yang langsung tayang. Moderator akan memeriksa perubahan Anda."
+
+msgid "Your first few edits here wait for a moderator. After that they go live at once."
+msgstr "Beberapa suntingan pertama Anda di sini menunggu moderator. Setelah itu suntingan Anda langsung tayang."
+
+msgid "Title"
+msgstr "Judul"
+
+msgid "Only approved editors can change the title here."
+msgstr "Di sini hanya penyunting yang disetujui yang bisa mengubah judul."
+
+msgid "Live preview"
+msgstr "Pratinjau langsung"
+
+msgid "Place it"
+msgstr "Letak"
+
+msgid "beside the text"
+msgstr "di samping teks"
+
+msgid "above the text"
+msgstr "di atas teks"
+
+msgid "below the text"
+msgstr "di bawah teks"
+
+msgid "Show preview"
+msgstr "Tampilkan pratinjau"
+
+msgid "Formatting"
+msgstr "Pemformatan"
+
+msgid "Bold (Ctrl+B)"
+msgstr "Tebal (Ctrl+B)"
+
+msgid "Italic (Ctrl+I)"
+msgstr "Miring (Ctrl+I)"
+
+msgid "Crossed out"
+msgstr "Dicoret"
+
+msgid "Code, or text shown exactly as typed"
+msgstr "Kode, atau teks yang ditampilkan persis seperti diketik"
+
+msgid "Links"
+msgstr "Tautan"
+
+msgid "Link to a wiki page (Ctrl+K)"
+msgstr "Tautan ke halaman wiki (Ctrl+K)"
+
+msgid "Link to a web address"
+msgstr "Tautan ke alamat web"
+
+msgid "Picture from this subwiki"
+msgstr "Gambar dari subwiki ini"
+
+msgid "Gallery: several pictures"
+msgstr "Galeri: beberapa gambar"
+
+msgid "Footnote, for saying where a fact is from"
+msgstr "Catatan kaki, untuk menyebutkan sumber fakta"
+
+msgid "Put this page in a category"
+msgstr "Masukkan halaman ini ke kategori"
+
+msgid "Navbox: links to related pages, at the end"
+msgstr "Kotak navigasi: tautan ke halaman terkait, di akhir"
+
+msgid "Template: a text that several pages share"
+msgstr "Templat: teks yang dipakai bersama oleh beberapa halaman"
+
+msgid "Help"
+msgstr "Bantuan"
+
+msgid "Heading"
+msgstr "Judul"
+
+msgid "Smaller heading"
+msgstr "Judul lebih kecil"
+
+msgid "Smallest heading"
+msgstr "Judul terkecil"
+
+msgid "Lists and quotes"
+msgstr "Daftar dan kutipan"
+
+msgid "List with dots"
+msgstr "Daftar berbutir"
+
+msgid "Numbered list"
+msgstr "Daftar bernomor"
+
+msgid "Quotation"
+msgstr "Kutipan"
+
+msgid "Blocks"
+msgstr "Blok"
+
+msgid "Infobox: a box of facts beside the text"
+msgstr "Kotak info: kotak fakta di samping teks"
+
+msgid "Table"
+msgstr "Tabel"
+
+msgid "Code block: several lines shown exactly as typed"
+msgstr "Blok kode: beberapa baris yang ditampilkan persis seperti diketik"
+
+msgid "Formula, in LaTeX"
+msgstr "Rumus, dalam LaTeX"
+
+msgid "Line across the page"
+msgstr "Garis melintang halaman"
+
+msgid "Special characters"
+msgstr "Simbol"
+
+msgid "Preview"
+msgstr "Pratinjau"
+
+msgid "Preview {value}"
+msgstr "Pratinjau {value}"
+
+msgid "For the page's history"
+msgstr "Untuk riwayat halaman"
+
+msgid "What did you change?"
+msgstr "Apa yang Anda ubah?"
+
+msgid "This is a minor edit, like fixing a spelling mistake"
+msgstr "Ini suntingan kecil, seperti memperbaiki salah ketik"
+
+msgid "By saving, you share your text under {license}. It's public, and other servers keep copies."
+msgstr "Dengan menyimpan, Anda membagikan teks Anda di bawah {license}. Teks itu bersifat publik, dan server lain menyimpan salinannya."
+
+msgid "Save draft"
+msgstr "Simpan draf"
+
+msgid "Cancel"
+msgstr "Batal"
+
+msgid "Throw this draft away"
+msgstr "Buang draf ini"
+
+msgid "Save"
+msgstr "Simpan"
+
+msgid "Create page"
+msgstr "Buat halaman"
+
+# ---- edit_status.html
+msgid "Edit of {title}"
+msgstr "Suntingan pada {title}"
+
+msgid "Your edit of “{title}”"
+msgstr "Suntingan Anda pada “{title}”"
+
+msgid "Edit of “{title}”"
+msgstr "Suntingan pada “{title}”"
+
+msgid "It's on its way to {domain}, where this subwiki lives. This usually takes a few seconds. If that server is down, yours keeps trying for a week."
+msgstr "Suntingan ini sedang menuju {domain}, tempat subwiki ini berada. Biasanya perlu beberapa detik. Jika server itu sedang mati, server Anda terus mencoba selama seminggu."
+
+msgid "It isn't live yet. {note}"
+msgstr "Suntingan ini belum tayang. {note}"
+
+msgid "It's live"
+msgstr "Suntingan ini sudah tayang"
+
+msgid ", combined with changes someone else made meanwhile"
+msgstr ", digabungkan dengan perubahan yang sementara itu dibuat orang lain"
+
+msgid ". <a>See the page</a>"
+msgstr ". <a>Lihat halamannya</a>"
+
+msgid "Someone else changed the same lines before your edit arrived, so it couldn't be combined with theirs. Nothing of yours is lost."
+msgstr "Orang lain mengubah baris yang sama sebelum suntingan Anda tiba, jadi tidak bisa digabungkan. Tidak ada tulisan Anda yang hilang."
+
+msgid "Sort out the changes"
+msgstr "Selesaikan perubahannya"
+
+msgid "You took this edit back."
+msgstr "Anda menarik kembali suntingan ini."
+
+msgid "{note} Its text is kept here."
+msgstr "{note} Teksnya disimpan di sini."
+
+msgid "Open it in the editor"
+msgstr "Buka di penyunting"
+
+msgid "Take it back"
+msgstr "Tarik kembali"
+
+msgid "spam filter"
+msgstr "penyaring spam"
+
+msgid "Renames the page from “{base_title}”."
+msgstr "Mengubah nama halaman dari “{base_title}”."
+
+msgid "A moderator has to approve it first."
+msgstr "Moderator harus menyetujuinya dulu."
+
+msgid "The subwiki refused it."
+msgstr "Subwiki menolaknya."
+
+msgid "What it changes"
+msgstr "Apa yang diubahnya"
+
+msgid "The new page"
+msgstr "Halaman barunya"
+
+# ---- edits.html
+msgid "Drafts"
+msgstr "Draf"
+
+msgid "Only you can see these."
+msgstr "Hanya Anda yang bisa melihatnya."
+
+msgid "new page"
+msgstr "halaman baru"
+
+msgid "a section"
+msgstr "sebuah bagian"
+
+msgid "Throw away"
+msgstr "Buang"
+
+msgid "Sent"
+msgstr "Terkirim"
+
+msgid "You haven't edited anything yet."
+msgstr "Anda belum menyunting apa pun."
+
+msgid "No title yet"
+msgstr "Belum ada judul"
+
+# ---- error.html
+msgid "That didn't work"
+msgstr "Itu tidak berhasil"
+
+msgid "Front page"
+msgstr "Halaman depan"
+
+# ---- file.html
+msgid "added {when} by {value}"
+msgstr "ditambahkan {when} oleh {value}"
+
+msgid "added by {value}"
+msgstr "ditambahkan oleh {value}"
+
+msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
+msgstr "Untuk menampilkannya di halaman: <code>[[File:{name}|Keterangan]]</code>, atau selebar 300 piksel di kanan: <code2>[[File:{name2}|300px|right|Keterangan]]</code2>"
+
+msgid "Pages that show it"
+msgstr "Halaman yang menampilkannya"
+
+msgid "Only those this server has a copy of."
+msgstr "Hanya halaman yang salinannya ada di server ini."
+
+msgid "None."
+msgstr "Tidak ada."
+
+msgid "Replace it"
+msgstr "Ganti gambar ini"
+
+msgid "The new picture shows on every page that has this one."
+msgstr "Gambar baru akan tampil di setiap halaman yang memuat gambar ini."
+
+msgid "What it was before is kept."
+msgstr "Gambar sebelumnya tetap disimpan."
+
+msgid "What it was before is kept on {domain}."
+msgstr "Gambar sebelumnya tetap disimpan di {domain}."
+
+msgid "{domain} only takes this from {value} and people with a role in the subwiki."
+msgstr "{domain} hanya menerima ini dari {value} dan orang yang punya peran di subwiki."
+
+msgid "File"
+msgstr "Berkas"
+
+msgid "The same kind of file, {value}, up to {picture_limit}."
+msgstr "Jenis berkas yang sama, {value}, hingga {picture_limit}."
+
+msgid "Who made it, and its licence"
+msgstr "Siapa pembuatnya, dan lisensinya"
+
+msgid "Replace"
+msgstr "Ganti"
+
+msgid "What it was before"
+msgstr "Sebelumnya"
+
+msgid "{size}, added {when} by {uploader}"
+msgstr "{size}, ditambahkan {when} oleh {uploader}"
+
+msgid "Put back"
+msgstr "Kembalikan"
+
+msgid "Delete it"
+msgstr "Hapus gambar ini"
+
+msgid "It goes away for good"
+msgstr "Gambar ini hilang selamanya"
+
+msgid ", with its older versions"
+msgstr ", beserta versi-versi lamanya"
+
+msgid "The pages above will show an empty place instead."
+msgstr "Halaman di atas akan menampilkan tempat kosong sebagai gantinya."
+
+msgid "Delete picture"
+msgstr "Hapus gambar"
+
+msgid "All pictures"
+msgstr "Semua gambar"
+
+msgid "someone"
+msgstr "seseorang"
+
+msgid "whoever added it"
+msgstr "orang yang menambahkannya"
+
+# ---- files.html
+msgid "Pictures"
+msgstr "Gambar"
+
+msgid "{domain} can't be reached right now, so its pictures can't be listed."
+msgstr "{domain} sedang tidak bisa dihubungi, jadi gambarnya tidak bisa didaftar."
+
+msgid "Open one to see the pages that show it, or to replace it."
+msgstr "Buka salah satu untuk melihat halaman yang menampilkannya, atau untuk menggantinya."
+
+msgid "Yours, not there yet"
+msgstr "Milik Anda, belum sampai di sana"
+
+msgid "replacement"
+msgstr "pengganti"
+
+msgid "On its way to {domain}"
+msgstr "Sedang menuju {domain}"
+
+msgid "Take off this list"
+msgstr "Keluarkan dari daftar ini"
+
+msgid "All of them"
+msgstr "Semuanya"
+
+msgid "None yet."
+msgstr "Belum ada."
+
+msgid "There are more. <a>All pictures on {domain}</a>"
+msgstr "Masih ada lagi. <a>Semua gambar di {domain}</a>"
+
+msgid "Add a picture"
+msgstr "Tambahkan gambar"
+
+msgid "JPEG, PNG, GIF or WebP, up to {picture_limit}. Details hidden in the file, such as where it was taken, are removed."
+msgstr "JPEG, PNG, GIF, atau WebP, hingga {picture_limit}. Rincian tersembunyi dalam berkas, seperti lokasi pengambilan, dihapus."
+
+msgid "Taken from the file if empty"
+msgstr "Diambil dari berkas jika kosong"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "My own photo, CC BY-SA 4.0"
+msgstr "Foto saya sendiri, CC BY-SA 4.0"
+
+msgid "It's sent to {domain}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures."
+msgstr "Gambar ini dikirim ke {domain}, yang memutuskan apakah menerimanya. Jika pendatang baru ditinjau di sana, beberapa suntingan pertama Anda harus disetujui dulu sebelum Anda bisa menambahkan gambar."
+
+msgid "Add"
+msgstr "Tambahkan"
+
+msgid "{domain} doesn't take pictures from other servers."
+msgstr "{domain} tidak menerima gambar dari server lain."
+
+msgid "Not accepted"
+msgstr "Tidak diterima"
+
+msgid "No answer"
+msgstr "Tidak ada jawaban"
+
+# ---- fork.html
+msgid "Fork {title}"
+msgstr "Buat fork {title}"
+
+msgid "Fork “{title}”"
+msgstr "Buat fork “{title}”"
+
+msgid "A fork is a copy of this page in another subwiki, which goes its own way from there. It's for when people disagree about what a page should say. It takes the text, the pictures and the history with everyone's names, and it always says where it came from."
+msgstr "Fork adalah salinan halaman ini di subwiki lain, yang sejak itu berjalan sendiri. Gunanya jika orang tidak sepakat tentang isi suatu halaman. Teks, gambar, dan riwayat dengan nama semua orang ikut dibawa, dan asalnya selalu disebutkan."
+
+msgid "Put it in"
+msgstr "Tempatkan di"
+
+msgid "This can take a moment if the page has pictures."
+msgstr "Ini bisa agak lama jika halamannya bergambar."
+
+msgid "Fork this page"
+msgstr "Buat fork halaman ini"
+
+msgid "There's no subwiki here that you can put it in yet. You can fork it into one you start yourself, or where your first edits have been approved, if its licence allows text under {license}."
+msgstr "Belum ada subwiki di sini tempat Anda bisa menaruhnya. Anda bisa membuat fork ke subwiki yang Anda buat sendiri, atau ke subwiki tempat suntingan pertama Anda sudah disetujui, jika lisensinya mengizinkan teks di bawah {license}."
+
+# ---- front.html
+msgid "Go to {title}"
+msgstr "Ke {title}"
+
+msgid "Wikis that link across servers"
+msgstr "Wiki yang saling terhubung antarserver"
+
+msgid "Read and edit any wiki on the network with one account. Start your own in a minute, and take it with you if you ever leave."
+msgstr "Baca dan sunting wiki mana pun di jaringan dengan satu akun. Buat wiki Anda sendiri dalam semenit, dan bawa serta jika suatu saat Anda pergi."
+
+msgid "Subwikis here"
+msgstr "Subwiki di sini"
+
+msgid "<a>Start the first one</a>."
+msgstr "<a>Buat yang pertama</a>."
+
+msgid "From other servers"
+msgstr "Dari server lain"
+
+msgid "Directory of all subwikis"
+msgstr "Direktori semua subwiki"
+
+msgid "To open a subwiki on another server, search for its address, like <code>!baking@example.org</code>."
+msgstr "Untuk membuka subwiki di server lain, cari alamatnya, seperti <code>!roti@example.org</code>."
+
+msgid "In the subwikis you follow"
+msgstr "Di subwiki yang Anda ikuti"
+
+msgid "Recent changes here"
+msgstr "Perubahan terbaru di sini"
+
+msgid "Nothing yet."
+msgstr "Belum ada apa-apa."
+
+# ---- help.html
+msgid "You write"
+msgstr "Anda menulis"
+
+msgid "It links to"
+msgstr "Tautannya menuju"
+
+msgid "The page Bread in this subwiki"
+msgstr "Halaman Bread di subwiki ini"
+
+msgid "The same page, with other words"
+msgstr "Halaman yang sama, dengan kata lain"
+
+msgid "A section of it. The # beside a heading copies a link to that section, for use anywhere"
+msgstr "Salah satu bagiannya. Tanda # di samping judul menyalin tautan ke bagian itu, untuk dipakai di mana saja"
+
+msgid "A page in another subwiki on the same server"
+msgstr "Halaman di subwiki lain pada server yang sama"
+
+msgid "A page on another server"
+msgstr "Halaman di server lain"
+
+msgid "Any web address"
+msgstr "Alamat web apa pun"
+
+msgid "A link to a page nobody has written yet is shown in another colour. Follow it to write the page."
+msgstr "Tautan ke halaman yang belum ditulis siapa pun ditampilkan dengan warna lain. Ikuti tautan itu untuk menulis halamannya."
+
+msgid "**bold**"
+msgstr "**tebal**"
+
+msgid "bold"
+msgstr "tebal"
+
+msgid "*italic*"
+msgstr "*miring*"
+
+msgid "italic"
+msgstr "miring"
+
+msgid "## Heading"
+msgstr "## Judul"
+
+msgid "A heading. More # make it smaller"
+msgstr "Judul bagian. Makin banyak #, makin kecil"
+
+msgid "<code>- item</code> or <code2>1. item</code2>"
+msgstr "<code>- butir</code> atau <code2>1. butir</code2>"
+
+msgid "A list"
+msgstr "Daftar"
+
+msgid "&gt; words"
+msgstr "&gt; kata-kata"
+
+msgid "A quotation"
+msgstr "Kutipan"
+
+msgid "<code>A fact.[^1]</code> and <code2>[^1]: Where it's from</code2>"
+msgstr "<code>Sebuah fakta.[^1]</code> dan <code2>[^1]: Sumbernya</code2>"
+
+msgid "A footnote"
+msgstr "Catatan kaki"
+
+msgid "A table"
+msgstr "Tabel"
+
+msgid "Leave an empty line between paragraphs."
+msgstr "Beri baris kosong di antara paragraf."
+
+msgid "Shows a picture from the subwiki's Pictures, with a caption"
+msgstr "Menampilkan gambar dari bagian Gambar subwiki, dengan keterangan"
+
+msgid "The same, 300 dots wide, with the text beside it. <code>left</code> and <code2>center</code2> work too"
+msgstr "Sama, selebar 300 piksel, dengan teks di sampingnya. <code>left</code> (kiri) dan <code2>center</code2> (tengah) juga bisa"
+
+msgid "loaf.jpg | A loaf"
+msgstr "roti.jpg | Sebuah roti"
+
+msgid "rolls.jpg | Rolls"
+msgstr "donat.jpg | Donat"
+
+msgid "Several pictures together, one on each line"
+msgstr "Beberapa gambar sekaligus, satu di setiap baris"
+
+msgid "To add a picture, open Pictures at the side of the subwiki. That works for subwikis on other servers too: theirs decides, usually within a few seconds. Whoever added a picture can replace it, from its page there. The older ones are kept."
+msgstr "Untuk menambahkan gambar, buka “Gambar” di sisi subwiki. Ini juga berlaku untuk subwiki di server lain: server itu yang memutuskan, biasanya dalam beberapa detik. Orang yang menambahkan gambar bisa menggantinya dari halaman gambar itu. Yang lama tetap disimpan."
+
+msgid "Infoboxes"
+msgstr "Kotak info"
+
+msgid "An infobox is a box of facts beside the text. Put it at the top of the page:"
+msgstr "Kotak info adalah kotak fakta di samping teks. Letakkan di bagian atas halaman:"
+
+msgid "Each line is a fact: its name, a colon, and what it is. A name with nothing after the colon is a heading. Only <code>title</code> and <code2>image</code2> are special."
+msgstr "Setiap baris adalah satu fakta: namanya, titik dua, dan isinya. Nama tanpa apa pun setelah titik dua menjadi judul. Hanya <code>title</code> (judul) dan <code2>image</code2> (gambar) yang punya arti khusus."
+
+msgid "Navboxes"
+msgstr "Kotak navigasi"
+
+msgid "A navbox is a box of links to related pages. It goes at the end of a page, and a click on its title folds it:"
+msgstr "Kotak navigasi adalah kotak tautan ke halaman terkait. Letaknya di akhir halaman, dan klik pada judulnya akan melipatnya:"
+
+msgid "Each line is a group: its name, a colon, and its links. A line without a colon goes across the box. With <code>folded: yes</code> the box starts folded. The page you're on is shown in bold. To show the same navbox on many pages, make it a template."
+msgstr "Setiap baris adalah satu kelompok: namanya, titik dua, dan tautannya. Baris tanpa titik dua membentang selebar kotak. Dengan <code>folded: yes</code>, kotak awalnya terlipat. Halaman yang sedang Anda buka ditampilkan tebal. Untuk menampilkan kotak navigasi yang sama di banyak halaman, jadikan templat."
+
+msgid "Templates"
+msgstr "Templat"
+
+msgid "A template is a text that several pages show. Change it once, and it changes on all of them. Give a new page a title that starts with <code>Template:</code>, such as <code2>Template:Bread</code2>, and write the text there. Then put this in each page that should show it:"
+msgstr "Templat adalah teks yang ditampilkan beberapa halaman. Ubah sekali, dan semuanya berubah. Beri halaman baru judul yang diawali <code>Template:</code>, seperti <code2>Template:Bread</code2>, lalu tulis teksnya di sana. Kemudian tulis ini di setiap halaman yang harus menampilkannya:"
+
+msgid "Shows the page Template:Bread of the same subwiki. Put it on a line of its own, unless its text is a single paragraph or a few words"
+msgstr "Menampilkan halaman Template:Bread dari subwiki yang sama. Tulis di baris tersendiri, kecuali jika teksnya hanya satu paragraf atau beberapa kata"
+
+msgid "Fills in a blank of the template"
+msgstr "Mengisi bagian kosong pada templat"
+
+msgid "Fills in the first blank without a name, which the template calls 1"
+msgstr "Mengisi bagian kosong pertama yang tanpa nama, yang dalam templat disebut 1"
+
+msgid "Shown as it's written"
+msgstr "Ditampilkan apa adanya"
+
+msgid "In the template itself:"
+msgstr "Di dalam templat itu sendiri:"
+
+msgid "A blank. If a page leaves it empty, nothing is shown there. In an infobox or navbox, a line that's left without a value isn't shown at all"
+msgstr "Bagian kosong untuk diisi. Jika halaman tidak mengisinya, tidak ada yang tampil di situ. Di kotak info atau kotak navigasi, baris yang tetap tanpa isi tidak ditampilkan sama sekali"
+
+msgid "A blank with words to show if it's left empty"
+msgstr "Bagian kosong dengan kata-kata yang tampil jika tidak diisi"
+
+msgid "The title of the page that shows the template"
+msgstr "Judul halaman yang menampilkan templat"
+
+msgid "On a line of its own: other pages don't show what's below it. Use it to explain the template"
+msgstr "Di baris tersendiri: halaman lain tidak menampilkan apa yang ada di bawahnya. Gunakan untuk menjelaskan templat"
+
+msgid "Category: Breads"
+msgstr "Category: Roti"
+
+msgid "Puts every page that shows the template in the category. Below the line with “end”, it's only for the template"
+msgstr "Memasukkan setiap halaman yang menampilkan templat ke kategori itu. Di bawah baris “end”, ini hanya berlaku untuk templatnya"
+
+msgid "A template can show in many pages at once, so it's locked: only moderators can change it, unless they unlock it. If you start one and aren't a moderator, one looks at it first. “Links here” on a template's page lists the pages that use it."
+msgstr "Templat bisa tampil di banyak halaman sekaligus, jadi dikunci: hanya moderator yang bisa mengubahnya, kecuali jika mereka membuka kuncinya. Jika Anda membuat templat dan bukan moderator, moderator memeriksanya dulu. “Pranala balik” di halaman templat mencantumkan halaman yang memakainya."
+
+msgid "Code and formulas"
+msgstr "Kode dan rumus"
+
+msgid "Code, in colour if you give its language"
+msgstr "Kode, berwarna jika Anda menyebutkan bahasanya"
+
+msgid "A formula in the text, in LaTeX. Write {value} for a dollar sign, if one is ever taken for a formula"
+msgstr "Rumus di dalam teks, dalam LaTeX. Tulis {value} untuk tanda dolar, jika suatu saat dianggap rumus"
+
+msgid "A formula on a line of its own"
+msgstr "Rumus di baris tersendiri"
+
+msgid "Pages"
+msgstr "Halaman"
+
+msgid "Category: Recipes"
+msgstr "Category: Resep"
+
+msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
+msgstr "Di baris tersendiri: memasukkan halaman ke kategori. Baris itu tidak tampil dalam teks. Di bagian bawah halaman muncul kotak berisi kategorinya, dan masing-masing menuju daftar halamannya. <code>[[Category:Resep]]</code> juga bisa"
+
+msgid "Links to a category, without putting the page in it"
+msgstr "Menautkan ke kategori, tanpa memasukkan halaman ke dalamnya"
+
+msgid "On the first line: sends readers to another page"
+msgstr "Di baris pertama: mengalihkan pembaca ke halaman lain"
+
+msgid "To rename a page, edit its title. Moderators can also use “Rename page”, under “Moderate this page” at its end. Links to the old title still work, unless a moderator removes it under “Old addresses”. Some subwikis only let moderators or approved editors rename pages."
+msgstr "Untuk mengubah nama halaman, sunting judulnya. Moderator juga bisa memakai “Ubah nama halaman”, di bawah “Moderasi halaman ini” di akhir halaman. Tautan ke judul lama tetap berfungsi, kecuali jika moderator menghapusnya di “Alamat lama”. Di beberapa subwiki hanya moderator atau penyunting yang disetujui yang boleh mengubah nama halaman."
+
+msgid "A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another."
+msgstr "Kategori bisa punya teks sendiri: buka kategorinya dan pilih “Tulis tentang kategori ini”. Baris seperti <code>Category: Makanan</code> dalam teks itu memasukkan seluruh kategori ke kategori lain."
+
+msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
+msgstr "“Semua halaman” juga mencantumkan halaman yang tidak ditautkan dari mana pun, dan tautan ke halaman yang belum ditulis siapa pun."
+
+msgid "Editing with others"
+msgstr "Menyunting bersama orang lain"
+
+msgid "If someone else on this server has the page open in the editor, you're told so. You can both go on: changes to different parts are combined. If you both change the same lines, the second one to save sorts it out."
+msgstr "Jika orang lain di server ini sedang membuka halaman yang sama di penyunting, Anda diberi tahu. Kalian berdua bisa melanjutkan: perubahan di bagian berbeda akan digabungkan. Jika kalian mengubah baris yang sama, orang yang menyimpan belakangan yang menyelesaikannya."
+
+msgid "Mark an edit as <strong>minor</strong> if nobody needs to check it, like a corrected spelling mistake. Recent changes can be shown without those."
+msgstr "Tandai suntingan sebagai <strong>kecil</strong> jika tidak perlu diperiksa siapa pun, seperti perbaikan salah ketik. Perubahan terbaru bisa ditampilkan tanpa suntingan kecil."
+
+msgid "While you write, your text is kept as a draft every few seconds, and “Save draft” keeps it at once. Only you can see your drafts. They're under Your edits, in the menu with your name."
+msgstr "Selama Anda menulis, teks Anda disimpan sebagai draf setiap beberapa detik, dan “Simpan draf” menyimpannya seketika. Hanya Anda yang bisa melihat draf Anda. Letaknya di “Suntingan Anda”, di menu dengan nama Anda."
+
+msgid "Forks"
+msgstr "Fork"
+
+msgid "If people can't agree about a page, anyone can <strong>fork</strong> it: copy it, with its history, into another subwiki, where it goes its own way. The link is at the end of each page. A fork always says where it came from, and “Other versions” lists a page's forks. From there you can compare two versions, and bring changes from one into the other."
+msgstr "Jika orang tidak sepakat tentang suatu halaman, siapa pun bisa membuat <strong>fork</strong>: menyalinnya, beserta riwayatnya, ke subwiki lain, tempat halaman itu berjalan sendiri. Tautannya ada di akhir setiap halaman. Fork selalu menyebutkan asalnya, dan “Versi lain” mencantumkan fork dari suatu halaman. Dari sana Anda bisa membandingkan dua versi, dan membawa perubahan dari yang satu ke yang lain."
+
+msgid "Talking about pages"
+msgstr "Membahas halaman"
+
+msgid "Every page has a <strong>Talk</strong> tab for questions and disagreements about it. Start a topic, or reply in one. The same wiki text works there."
+msgstr "Setiap halaman punya tab <strong>Diskusi</strong> untuk pertanyaan dan perbedaan pendapat tentangnya. Mulai topik, atau balas topik yang ada. Teks wiki yang sama berlaku di sana."
+
+msgid "To hear about a page, <strong>watch</strong> it with the star at its top. You then hear about changes and comments. You also hear about replies in topics you've taken part in."
+msgstr "Untuk mendapat kabar tentang suatu halaman, <strong>pantau</strong> dengan bintang di bagian atasnya. Anda lalu diberi tahu tentang perubahan dan komentar. Anda juga diberi tahu tentang balasan di topik yang Anda ikuti."
+
+msgid "The <strong>bell</strong> at the top shows how many of these are new. For moderators and admins it also counts edits to review and reports. The <strong2>envelope</strong2> beside it counts new private messages."
+msgstr "<strong>Lonceng</strong> di atas menunjukkan berapa banyak yang baru. Bagi moderator dan admin, lonceng juga menghitung suntingan yang perlu ditinjau dan laporan. <strong2>Amplop</strong2> di sampingnya menghitung pesan pribadi baru."
+
+msgid "To write to someone in private, use “Send a message” on their page, or “Messages” in the menu with your name. It works for people on other servers, Mastodon and most other Fediverse software too: write to <code>name@example.org</code>. They can write to you at your own address, with a private post."
+msgstr "Untuk menulis kepada seseorang secara pribadi, gunakan “Kirim pesan” di halamannya, atau “Pesan” di menu dengan nama Anda. Ini juga berlaku untuk orang di server lain, Mastodon, dan sebagian besar perangkat lunak Fediverse lain: tulis ke <code>name@example.org</code>. Mereka bisa menulis ke alamat Anda sendiri dengan kiriman pribadi."
+
+msgid "You choose who can write to you in <a>Settings</a>. At the end of a conversation you can block the person, report them to the admins here, or delete your copy. Messages aren't encrypted, so don't send passwords or other secrets."
+msgstr "Anda menentukan siapa yang bisa menulis kepada Anda di <a>Pengaturan</a>. Di akhir percakapan Anda bisa memblokir orang itu, melaporkannya ke admin di sini, atau menghapus salinan Anda. Pesan tidak dienkripsi, jadi jangan kirim kata sandi atau rahasia lain."
+
+msgid "Your page can have a short description of you, which you can also write in Settings."
+msgstr "Halaman Anda bisa memuat deskripsi singkat tentang Anda, yang juga Anda tulis di Pengaturan."
+
+msgid "Subwikis nobody looks after"
+msgstr "Subwiki yang tidak ada pengurusnya"
+
+msgid "If none of a subwiki's moderators has been here for {adoption_days} days, you can offer to run it. Its front page and the <a>directory</a> say so. An admin of this server decides."
+msgstr "Jika tidak ada moderator suatu subwiki yang ke sini selama {adoption_days} hari, Anda bisa menawarkan diri untuk mengelolanya. Halaman depannya dan <a>direktori</a> akan menyebutkannya. Admin server ini yang memutuskan."
+
+# ---- history.html
+msgid "History of {title}"
+msgstr "Riwayat {title}"
+
+msgid "History of “{title}”"
+msgstr "Riwayat “{title}”"
+
+msgid "This page has been deleted. Only moderators can see this."
+msgstr "Halaman ini sudah dihapus. Hanya moderator yang bisa melihat ini."
+
+msgid "Bring it back"
+msgstr "Kembalikan halaman"
+
+msgid "Some older versions are missing, because {domain} couldn't be reached."
+msgstr "Beberapa versi lama tidak ada, karena {domain} tidak bisa dihubungi."
+
+msgid "From"
+msgstr "Dari"
+
+msgid "To"
+msgstr "Ke"
+
+msgid "Version"
+msgstr "Versi"
+
+msgid "Who and when"
+msgstr "Siapa dan kapan"
+
+msgid "What changed"
+msgstr "Apa yang berubah"
+
+msgid "Compare from version {number}"
+msgstr "Bandingkan dari versi {number}"
+
+msgid "Compare to version {number}"
+msgstr "Bandingkan dengan versi {number}"
+
+msgid ", approved by {accepted_by}"
+msgstr ", disetujui oleh {accepted_by}"
+
+msgid "hidden by a moderator"
+msgstr "disembunyikan oleh moderator"
+
+msgid "See changes"
+msgstr "Lihat perubahan"
+
+msgid "Compare the chosen versions"
+msgstr "Bandingkan versi yang dipilih"
+
+msgid "Feed of changes to this page"
+msgstr "Umpan perubahan halaman ini"
+
+msgid "Everyone who wrote it"
+msgstr "Semua orang yang menulisnya"
+
+# ---- import.html
+msgid "Import !{name}"
+msgstr "Impor !{name}"
+
+msgid "Import !{name}?"
+msgstr "Impor !{name}?"
+
+msgid "{person} asked {when}, and would be its moderator. <a>Download the file</a> ({size})"
+msgstr "{person} memintanya {when}, dan akan menjadi moderatornya. <a>Unduh berkasnya</a> ({size})"
+
+msgid "Everything below is only what the file says. Whoever made it could have changed any of it, including who wrote what."
+msgstr "Semua yang di bawah ini hanya menurut berkasnya. Pembuat berkas bisa saja mengubah apa pun di dalamnya, termasuk siapa yang menulis apa."
+
+msgid "Said to be from"
+msgstr "Konon berasal dari"
+
+msgid "Licence"
+msgstr "Lisensi"
+
+msgid ", says {person}. A MediaWiki file doesn't give it, so check it on the old wiki"
+msgstr ", kata {person}. Berkas MediaWiki tidak menyebutkannya, jadi periksalah di wiki lamanya"
+
+msgid "Size"
+msgstr "Ukuran"
+
+msgid "Left out"
+msgstr "Tidak disertakan"
+
+msgid "It credits versions to accounts on this server, marked below. If they didn't write them, turn it down."
+msgstr "Berkas ini mencantumkan akun di server ini sebagai penulis versi, ditandai di bawah. Jika mereka tidak menulisnya, tolaklah."
+
+msgid "Credited authors"
+msgstr "Penulis yang dicantumkan"
+
+msgid "on this server"
+msgstr "di server ini"
+
+msgid "Pages with another title here"
+msgstr "Halaman yang judulnya lain di sini"
+
+msgid "Templates that stay as text"
+msgstr "Templat yang tetap berupa teks"
+
+msgid "Pictures to be added by hand"
+msgstr "Gambar yang harus ditambahkan sendiri"
+
+msgid "Approve and import"
+msgstr "Setujui dan impor"
+
+msgid "A large wiki takes a while. The import goes on even if your browser stops waiting."
+msgstr "Wiki besar perlu waktu. Impor terus berjalan meskipun peramban Anda berhenti menunggu."
+
+msgid "Why (they'll see this, and so will the public log)"
+msgstr "Alasan (orang itu akan melihatnya, begitu juga log publik)"
+
+msgid "Back to Admin"
+msgstr "Kembali ke Admin"
+
+msgid "(none)"
+msgstr "(tidak ada)"
+
+msgid "(not given)"
+msgstr "(tidak disebutkan)"
+
+msgid "(nothing)"
+msgstr "(tidak ada apa-apa)"
+
+msgid "{n} version"
+msgid_plural "{n} versions"
+msgstr[0] "{n} versi"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} gambar"
+
+msgid "And {n} more."
+msgstr "Dan {n} lagi."
+
+msgid "on {n} page"
+msgid_plural "on {n} pages"
+msgstr[0] "di {n} halaman"
+
+# ---- links.html
+msgid "Links to {title}"
+msgstr "Tautan ke {title}"
+
+msgid "Pages that use or link to “{title}”"
+msgstr "Halaman yang memakai atau menautkan ke “{title}”"
+
+msgid "Pages that link to “{title}”"
+msgstr "Halaman yang menautkan ke “{title}”"
+
+msgid "None that this server knows of."
+msgstr "Tidak ada yang diketahui server ini."
+
+# ---- login.html
+msgid "Username"
+msgstr "Nama pengguna"
+
+msgid "Password"
+msgstr "Kata sandi"
+
+msgid "No account? <a>Sign up</a>"
+msgstr "Belum punya akun? <a>Daftar</a>"
+
+msgid "Forgot your password? <a>An admin of this server</a> can give you a link to choose a new one."
+msgstr "Lupa kata sandi? <a>Admin server ini</a> bisa memberi Anda tautan untuk memilih yang baru."
+
+msgid "Your account lives on one server, but you can edit subwikis on any of them from there. If yours is elsewhere, log in there and search for the subwiki's address."
+msgstr "Akun Anda berada di satu server, tetapi dari sana Anda bisa menyunting subwiki di server mana pun. Jika akun Anda di tempat lain, masuklah di sana dan cari alamat subwikinya."
+
+# ---- macros.html
+msgid "deleted user"
+msgstr "pengguna yang dihapus"
+
+msgid "This version is from before the fork. It's copied from the original."
+msgstr "Versi ini dibuat sebelum fork. Versi ini disalin dari aslinya."
+
+msgid "from the original"
+msgstr "dari aslinya"
+
+msgid "This version was imported. The name is as the file gave it."
+msgstr "Versi ini diimpor. Namanya sesuai dengan yang tertulis dalam berkas."
+
+msgid "restored"
+msgstr "diimpor"
+
+msgid "The author's own server didn't confirm that they wrote this."
+msgstr "Server penulisnya sendiri tidak memastikan bahwa orang itu menulis ini."
+
+msgid "author not confirmed"
+msgstr "penulis belum dipastikan"
+
+msgid "Combined with changes someone else made at the same time"
+msgstr "Digabungkan dengan perubahan yang dibuat orang lain pada waktu yang sama"
+
+msgid "merged"
+msgstr "digabungkan"
+
+msgid "Its author says this is only a small change"
+msgstr "Penulisnya mengatakan ini hanya perubahan kecil"
+
+msgid "minor"
+msgstr "kecil"
+
+msgid "hidden"
+msgstr "disembunyikan"
+
+msgid "(<a>changes</a>)"
+msgstr "(<a>perubahan</a>)"
+
+msgid "The text is the same."
+msgstr "Teksnya sama."
+
+msgid "Sent to {domain}"
+msgstr "Dikirim ke {domain}"
+
+msgid "Waiting for a moderator"
+msgstr "Menunggu moderator"
+
+msgid "Live"
+msgstr "Tayang"
+
+msgid "Withdrawn"
+msgstr "Ditarik kembali"
+
+msgid "Needs sorting out"
+msgstr "Perlu diselesaikan"
+
+# ---- messages.html
+msgid "name or name@server"
+msgstr "nama atau nama@server"
+
+msgid "Who to write to"
+msgstr "Kepada siapa menulis"
+
+msgid "Write"
+msgstr "Tulis"
+
+msgid "People on Mastodon and most other Fediverse software can get messages too, and write to you at {username}. You choose who can, in <a>Settings</a>."
+msgstr "Orang di Mastodon dan sebagian besar perangkat lunak Fediverse lain juga bisa menerima pesan, dan menulis kepada Anda di {username}. Anda menentukan siapa yang boleh di <a>Pengaturan</a>."
+
+msgid "{unread} new"
+msgstr "{unread} baru"
+
+# ---- missing.html
+msgid "{domain} can't be reached right now, and this server has no copy of this page. Try again in a minute."
+msgstr "{domain} sedang tidak bisa dihubungi, dan server ini tidak punya salinan halaman ini. Coba lagi sebentar lagi."
+
+msgid "Nobody has written this page yet."
+msgstr "Belum ada yang menulis halaman ini."
+
+msgid "Write it"
+msgstr "Tulis halamannya"
+
+msgid "Where else it may be"
+msgstr "Di mana lagi mungkin adanya"
+
+msgid "Some pages here are forks. The subwikis they came from may have this page:"
+msgstr "Beberapa halaman di sini adalah fork. Subwiki asalnya mungkin punya halaman ini:"
+
+msgid "Pages with a similar title"
+msgstr "Halaman dengan judul serupa"
+
+msgid "Search {title} for “{title2}”"
+msgstr "Cari “{title2}” di {title}"
+
+# ---- new_wiki.html
+msgid "Baking"
+msgstr "Roti"
+
+msgid "baking"
+msgstr "roti"
+
+msgid "Address"
+msgstr "Alamat"
+
+msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use lower-case letters, digits and _. It can't be changed later."
+msgstr "Jika Anda mengisi <code>roti</code>, orang menemukannya di <code2>!roti@{domain}</code2>. Gunakan huruf kecil, angka, dan _. Ini tidak bisa diubah nanti."
+
+msgid "What it's about"
+msgstr "Tentang apa"
+
+msgid "Language it's written in"
+msgstr "Bahasa yang dipakai menulis"
+
+msgid "Who can edit"
+msgstr "Siapa yang bisa menyunting"
+
+msgid "Licence of the text"
+msgstr "Lisensi teks"
+
+msgid "Everyone who writes here agrees to it, so it can't be changed later."
+msgstr "Semua orang yang menulis di sini menyetujuinya, jadi tidak bisa diubah nanti."
+
+msgid "Start it"
+msgstr "Buat"
+
+msgid "Your import"
+msgstr "Impor Anda"
+
+msgid "An admin turned down importing {name}"
+msgstr "Admin menolak mengimpor {name}"
+
+msgid "{name} is waiting for an admin of this server. It appears here as a subwiki once they approve it."
+msgstr "{name} menunggu admin server ini. Setelah disetujui, akan muncul di sini sebagai subwiki."
+
+msgid "Import a subwiki instead"
+msgstr "Atau impor subwiki"
+
+msgid "If you have a file downloaded from a subwiki, here or on another server, it can live here with its history and credits."
+msgstr "Jika Anda punya berkas yang diunduh dari subwiki, di sini atau di server lain, subwiki itu bisa berada di sini beserta riwayat dan nama penulisnya."
+
+msgid "An admin of this server looks at it first."
+msgstr "Admin server ini memeriksanya dulu."
+
+msgid "Address for it here"
+msgstr "Alamatnya di sini"
+
+msgid "Up to {restore_max_mb} MB."
+msgstr "Hingga {restore_max_mb} MB."
+
+msgid "Import a wiki from MediaWiki"
+msgstr "Impor wiki dari MediaWiki"
+
+msgid "On the old wiki, open <b>Special:Export</b>, list the pages, untick “Include only the current revision” to keep their history, and save the file it makes. If you run the old wiki, <code>dumpBackup.php --full</code> makes one of everything."
+msgstr "Di wiki lama, buka <b>Istimewa:Ekspor</b>, daftarkan halaman-halamannya, hapus centang “Hanya sertakan revisi terkini, bukan versi terdahulu” agar riwayatnya ikut, lalu simpan berkas yang dibuatnya. Jika Anda mengelola wiki lama itu, <code>dumpBackup.php --full</code> membuat satu berkas berisi semuanya."
+
+msgid "An admin of this server looks at the file first."
+msgstr "Admin server ini memeriksa berkasnya dulu."
+
+msgid "The pages come with their history, authors, categories and redirects. Simple templates do too. Talk pages, pages about users and pictures don't. A page called “Import notes” lists what's left to do."
+msgstr "Halaman datang beserta riwayat, penulis, kategori, dan pengalihannya. Templat sederhana juga. Halaman diskusi, halaman tentang pengguna, dan gambar tidak. Halaman bernama “Import notes” mencantumkan apa yang masih harus dikerjakan."
+
+msgid "Licence of the old wiki's text"
+msgstr "Lisensi teks wiki lama"
+
+msgid "Choose…"
+msgstr "Pilih…"
+
+msgid "It's usually at the bottom of its pages. If it isn't one of these, the text can't be brought here."
+msgstr "Biasanya tertulis di bagian bawah halamannya. Jika bukan salah satu dari ini, teksnya tidak bisa dibawa ke sini."
+
+msgid "Up to {restore_max_mb} MB. It can be packed with gzip."
+msgstr "Hingga {restore_max_mb} MB. Berkasnya boleh dikemas dengan gzip."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Withdraw it"
+msgstr "Tarik kembali"
+
+msgid "Import it"
+msgstr "Impor"
+
+msgid "Send it to an admin"
+msgstr "Kirim ke admin"
+
+# ---- page.html
+msgid "{domain} can't be reached right now. This is the copy from {fetched_at}."
+msgstr "{domain} sedang tidak bisa dihubungi. Ini adalah salinan dari {fetched_at}."
+
+msgid "Nobody is looking after this subwiki at the moment. <a>Would you like to run it?</a>"
+msgstr "Saat ini tidak ada yang mengurus subwiki ini. <a>Maukah Anda mengelolanya?</a>"
+
+msgid "<a>Your edit of {published_at}</a>: {edit_state}"
+msgstr "<a>Suntingan Anda, {published_at}</a>: {edit_state}"
+
+msgid "Forked from {fork_title} in !{fork_wiki}, version {fork_number}. <a>Compare</a>"
+msgstr "Fork dari {fork_title} di !{fork_wiki}, versi {fork_number}. <a>Bandingkan</a>"
+
+msgid "You came here from “{came_from}”."
+msgstr "Anda datang dari “{came_from}”."
+
+msgid "This page only points to {value}."
+msgstr "Halaman ini hanya mengarah ke {value}."
+
+msgid "This is a template, a text that other pages can show. Put it in a page with {usage}. <a>Pages that use it</a>"
+msgstr "Ini adalah templat, teks yang bisa ditampilkan halaman lain. Masukkan ke halaman dengan {usage}. <a>Halaman yang memakainya</a>"
+
+msgid "Contents"
+msgstr "Daftar isi"
+
+msgid "Categories"
+msgstr "Kategori"
+
+msgid "Written by {names}"
+msgstr "Ditulis oleh {names}"
+
+msgid "<a>and others</a>."
+msgstr "<a>dan lainnya</a>."
+
+msgid "Written by {names}."
+msgstr "Ditulis oleh {names}."
+
+msgid "Last changed {when}."
+msgstr "Terakhir diubah {when}."
+
+msgid "It's locked until {locked_until}, so only moderators can edit it."
+msgstr "Halaman ini dikunci sampai {locked_until}, jadi hanya moderator yang bisa menyuntingnya."
+
+msgid "It's locked, so only moderators can edit it."
+msgstr "Halaman ini dikunci, jadi hanya moderator yang bisa menyuntingnya."
+
+msgid "Text: {license}."
+msgstr "Teks: {license}."
+
+msgid "<a>This page on {domain}</a>."
+msgstr "<a>Halaman ini di {domain}</a>."
+
+msgid "Other versions"
+msgstr "Versi lain"
+
+msgid "Moderate this page"
+msgstr "Moderasi halaman ini"
+
+msgid "Unlock page"
+msgstr "Buka kunci halaman"
+
+msgid "It's locked: only moderators can edit it."
+msgstr "Halaman ini dikunci: hanya moderator yang bisa menyuntingnya."
+
+msgid "Lock page"
+msgstr "Kunci halaman"
+
+msgid "How long"
+msgstr "Berapa lama"
+
+msgid "Then only moderators can edit it."
+msgstr "Setelah itu hanya moderator yang bisa menyuntingnya."
+
+msgid "Rename page"
+msgstr "Ubah nama halaman"
+
+msgid "New title"
+msgstr "Judul baru"
+
+msgid "Shown in the log and the page's history"
+msgstr "Ditampilkan di log dan riwayat halaman"
+
+msgid "Why?"
+msgstr "Mengapa?"
+
+msgid "The address changes with the title. The old address and links to it still work."
+msgstr "Alamatnya berubah bersama judulnya. Alamat lama dan tautan ke sana tetap berfungsi."
+
+msgid "Rename"
+msgstr "Ubah nama"
+
+msgid "Old addresses ({old_titles})"
+msgstr "Alamat lama ({old_titles})"
+
+msgid "The page used to have these titles, and they still lead to it. Remove one to free it for another page. Links to it will then show as missing."
+msgstr "Halaman ini dulu berjudul seperti ini, dan judul-judul itu masih mengarah ke sini. Hapus salah satu agar bisa dipakai halaman lain. Tautan ke judul itu lalu tampil sebagai tidak ada."
+
+msgid "Remove"
+msgstr "Hapus"
+
+msgid "Why? (shown in the log)"
+msgstr "Mengapa? (ditampilkan di log)"
+
+msgid "Why it's being deleted"
+msgstr "Alasan penghapusan"
+
+msgid "Delete page"
+msgstr "Hapus halaman"
+
+msgid "Category"
+msgid_plural "Categories"
+msgstr[0] "Kategori"
+
+msgid "{n} page links to it"
+msgid_plural "{n} pages link to it"
+msgstr[0] "{n} halaman menautkan ke sana"
+
+# ---- page_tabs.html
+msgid "This page"
+msgstr "Halaman ini"
+
+msgid "Read"
+msgstr "Baca"
+
+msgid "Talk"
+msgstr "Diskusi"
+
+msgid "History"
+msgstr "Riwayat"
+
+msgid "Links here"
+msgstr "Pranala balik"
+
+msgid "You're watching this page. Click to stop"
+msgstr "Anda memantau halaman ini. Klik untuk berhenti"
+
+msgid "Stop watching this page"
+msgstr "Berhenti memantau halaman ini"
+
+msgid "Watch this page: get an alert when it changes or someone comments"
+msgstr "Pantau halaman ini: dapatkan pemberitahuan saat berubah atau ada yang berkomentar"
+
+msgid "Watch this page"
+msgstr "Pantau halaman ini"
+
+msgid "Locked"
+msgstr "Dikunci"
+
+msgid "Edit"
+msgstr "Sunting"
+
+# ---- pages.html
+msgid "All pages"
+msgstr "Semua halaman"
+
+msgid "These are the pages this server has copies of."
+msgstr "Ini adalah halaman yang salinannya ada di server ini."
+
+msgid "Texts that other pages can show."
+msgstr "Teks yang bisa ditampilkan halaman lain."
+
+msgid "Nothing links to these"
+msgstr "Tidak ditautkan dari mana pun"
+
+msgid "People can only find them in a list or by searching. Link to them from another page, or from the menu."
+msgstr "Orang hanya bisa menemukannya di daftar atau lewat pencarian. Tautkan dari halaman lain, atau dari menu."
+
+msgid "Linked to, but not written yet"
+msgstr "Sudah ditautkan, tetapi belum ditulis"
+
+msgid "Deleted"
+msgstr "Dihapus"
+
+# ---- recent.html
+msgid "Recent changes"
+msgstr "Perubahan terbaru"
+
+msgid "Without minor edits. <a>Show them too</a>"
+msgstr "Tanpa suntingan kecil. <a>Tampilkan juga</a>"
+
+msgid "Hide minor edits"
+msgstr "Sembunyikan suntingan kecil"
+
+msgid "On talk pages"
+msgstr "Di halaman diskusi"
+
+msgid "Feed of changes"
+msgstr "Umpan perubahan"
+
+msgid "Comment"
+msgstr "Komentar"
+
+msgid "about {title}"
+msgstr "tentang {title}"
+
+# ---- register.html
+msgid "You'll be <code>@name@{domain}</code>. It can't be changed later."
+msgstr "Anda akan menjadi <code>@nama@{domain}</code>. Ini tidak bisa diubah nanti."
+
+msgid "Display name (optional)"
+msgstr "Nama tampilan (opsional)"
+
+msgid "A distorted picture of five letters and digits"
+msgstr "Gambar lima huruf dan angka yang dikaburkan"
+
+msgid "The characters in the picture"
+msgstr "Karakter dalam gambar"
+
+msgid "Show another picture"
+msgstr "Tampilkan gambar lain"
+
+msgid "Have an account? <a>Log in</a>"
+msgstr "Sudah punya akun? <a>Masuk</a>"
+
+msgid "This server isn't taking new accounts."
+msgstr "Server ini tidak menerima akun baru."
+
+# ---- reset.html
+msgid "New password"
+msgstr "Kata sandi baru"
+
+msgid "Choose a new password"
+msgstr "Pilih kata sandi baru"
+
+msgid "For the account {username}. You'll be logged out everywhere else."
+msgstr "Untuk akun {username}. Anda akan dikeluarkan di semua tempat lain."
+
+msgid "Change it"
+msgstr "Ubah"
+
+# ---- reset_link.html
+msgid "A reset link for {username}"
+msgstr "Tautan atur ulang untuk {username}"
+
+msgid "Send this to them in a way only they can read. Whoever opens it can choose a new password for the account, so first make sure it's really them asking."
+msgstr "Kirimkan ini kepada orang itu dengan cara yang hanya bisa dibaca olehnya. Siapa pun yang membukanya bisa memilih kata sandi baru untuk akun itu, jadi pastikan dulu bahwa memang orang itu yang meminta."
+
+msgid "Link"
+msgstr "Tautan"
+
+msgid "It works once, for {days} days, and it isn't shown again. Making another one cancels it."
+msgstr "Tautan ini berlaku sekali, selama {days} hari, dan tidak ditampilkan lagi. Membuat yang baru akan membatalkannya."
+
+# ---- review.html
+msgid "To review"
+msgstr "Perlu ditinjau"
+
+msgid "You don't review edits in any subwiki. If you're made a moderator or a trusted editor of one, what's waiting there shows here."
+msgstr "Anda tidak meninjau suntingan di subwiki mana pun. Jika Anda dijadikan moderator atau penyunting tepercaya di salah satunya, yang menunggu di sana tampil di sini."
+
+msgid "Nothing is waiting."
+msgstr "Tidak ada yang menunggu."
+
+msgid "Comments"
+msgstr "Komentar"
+
+msgid "{person}, {when}, about {title}"
+msgstr "{person}, {when}, tentang {title}"
+
+msgid "from the Fediverse"
+msgstr "dari Fediverse"
+
+msgid "Why the comment is turned down"
+msgstr "Alasan komentar ditolak"
+
+msgid "Forks to list"
+msgstr "Fork untuk dicantumkan"
+
+msgid "People forked these pages. If you list a fork, it shows under “Other versions” of the page. The fork itself exists either way."
+msgstr "Orang membuat fork dari halaman-halaman ini. Jika Anda mencantumkan fork, fork itu tampil di “Versi lain” pada halamannya. Fork itu sendiri tetap ada, dicantumkan atau tidak."
+
+msgid "{person}, {when}. Forked from {title} !{name}"
+msgstr "{person}, {when}. Fork dari {title} !{name}"
+
+msgid "List it"
+msgstr "Cantumkan"
+
+msgid "Don't list it"
+msgstr "Jangan cantumkan"
+
+msgid "{n} accepted before."
+msgstr "{n} diterima sebelumnya."
+
+msgid "Re: {title}"
+msgstr "Balasan: {title}"
+
+msgid "a comment"
+msgstr "sebuah komentar"
+
+# ---- revision.html
+msgid "{title}, version {number}"
+msgstr "{title}, versi {number}"
+
+msgid "Version {number} of {revision_number}, by {credit}, {when}."
+msgstr "Versi {number} dari {revision_number}, oleh {credit}, {when}."
+
+msgid "<a>What it changed</a>."
+msgstr "<a>Apa yang diubahnya</a>."
+
+msgid "Put this version back"
+msgstr "Kembalikan versi ini"
+
+msgid "This version is hidden: only moderators can read it."
+msgstr "Versi ini disembunyikan: hanya moderator yang bisa membacanya."
+
+msgid "Stop hiding it"
+msgstr "Berhenti menyembunyikan"
+
+msgid "Hide this version"
+msgstr "Sembunyikan versi ini"
+
+msgid "Why it's being hidden"
+msgstr "Alasan disembunyikan"
+
+msgid "Hide it"
+msgstr "Sembunyikan"
+
+msgid "For private details, abuse and the like. What it says and its note can then only be read by moderators. Who wrote it and when stays."
+msgstr "Untuk data pribadi, pelecehan, dan sejenisnya. Isi dan catatannya lalu hanya bisa dibaca moderator. Siapa yang menulisnya dan kapan tetap terlihat."
+
+msgid "Its wiki text"
+msgstr "Teks wikinya"
+
+# ---- search.html
+msgid "Search"
+msgstr "Pencarian"
+
+msgid "Search for"
+msgstr "Cari"
+
+msgid "In {title} only. <a>Search everything here</a>"
+msgstr "Hanya di {title}. <a>Cari di semua yang ada di sini</a>"
+
+msgid "Nothing here matches “{q}”."
+msgstr "Tidak ada yang cocok dengan “{q}” di sini."
+
+# ---- settings.html
+msgid "Display name"
+msgstr "Nama tampilan"
+
+msgid "About you"
+msgstr "Tentang Anda"
+
+msgid "Up to {max_bio} characters. Everyone can see this on <a>your page</a>, and so can other servers. Web addresses become links."
+msgstr "Hingga {max_bio} karakter. Semua orang bisa melihatnya di <a>halaman Anda</a>, begitu juga server lain. Alamat web menjadi tautan."
+
+msgid "Who can send you messages"
+msgstr "Siapa yang bisa mengirimi Anda pesan"
+
+msgid "People you've blocked"
+msgstr "Orang yang Anda blokir"
+
+msgid "Current password"
+msgstr "Kata sandi saat ini"
+
+msgid "Delete your account"
+msgstr "Hapus akun Anda"
+
+msgid "Your name, page, messages, follows and roles go, here and on other servers that cooperate. What you wrote in subwikis stays, credited to “deleted user”. Nobody can take your username afterwards. This can't be undone."
+msgstr "Nama, halaman, pesan, langganan, dan peran Anda hilang, di sini dan di server lain yang bekerja sama. Tulisan Anda di subwiki tetap ada, atas nama “pengguna yang dihapus”. Setelah itu tidak ada yang bisa memakai nama pengguna Anda. Ini tidak bisa dibatalkan."
+
+msgid "Delete my account"
+msgstr "Hapus akun saya"
+
+# ---- talk.html
+msgid "Talk: {title}"
+msgstr "Diskusi: {title}"
+
+msgid "This comment was removed."
+msgstr "Komentar ini telah dihapus."
+
+msgid "A public reply from software that isn't a wiki"
+msgstr "Balasan publik dari perangkat lunak yang bukan wiki"
+
+msgid "On its way to {domain}. Others will see it once it's there."
+msgstr "Sedang menuju {domain}. Orang lain akan melihatnya setelah sampai di sana."
+
+msgid "Only you can see this. {note}"
+msgstr "Hanya Anda yang bisa melihat ini. {note}"
+
+msgid "Only you can see this. {value}"
+msgstr "Hanya Anda yang bisa melihat ini. {value}"
+
+msgid "Why it's being removed"
+msgstr "Alasan penghapusan"
+
+msgid "Remove this comment"
+msgstr "Hapus komentar ini"
+
+msgid "Talk about “{value}”"
+msgstr "Diskusi tentang “{value}”"
+
+msgid "{domain} doesn't have talk pages yet."
+msgstr "{domain} belum punya halaman diskusi."
+
+msgid "{domain} can't be reached right now, so the newest comments may be missing."
+msgstr "{domain} sedang tidak bisa dihubungi, jadi komentar terbaru mungkin belum ada."
+
+msgid "Your first few comments here wait for a moderator. After that they show at once."
+msgstr "Beberapa komentar pertama Anda di sini menunggu moderator. Setelah itu komentar Anda langsung tampil."
+
+msgid "Start a topic"
+msgstr "Mulai topik"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Anda bisa memakai [[tautan]] dan <a>teks wiki</a> lainnya. Komentar bersifat publik, di bawah {license}, dan server lain menyimpan salinannya."
+
+msgid "Post"
+msgstr "Kirim"
+
+msgid "<a>Log in</a> to comment."
+msgstr "<a>Masuk</a> untuk berkomentar."
+
+msgid "Join in from another app"
+msgstr "Ikut serta dari aplikasi lain"
+
+msgid "In Mastodon, Lemmy and other Fediverse apps, this page is a post, and its talk page is the replies to it."
+msgstr "Di Mastodon, Lemmy, dan aplikasi Fediverse lain, halaman ini adalah sebuah kiriman, dan halaman diskusinya adalah balasan untuk kiriman itu."
+
+msgid "Log in to your app, and paste this address into its search: {ap_id}"
+msgstr "Masuk ke aplikasi Anda, lalu tempelkan alamat ini ke pencariannya: {ap_id}"
+
+msgid "(click it to copy)"
+msgstr "(klik untuk menyalin)"
+
+msgid "Open the post it finds, and reply to it. The reply has to be public."
+msgstr "Buka kiriman yang ditemukan, dan balaslah. Balasannya harus publik."
+
+msgid "Your reply then shows here, though a moderator may look at it first."
+msgstr "Balasan Anda lalu tampil di sini, meskipun moderator mungkin memeriksanya dulu."
+
+msgid "Your reply then shows here."
+msgstr "Balasan Anda lalu tampil di sini."
+
+msgid "Some apps don't show everyone else's comments, so this page is the place to read them all."
+msgstr "Beberapa aplikasi tidak menampilkan semua komentar orang lain, jadi di halaman inilah semuanya bisa dibaca."
+
+msgid "Nobody has said anything about this page yet."
+msgstr "Belum ada yang mengatakan apa pun tentang halaman ini."
+
+msgid "Reply"
+msgstr "Balas"
+
+msgid "Your reply"
+msgstr "Balasan Anda"
+
+msgid "Post reply"
+msgstr "Kirim balasan"
+
+msgid "Removed topic"
+msgstr "Topik yang dihapus"
+
+msgid "Comment by {name}"
+msgstr "Komentar oleh {name}"
+
+# ---- user.html
+msgid "You haven't said anything about yourself yet."
+msgstr "Anda belum menulis apa pun tentang diri Anda."
+
+msgid "Send a message"
+msgstr "Kirim pesan"
+
+msgid "Their page on {domain}"
+msgstr "Halamannya di {domain}"
+
+msgid "Subwikis started"
+msgstr "Subwiki yang dibuat"
+
+msgid "Edits"
+msgstr "Suntingan"
+
+msgid "Edit your description"
+msgstr "Sunting deskripsi Anda"
+
+msgid "Write a description"
+msgstr "Tulis deskripsi"
+
+# ---- versions.html
+msgid "Other versions of {title}"
+msgstr "Versi lain dari {title}"
+
+msgid "Other versions of “{title}”"
+msgstr "Versi lain dari “{title}”"
+
+msgid "Forked from"
+msgstr "Fork dari"
+
+msgid "Version {fork_number}. <a>Compare</a>"
+msgstr "Versi {fork_number}. <a>Bandingkan</a>"
+
+msgid "Forks of it"
+msgstr "Fork dari halaman ini"
+
+msgid "waiting for a moderator"
+msgstr "menunggu moderator"
+
+msgid "not listed"
+msgstr "tidak dicantumkan"
+
+msgid "By {person}."
+msgstr "Oleh {person}."
+
+msgid "Compare"
+msgstr "Bandingkan"
+
+msgid "This subwiki's moderators decide which forks are listed here."
+msgstr "Moderator subwiki ini menentukan fork mana yang dicantumkan di sini."
+
+msgid "Take it off the list"
+msgstr "Keluarkan dari daftar"
+
+# ---- wiki.html
+msgid "Changes in {title}"
+msgstr "Perubahan di {title}"
+
+msgid "on {name}"
+msgstr "di {name}"
+
+msgid "This subwiki has moved to {title} {address}. This is an old copy, which can't be edited."
+msgstr "Subwiki ini sudah pindah ke {title} {address}. Ini salinan lama, yang tidak bisa disunting."
+
+msgid "A copy from {domain}, its home. You can read and edit it here."
+msgstr "Salinan dari {domain}, tempat asalnya. Anda bisa membaca dan menyuntingnya di sini."
+
+msgid "This subwiki"
+msgstr "Subwiki ini"
+
+msgid "Subwiki settings"
+msgstr "Pengaturan subwiki"
+
+msgid "stop"
+msgstr "berhenti"
+
+msgid "Follow"
+msgstr "Ikuti"
+
+msgid "Following"
+msgstr "Mengikuti"
+
+msgid "Asked to follow"
+msgstr "Menunggu persetujuan"
+
+# ---- wiki_settings.html
+msgid "Not set"
+msgstr "Belum diatur"
+
+msgid "Who can comment on talk pages"
+msgstr "Siapa yang bisa berkomentar di halaman diskusi"
+
+msgid "Who can rename pages"
+msgstr "Siapa yang bisa mengubah nama halaman"
+
+msgid "Leave it out of the directory, and of the list on the front page"
+msgstr "Jangan cantumkan di direktori dan di daftar pada halaman depan server"
+
+msgid "Licence: {license}. It can't be changed, because people agreed to it when they wrote."
+msgstr "Lisensi: {license}. Ini tidak bisa diubah, karena orang menyetujuinya saat menulis."
+
+msgid "How it looks"
+msgstr "Tampilan"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Shown small beside the title. A square picture works best."
+msgstr "Ditampilkan kecil di samping judul. Gambar persegi paling cocok."
+
+msgid "The logo now"
+msgstr "Logo saat ini"
+
+msgid "Take the logo away"
+msgstr "Hapus logo"
+
+msgid "Colour of links and buttons"
+msgstr "Warna tautan dan tombol"
+
+msgid "### Start here&#10;- [[About this wiki]]&#10;- [[Recipes]]"
+msgstr "### Mulai di sini&#10;- [[Tentang wiki ini]]&#10;- [[Resep]]"
+
+msgid "Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]]."
+msgstr "Tautan Anda sendiri untuk sisi setiap halaman, dalam teks wiki: judul dengan ###, dan daftar [[tautan]]."
+
+msgid "name, or name@server"
+msgstr "nama, atau nama@server"
+
+msgid "Who"
+msgstr "Siapa"
+
+msgid "Make them"
+msgstr "Jadikan"
+
+msgid "an approved editor: never reviewed"
+msgstr "penyunting yang disetujui: tidak pernah ditinjau"
+
+msgid "a trusted editor: also approves others' edits"
+msgstr "penyunting tepercaya: juga menyetujui suntingan orang lain"
+
+msgid "a moderator"
+msgstr "moderator"
+
+msgid "banned from editing"
+msgstr "dilarang menyunting"
+
+msgid "For a ban, how long"
+msgstr "Untuk larangan, berapa lama"
+
+msgid "Shown in the public log"
+msgstr "Ditampilkan di log publik"
+
+msgid "Other servers"
+msgstr "Server lain"
+
+msgid "A rule for everyone from one server. It doesn't apply to people who have a role above."
+msgstr "Aturan untuk semua orang dari satu server. Tidak berlaku untuk orang yang punya peran di atas."
+
+msgid "What to do"
+msgstr "Tindakan"
+
+msgid "Spam filter"
+msgstr "Penyaring spam"
+
+msgid "cheap watches&#10;casino.example"
+msgstr "jam tangan murah&#10;casino.example"
+
+msgid "Words, phrases and web addresses to stop"
+msgstr "Kata, frasa, dan alamat web yang harus dicegat"
+
+msgid "One on each line. An edit or comment that adds one waits for a moderator, whoever it's from, except people with a role above. Only moderators see this list."
+msgstr "Satu di setiap baris. Suntingan atau komentar yang menambahkannya menunggu moderator, dari siapa pun, kecuali orang yang punya peran di atas. Hanya moderator yang melihat daftar ini."
+
+msgid "Any number"
+msgstr "Berapa pun"
+
+msgid "Most web links a newcomer can add at once"
+msgstr "Jumlah tautan web terbanyak yang bisa ditambahkan pendatang baru sekaligus"
+
+msgid "Download everything"
+msgstr "Unduh semuanya"
+
+msgid "A file with every page, version, picture and credit. It can be restored on this server or any other that runs Fediwiki."
+msgstr "Berkas berisi semua halaman, versi, gambar, dan nama penulis. Berkas ini bisa dipulihkan di server ini atau server lain yang menjalankan Fediwiki."
+
+msgid "Download {title}"
+msgstr "Unduh {title}"
+
+msgid "until {day}"
+msgstr "sampai {day}"
+
+msgid "Unban"
+msgstr "Cabut larangan"
+
+msgid "Always reviewed"
+msgstr "Selalu ditinjau"
+
+msgid "Refused"
+msgstr "Ditolak"
+
+# ---- accounts.py
+msgid "Nobody can use the name {name}, because it could be mistaken for the server itself. Pick another one."
+msgstr "Tidak ada yang bisa memakai nama {name}, karena bisa dikira server itu sendiri. Pilih yang lain."
+
+msgid "The name {name} is taken."
+msgstr "Nama {name} sudah dipakai."
+
+msgid "The password needs at least 8 characters."
+msgstr "Kata sandi perlu sedikitnya 8 karakter."
+
+msgid "That password is too long."
+msgstr "Kata sandi itu terlalu panjang."
+
+msgid "A username is 2 to 32 characters: a-z, 0-9 and _."
+msgstr "Nama pengguna terdiri atas 2 sampai 32 karakter: a-z, 0-9, dan _."
+
+msgid "This account is suspended."
+msgstr "Akun ini ditangguhkan."
+
+msgid "The current password isn't right."
+msgstr "Kata sandi saat ini tidak benar."
+
+msgid "Only admins can do that."
+msgstr "Hanya admin yang bisa melakukan itu."
+
+msgid "This account is suspended. Lift the suspension first."
+msgstr "Akun ini ditangguhkan. Cabut dulu penangguhannya."
+
+msgid "This link has been used already, or is too old. Ask an admin for a new one."
+msgstr "Tautan ini sudah dipakai, atau terlalu lama. Mintalah yang baru kepada admin."
+
+msgid "The password isn't right."
+msgstr "Kata sandinya tidak benar."
+
+msgid "You're the only admin. Make someone else an admin first."
+msgstr "Anda satu-satunya admin. Jadikan orang lain admin dulu."
+
+# ---- adoption.py
+msgid "This subwiki has a moderator who still comes here. Ask them on a talk page instead."
+msgstr "Subwiki ini punya moderator yang masih datang ke sini. Tanyakan saja kepadanya di halaman diskusi."
+
+msgid "You're banned from this subwiki."
+msgstr "Anda dilarang di subwiki ini."
+
+msgid "Say what you'd like to do with the subwiki."
+msgstr "Sampaikan apa yang ingin Anda lakukan dengan subwiki ini."
+
+msgid "You've offered already. An admin will look at it."
+msgstr "Anda sudah menawarkan diri. Admin akan melihatnya."
+
+msgid "An admin turned your offer down. You can offer again after a month."
+msgstr "Admin menolak tawaran Anda. Anda bisa menawarkan diri lagi setelah sebulan."
+
+msgid "You've offered to run {n} subwikis already. Wait for an answer first."
+msgstr "Anda sudah menawarkan diri untuk mengelola {n} subwiki. Tunggu jawabannya dulu."
+
+msgid "Only an admin can do that."
+msgstr "Hanya admin yang bisa melakukan itu."
+
+msgid "That offer isn't waiting any more."
+msgstr "Tawaran itu tidak menunggu lagi."
+
+msgid "One of the subwiki's moderators is back, so it doesn't need a new one. Turn the offer down, or ask them to share the work."
+msgstr "Salah satu moderator subwiki sudah kembali, jadi tidak perlu yang baru. Tolak tawarannya, atau minta mereka berbagi tugas."
+
+msgid "This person can't run the subwiki: their account is suspended, or banned there."
+msgstr "Orang ini tidak bisa mengelola subwiki: akunnya ditangguhkan, atau dilarang di sana."
+
+# ---- alerts.py
+msgid "This page has been deleted."
+msgstr "Halaman ini telah dihapus."
+
+# ---- app.py
+msgid "There's nothing at this address."
+msgstr "Tidak ada apa-apa di alamat ini."
+
+msgid "This address can't be opened like that."
+msgstr "Alamat ini tidak bisa dibuka seperti itu."
+
+# ---- archive.py
+msgid "This isn't a subwiki download that can be restored: {what}."
+msgstr "Ini bukan unduhan subwiki yang bisa dipulihkan: {what}."
+
+msgid "it's too large unpacked"
+msgstr "terlalu besar setelah dibuka"
+
+msgid "fediwiki.json isn't what it should be"
+msgstr "fediwiki.json tidak seperti seharusnya"
+
+msgid "it was made by a newer version of fediwiki"
+msgstr "dibuat oleh Fediwiki versi yang lebih baru"
+
+msgid "fediwiki.json is incomplete"
+msgstr "fediwiki.json tidak lengkap"
+
+msgid "its licence is missing"
+msgstr "lisensinya tidak ada"
+
+msgid "{name} is damaged"
+msgstr "{name} rusak"
+
+msgid "it isn't a zip file"
+msgstr "bukan berkas zip"
+
+msgid "two pages are called {value}"
+msgstr "dua halaman bernama {value}"
+
+msgid "its list of pictures is damaged"
+msgstr "daftar gambarnya rusak"
+
+msgid "the list of older versions of {value} is damaged"
+msgstr "daftar versi lama {value} rusak"
+
+msgid "{name} is missing or damaged"
+msgstr "{name} tidak ada atau rusak"
+
+msgid "{name} is too large"
+msgstr "{name} terlalu besar"
+
+msgid "its list of pages is damaged"
+msgstr "daftar halamannya rusak"
+
+msgid "{value} has no revisions"
+msgstr "{value} tidak punya versi"
+
+msgid "a comment in {path} is damaged"
+msgstr "komentar di {path} rusak"
+
+msgid "its logo is damaged"
+msgstr "logonya rusak"
+
+msgid "the picture {value} is damaged"
+msgstr "gambar {value} rusak"
+
+msgid "version {n} in {value} is damaged"
+msgstr "versi {n} di {value} rusak"
+
+msgid "version {n} in {value} has a title that can't be used"
+msgstr "judul versi {n} di {value} tidak bisa dipakai"
+
+# ---- bell.py
+msgid "{n} about pages"
+msgstr "{n} tentang halaman"
+
+msgid "{n} report about messages"
+msgid_plural "{n} reports about messages"
+msgstr[0] "{n} laporan tentang pesan"
+
+msgid "{n} subwiki to import"
+msgid_plural "{n} subwikis to import"
+msgstr[0] "{n} subwiki untuk diimpor"
+
+msgid "{n} offer to run a subwiki"
+msgid_plural "{n} offers to run a subwiki"
+msgstr[0] "{n} tawaran mengelola subwiki"
+
+msgid "{n} edit, comment or fork to review"
+msgid_plural "{n} edits, comments and forks to review"
+msgstr[0] "{n} suntingan, komentar, atau fork untuk ditinjau"
+
+msgid "{n} reported"
+msgstr "{n} dilaporkan"
+
+msgid "{n} to import"
+msgstr "{n} untuk diimpor"
+
+msgid "{n} to adopt"
+msgstr "{n} untuk diambil alih"
+
+msgid "{n} to review"
+msgstr "{n} untuk ditinjau"
+
+# ---- comments.py
+msgid "{server} doesn't have talk pages yet."
+msgstr "{server} belum punya halaman diskusi."
+
+msgid "The topic you're replying to has been removed."
+msgstr "Topik yang Anda balas sudah dihapus."
+
+msgid "The comment is empty."
+msgstr "Komentarnya kosong."
+
+msgid "Say in a few words what the topic is."
+msgstr "Sebutkan topiknya dalam beberapa kata."
+
+msgid "A comment can be at most {n} KB."
+msgstr "Komentar paling besar {n} KB."
+
+msgid "This comment has already been settled."
+msgstr "Komentar ini sudah diputuskan."
+
+# ---- drafts.py
+msgid "There's nothing to save yet."
+msgstr "Belum ada yang bisa disimpan."
+
+msgid "The text is too long to keep as a draft."
+msgstr "Teksnya terlalu panjang untuk disimpan sebagai draf."
+
+msgid "You have {n} drafts already. Finish some or throw them away first."
+msgstr "Anda sudah punya {n} draf. Selesaikan atau buang beberapa dulu."
+
+# ---- editing.py
+msgid "This subwiki has been deleted."
+msgstr "Subwiki ini telah dihapus."
+
+msgid "This subwiki's server uses a version of the edit protocol that this one doesn't know."
+msgstr "Server subwiki ini memakai versi protokol penyuntingan yang tidak dikenal server ini."
+
+msgid "The page is empty. Write something, or ask a moderator to delete it."
+msgstr "Halamannya kosong. Tulis sesuatu, atau minta moderator menghapusnya."
+
+msgid "Some changes are still marked with <<<<<<< and >>>>>>>. Keep the text you want from each, and take the marks out."
+msgstr "Beberapa perubahan masih ditandai dengan <<<<<<< dan >>>>>>>. Pertahankan teks yang Anda inginkan dari masing-masing, dan hapus tandanya."
+
+msgid "The page is too long: at most {n} KB."
+msgstr "Halamannya terlalu panjang: paling banyak {n} KB."
+
+msgid "The version this edit started from is missing. Open the page and edit it again."
+msgstr "Versi awal suntingan ini tidak ada. Buka halamannya dan sunting lagi."
+
+msgid "{value} The title is back to what it was. Save again to keep the rest of your edit."
+msgstr "{value} Judulnya kembali seperti semula. Simpan lagi untuk mempertahankan sisa suntingan Anda."
+
+msgid "That isn't your edit."
+msgstr "Itu bukan suntingan Anda."
+
+msgid "This edit has already been settled."
+msgstr "Suntingan ini sudah diputuskan."
+
+msgid "This is what the page says now. Put another version back first, then hide this one."
+msgstr "Inilah isi halaman sekarang. Kembalikan versi lain dulu, baru sembunyikan yang ini."
+
+msgid "That's the title it already has."
+msgstr "Itu memang sudah judulnya."
+
+msgid "The front page can't be renamed."
+msgstr "Halaman depan tidak bisa diubah namanya."
+
+msgid "Renamed from “{old}”"
+msgstr "Nama diubah dari “{old}”"
+
+msgid "That address doesn't lead to this page any more."
+msgstr "Alamat itu tidak lagi mengarah ke halaman ini."
+
+msgid "The front page can't be deleted. Edit it instead."
+msgstr "Halaman depan tidak bisa dihapus. Sunting saja."
+
+msgid "There's another page with this title now. Rename that one first."
+msgstr "Sekarang ada halaman lain dengan judul ini. Ubah nama halaman itu dulu."
+
+msgid "This edit renames the page. {value}"
+msgstr "Suntingan ini mengubah nama halaman. {value}"
+
+# ---- forks.py
+msgid "The page is already in this subwiki. Pick another one to fork it into."
+msgstr "Halaman ini sudah ada di subwiki ini. Pilih subwiki lain untuk fork-nya."
+
+msgid "There's no page to fork."
+msgstr "Tidak ada halaman untuk dibuatkan fork."
+
+msgid "The page is under {license_name}, so it can't become part of a subwiki under {license_name2}."
+msgstr "Halaman ini di bawah {license_name}, jadi tidak bisa menjadi bagian dari subwiki di bawah {license_name2}."
+
+msgid "Only the subwiki's moderators can fork a template into it."
+msgstr "Hanya moderator subwiki yang bisa membuat fork templat ke dalamnya."
+
+msgid "some older versions"
+msgstr "beberapa versi lama"
+
+msgid "{n} template ({names}), which a moderator can fork too"
+msgid_plural "{n} templates ({names}), which a moderator can fork too"
+msgstr[0] "{n} templat ({names}), yang juga bisa dibuatkan fork oleh moderator"
+
+msgid "{n} picture ({names})"
+msgid_plural "{n} pictures ({names})"
+msgstr[0] "{n} gambar ({names})"
+
+msgid "This subwiki's spam filter doesn't let you fork the page there. {found}"
+msgstr "Penyaring spam subwiki ini tidak mengizinkan Anda membuat fork halaman ke sana. {found}"
+
+msgid "Changes can only be brought over between a page and its fork."
+msgstr "Perubahan hanya bisa dibawa antara suatu halaman dan fork-nya."
+
+msgid "That page is under {license_name}, so its changes can't be used in a subwiki under {license_name2}."
+msgstr "Halaman itu di bawah {license_name}, jadi perubahannya tidak bisa dipakai di subwiki di bawah {license_name2}."
+
+msgid "The version they both started from can't be fetched right now, so their changes can't be combined. You can still compare them."
+msgstr "Versi awal keduanya sedang tidak bisa diambil, jadi perubahannya tidak bisa digabungkan. Anda tetap bisa membandingkannya."
+
+msgid "Forked from {page}, version {number}"
+msgstr "Fork dari {page}, versi {number}"
+
+msgid "Pick another one."
+msgstr "Pilih yang lain."
+
+# ---- imports.py
+msgid "A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."
+msgstr "Alamat subwiki terdiri atas 2 sampai 32 karakter: a-z, 0-9, dan _."
+
+msgid "You already have an import waiting for an admin. Withdraw it first to send another."
+msgstr "Impor Anda sudah ada yang menunggu admin. Tarik kembali dulu untuk mengirim yang lain."
+
+msgid "Someone is already waiting to import a subwiki as {name}."
+msgstr "Seseorang sudah menunggu untuk mengimpor subwiki sebagai {name}."
+
+msgid "Too many imports are waiting for an admin. Try again when they've been looked at."
+msgstr "Terlalu banyak impor yang menunggu admin. Coba lagi setelah semuanya diperiksa."
+
+msgid "An admin has just approved it."
+msgstr "Admin baru saja menyetujuinya."
+
+msgid "That import isn't waiting any more."
+msgstr "Impor itu tidak menunggu lagi."
+
+msgid "The person who asked for this can't have a subwiki: their account is suspended or deleted."
+msgstr "Orang yang meminta ini tidak bisa punya subwiki: akunnya ditangguhkan atau dihapus."
+
+msgid "Another admin is already importing this."
+msgstr "Admin lain sedang mengimpornya."
+
+msgid "You already have an import waiting for an admin."
+msgstr "Impor Anda sudah ada yang menunggu admin."
+
+msgid "The file is missing from this server."
+msgstr "Berkasnya tidak ada di server ini."
+
+# ---- mediawiki.py
+msgid "This isn't a MediaWiki export that can be imported: {what}."
+msgstr "Ini bukan ekspor MediaWiki yang bisa diimpor: {what}."
+
+msgid "it has a DOCTYPE, which MediaWiki never writes"
+msgstr "ada DOCTYPE di dalamnya, yang tidak pernah ditulis MediaWiki"
+
+msgid "it doesn't start as one"
+msgstr "awalnya tidak seperti berkas ekspor"
+
+msgid "it's damaged"
+msgstr "berkasnya rusak"
+
+msgid "it has no pages with their text"
+msgstr "tidak ada halaman yang disertai teksnya"
+
+msgid "one of its pages is too large"
+msgstr "salah satu halamannya terlalu besar"
+
+msgid "its XML is damaged or incomplete at line {lineno}"
+msgstr "XML-nya rusak atau tidak lengkap di baris {lineno}"
+
+msgid "the file is damaged"
+msgstr "berkasnya rusak"
+
+msgid "a version of {value} has no date"
+msgstr "ada versi {value} yang tidak bertanggal"
+
+msgid "a page has no title"
+msgstr "ada halaman yang tidak berjudul"
+
+msgid "a page has no proper namespace"
+msgstr "ada halaman yang tidak punya ruang nama yang benar"
+
+msgid "a page"
+msgstr "suatu halaman"
+
+# ---- messages.py
+msgid "Choose who can send you messages."
+msgstr "Pilih siapa yang bisa mengirimi Anda pesan."
+
+msgid "The message is empty."
+msgstr "Pesannya kosong."
+
+msgid "A message can have at most {n} characters."
+msgstr "Pesan paling banyak {n} karakter."
+
+msgid "You can't send a message to yourself."
+msgstr "Anda tidak bisa mengirim pesan kepada diri sendiri."
+
+msgid "You've blocked this person. Unblock them first."
+msgstr "Anda memblokir orang ini. Buka dulu blokirnya."
+
+msgid "{name} doesn't take messages from you."
+msgstr "{name} tidak menerima pesan dari Anda."
+
+msgid "This server doesn't connect to that one."
+msgstr "Server ini tidak terhubung dengan server itu."
+
+msgid "Messages can't be sent to {name}."
+msgstr "Pesan tidak bisa dikirim ke {name}."
+
+msgid "That's many messages at once. Try again in {time}."
+msgstr "Itu banyak pesan sekaligus. Coba lagi dalam {time}."
+
+msgid "You've written to many new people today. Try again tomorrow."
+msgstr "Hari ini Anda sudah menulis kepada banyak orang baru. Coba lagi besok."
+
+msgid "There's nothing from them to report."
+msgstr "Tidak ada yang bisa dilaporkan dari orang ini."
+
+msgid "You can't block yourself."
+msgstr "Anda tidak bisa memblokir diri sendiri."
+
+# ---- pictures.py
+msgid "{server} doesn't take pictures from other servers."
+msgstr "{server} tidak menerima gambar dari server lain."
+
+msgid "You have many pictures on their way there already. Wait until they've been answered."
+msgstr "Sudah banyak gambar Anda yang sedang menuju ke sana. Tunggu sampai semuanya dijawab."
+
+msgid "{server} takes pictures of up to {n} MB."
+msgstr "{server} menerima gambar hingga {n} MB."
+
+msgid "That picture is still on its way."
+msgstr "Gambar itu masih dalam perjalanan."
+
+# ---- ratelimit.py
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} menit"
+
+# ---- transclude.py
+msgid "A template can't show itself"
+msgstr "Templat tidak bisa menampilkan dirinya sendiri"
+
+msgid "There are too many templates inside each other here"
+msgstr "Terlalu banyak templat bersarang di sini"
+
+msgid "The page uses too many templates to show this one"
+msgstr "Halaman ini memakai terlalu banyak templat untuk menampilkan yang ini"
+
+msgid "There's no template with this name yet"
+msgstr "Belum ada templat dengan nama ini"
+
+msgid "Pages that use this template don't show what's below."
+msgstr "Halaman yang memakai templat ini tidak menampilkan apa yang ada di bawah ini."
+
+msgid "This template has to be on a line of its own"
+msgstr "Templat ini harus berada di baris tersendiri"
+
+# ---- web/account_routes.py
+msgid "Welcome! You're @{name}@{server}."
+msgstr "Selamat datang! Anda adalah @{name}@{server}."
+
+msgid "Your password is changed. Log in with the new one."
+msgstr "Kata sandi Anda sudah diubah. Masuklah dengan yang baru."
+
+msgid "Saved."
+msgstr "Tersimpan."
+
+msgid "Your password is changed. You've been logged out everywhere else."
+msgstr "Kata sandi Anda sudah diubah. Anda sudah dikeluarkan di semua tempat lain."
+
+msgid "Your account is deleted."
+msgstr "Akun Anda sudah dihapus."
+
+msgid "The import of !{name} is turned down, and its file is deleted."
+msgstr "Impor !{name} ditolak, dan berkasnya dihapus."
+
+msgid "The report is closed, and its copy of the messages is deleted."
+msgstr "Laporan ditutup, dan salinan pesannya dihapus."
+
+msgid "Trying {n} delivery again."
+msgid_plural "Trying {n} deliveries again."
+msgstr[0] "Mencoba lagi {n} pengiriman."
+
+msgid "Those weren't the characters in the picture. Here's another one."
+msgstr "Itu bukan karakter dalam gambar. Ini gambar yang lain."
+
+msgid "Too many new accounts from your network. Try again in {time}."
+msgstr "Terlalu banyak akun baru dari jaringan Anda. Coba lagi dalam {time}."
+
+msgid "Too many wrong passwords. Try again in {time}."
+msgstr "Terlalu banyak kata sandi yang salah. Coba lagi dalam {time}."
+
+msgid "That username and password don't match."
+msgstr "Nama pengguna dan kata sandi itu tidak cocok."
+
+msgid "There's no such page."
+msgstr "Halaman itu tidak ada."
+
+msgid "Nobody by that name is known here."
+msgstr "Tidak ada yang dikenal dengan nama itu di sini."
+
+msgid "This account has been deleted."
+msgstr "Akun ini telah dihapus."
+
+msgid "Only admins can see this page."
+msgstr "Hanya admin yang bisa melihat halaman ini."
+
+msgid "{title} is imported as !{name}."
+msgstr "{title} sudah diimpor sebagai !{name}."
+
+msgid "That can't be done."
+msgstr "Itu tidak bisa dilakukan."
+
+msgid "{name} is a moderator of !{name2} now."
+msgstr "{name} sekarang moderator !{name2}."
+
+msgid "Turned down. {name} gets an alert."
+msgstr "Ditolak. {name} mendapat pemberitahuan."
+
+msgid "There's no such account here."
+msgstr "Akun itu tidak ada di sini."
+
+msgid "You can't do that to your own account."
+msgstr "Anda tidak bisa melakukan itu pada akun sendiri."
+
+msgid "{name} is suspended."
+msgstr "{name} ditangguhkan."
+
+msgid "{name} is no longer suspended."
+msgstr "{name} tidak lagi ditangguhkan."
+
+msgid "{name} is an admin now."
+msgstr "{name} sekarang admin."
+
+msgid "{name} is no longer an admin."
+msgstr "{name} bukan admin lagi."
+
+msgid "Give the server's domain, like example.com."
+msgstr "Masukkan domain servernya, seperti example.com."
+
+msgid "{server} is no longer blocked."
+msgstr "{server} tidak lagi diblokir."
+
+msgid "{server} is blocked."
+msgstr "{server} diblokir."
+
+msgid "There's no such subwiki here."
+msgstr "Subwiki itu tidak ada di sini."
+
+msgid "{name} is deleted."
+msgstr "{name} sudah dihapus."
+
+msgid "{name} is back."
+msgstr "{name} sudah kembali."
+
+msgid "Nobody here by that name"
+msgstr "Tidak ada yang bernama itu di sini"
+
+msgid "That's this server."
+msgstr "Itu server ini."
+
+# ---- web/deps.py
+msgid "just now"
+msgstr "baru saja"
+
+msgid "{n} year ago"
+msgid_plural "{n} years ago"
+msgstr[0] "{n} tahun yang lalu"
+
+msgid "{n} month ago"
+msgid_plural "{n} months ago"
+msgstr[0] "{n} bulan yang lalu"
+
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} hari yang lalu"
+
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "{n} jam yang lalu"
+
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "{n} menit yang lalu"
+
+msgid "{day} {month} {year}"
+msgstr "{day} {month} {year}"
+
+msgid "This form has expired. Go back, reload the page and try again."
+msgstr "Formulir ini sudah kedaluwarsa. Kembalilah, muat ulang halamannya, lalu coba lagi."
+
+# ---- web/feeds.py
+msgid "{title} (new page)"
+msgstr "{title} (halaman baru)"
+
+msgid "A new page."
+msgstr "Halaman baru."
+
+msgid "No note about what changed."
+msgstr "Tidak ada catatan tentang apa yang berubah."
+
+# ---- web/message_routes.py
+msgid "The admins of this server can see your report now."
+msgstr "Admin server ini sekarang bisa melihat laporan Anda."
+
+msgid "Your messages with {name} are deleted here. {name} still has theirs."
+msgstr "Pesan Anda dengan {name} sudah dihapus di sini. {name} masih menyimpan salinannya sendiri."
+
+msgid "Say who it's for."
+msgstr "Sebutkan untuk siapa."
+
+msgid "You've looked up many things on other servers. Try again later."
+msgstr "Anda sudah mencari banyak hal di server lain. Coba lagi nanti."
+
+msgid "That's you."
+msgstr "Itu Anda sendiri."
+
+msgid "There's no such message."
+msgstr "Pesan itu tidak ada."
+
+msgid "{name} can send you messages again, if your settings let them."
+msgstr "{name} bisa mengirimi Anda pesan lagi, jika pengaturan Anda mengizinkan."
+
+msgid "{name} can't send you messages any more. They aren't told."
+msgstr "{name} tidak bisa lagi mengirimi Anda pesan, dan tidak diberi tahu."
+
+msgid "{name} couldn't be found: {why}."
+msgstr "{name} tidak ditemukan: {why}."
+
+msgid "That didn't work: {why}."
+msgstr "Itu tidak berhasil: {why}."
+
+# ---- web/routes.py
+msgid "{names} is editing this page right now."
+msgid_plural "{names} are editing this page right now."
+msgstr[0] "{names} juga sedang menyunting halaman ini."
+
+msgid "{title} is ready. This is its front page."
+msgstr "{title} sudah siap. Ini halaman depannya."
+
+msgid "{title} is imported, with its history and credits."
+msgstr "{title} sudah diimpor, beserta riwayat dan nama penulisnya."
+
+msgid "Changes to {page}, in {title}"
+msgstr "Perubahan pada {page}, di {title}"
+
+msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
+msgstr "Ditambahkan. Tulis [[File:{name}|Keterangan]] di halaman untuk menampilkannya."
+
+msgid "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."
+msgstr "Sudah diganti, di setiap halaman yang menampilkannya. Peramban mungkin masih menampilkan yang lama selama beberapa menit."
+
+msgid "Your draft is saved. Only you can see it, and you'll find it under Your edits."
+msgstr "Draf Anda tersimpan. Hanya Anda yang bisa melihatnya, di “Suntingan Anda”."
+
+msgid "The draft is gone."
+msgstr "Drafnya sudah dibuang."
+
+msgid "Put back version {number}"
+msgstr "Mengembalikan versi {number}"
+
+msgid "The edit is withdrawn. Its text is still here if you want it."
+msgstr "Suntingan sudah ditarik kembali. Teksnya masih ada di sini jika Anda memerlukannya."
+
+msgid "Turned down. {name} has been told."
+msgstr "Ditolak. {name} sudah diberi tahu."
+
+msgid "The comment is removed."
+msgstr "Komentarnya sudah dihapus."
+
+msgid "Turned down."
+msgstr "Ditolak."
+
+msgid "“{title}” doesn't lead here any more."
+msgstr "“{title}” tidak lagi mengarah ke sini."
+
+msgid "A download can be at most {n} MB here."
+msgstr "Berkas unduhan paling besar {n} MB di sini."
+
+msgid "Sent. An admin of this server will look at it before it's imported."
+msgstr "Terkirim. Admin server ini akan memeriksanya sebelum diimpor."
+
+msgid "There's no such picture."
+msgstr "Gambar itu tidak ada."
+
+msgid "{name} is on its way to {server}."
+msgstr "{name} sedang menuju {server}."
+
+msgid "{server} can't be reached right now. Try again in a minute."
+msgstr "{server} sedang tidak bisa dihubungi. Coba lagi sebentar lagi."
+
+msgid "The new {name} is on its way to {server}."
+msgstr "{name} yang baru sedang menuju {server}."
+
+msgid "There's no such version of the picture."
+msgstr "Versi gambar itu tidak ada."
+
+msgid "That version is back. The one it took the place of is kept below."
+msgstr "Versi itu sudah kembali. Versi yang digantikannya disimpan di bawah."
+
+msgid "That version is deleted."
+msgstr "Versi itu sudah dihapus."
+
+msgid "This subwiki is on {server}, so only someone with an account there can run it."
+msgstr "Subwiki ini berada di {server}, jadi hanya orang yang punya akun di sana yang bisa mengelolanya."
+
+msgid "Your offer is withdrawn."
+msgstr "Tawaran Anda sudah dibatalkan."
+
+msgid "Sent. An admin of this server will look at it, and you'll get an alert with the answer."
+msgstr "Terkirim. Admin server ini akan melihatnya, dan Anda akan mendapat pemberitahuan berisi jawabannya."
+
+msgid "Nobody called {who} is known here. For someone on another server, use name@server; they're known once they've edited something here."
+msgstr "{who} tidak dikenal di sini. Untuk orang di server lain, gunakan nama@server; orang itu dikenal setelah menyunting sesuatu di sini."
+
+msgid "Give the number of links as a number."
+msgstr "Masukkan jumlah tautan sebagai angka."
+
+msgid "A moderator has hidden what version {number} of this page said."
+msgstr "Moderator menyembunyikan isi versi {number} halaman ini."
+
+msgid "There's no such version."
+msgstr "Versi itu tidak ada."
+
+msgid "{n} others"
+msgstr "{n} orang lain"
+
+msgid "In “{section}”"
+msgstr "Di “{section}”"
+
+msgid "That section isn't in the page any more, so this is the whole page."
+msgstr "Bagian itu sudah tidak ada di halaman, jadi ini seluruh halamannya."
+
+msgid "The section this edit was for can't be found. Go back, copy your text, and edit the page again."
+msgstr "Bagian yang dituju suntingan ini tidak ditemukan. Kembalilah, salin teks Anda, lalu sunting halamannya lagi."
+
+msgid "This can't be kept as a draft."
+msgstr "Ini tidak bisa disimpan sebagai draf."
+
+msgid "There's no such draft."
+msgstr "Draf itu tidak ada."
+
+msgid "This is your fork. It's a page of its own now, so change it as you like."
+msgstr "Ini fork Anda. Sekarang ini halaman tersendiri, jadi ubahlah sesuka Anda."
+
+msgid "This page isn't a fork."
+msgstr "Halaman ini bukan fork."
+
+msgid "There's no such fork."
+msgstr "Fork itu tidak ada."
+
+msgid "There's nothing to bring over: this page already has all of the other one's changes."
+msgstr "Tidak ada yang perlu dibawa: halaman ini sudah punya semua perubahan dari yang lain."
+
+msgid "With changes from {page}"
+msgstr "Dengan perubahan dari {page}"
+
+msgid "This can't be previewed."
+msgstr "Ini tidak bisa dipratinjau."
+
+msgid "There's no such edit."
+msgstr "Suntingan itu tidak ada."
+
+msgid "This edit can't be sent again."
+msgstr "Suntingan ini tidak bisa dikirim lagi."
+
+msgid "Approved: {title} is updated."
+msgstr "Disetujui: {title} sudah diperbarui."
+
+msgid "It couldn't be applied, and {name} has been told why: {why}"
+msgstr "Suntingan itu tidak bisa diterapkan, dan {name} sudah diberi tahu alasannya: {why}"
+
+msgid "Sent. A moderator looks at people's first few comments here before others can see them."
+msgstr "Terkirim. Di sini moderator memeriksa beberapa komentar pertama setiap orang sebelum orang lain bisa melihatnya."
+
+msgid "There's no such comment."
+msgstr "Komentar itu tidak ada."
+
+msgid "Approved. Everyone can see the comment now."
+msgstr "Disetujui. Semua orang sekarang bisa melihat komentarnya."
+
+msgid "It couldn't be shown. {why}"
+msgstr "Komentar itu tidak bisa ditampilkan. {why}"
+
+msgid "Locked. Only moderators can edit this page now."
+msgstr "Dikunci. Hanya moderator yang bisa menyunting halaman ini sekarang."
+
+msgid "Unlocked. Others can edit this page again."
+msgstr "Kunci dibuka. Orang lain bisa menyunting halaman ini lagi."
+
+msgid "Version {number} can be read again."
+msgstr "Versi {number} bisa dibaca lagi."
+
+msgid "Version {number} is hidden. Only moderators can read it, and other servers are told to remove it."
+msgstr "Versi {number} disembunyikan. Hanya moderator yang bisa membacanya, dan server lain diminta menghapusnya."
+
+msgid "Renamed to {title}. The old address leads here too."
+msgstr "Nama diubah menjadi {title}. Alamat lamanya juga mengarah ke sini."
+
+msgid "{name} is deleted. Moderators can bring it back from All pages."
+msgstr "{name} sudah dihapus. Moderator bisa mengembalikannya dari “Semua halaman”."
+
+msgid "There's no subwiki called !{name} on this server."
+msgstr "Tidak ada subwiki bernama !{name} di server ini."
+
+msgid "Couldn't open {address}: {why}."
+msgstr "Tidak bisa membuka {address}: {why}."
+
+msgid "Say which licence the wiki's text is under. It's usually at the bottom of its pages."
+msgstr "Sebutkan lisensi teks wiki itu. Biasanya tertulis di bagian bawah halamannya."
+
+msgid "There's no such subwiki here"
+msgstr "Subwiki itu tidak ada di sini"
+
+msgid "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
+msgstr "Tersimpan. Orang lain sudah mengubah halaman itu sementara ini, jadi perubahan Anda digabungkan dengan perubahannya."
+
+msgid "That version couldn't be opened: {why}."
+msgstr "Versi itu tidak bisa dibuka: {why}."
+
+msgid "Pick a subwiki to put it in."
+msgstr "Pilih subwiki untuk menempatkannya."
+
+msgid "You've opened many pages from other servers."
+msgstr "Anda sudah membuka banyak halaman dari server lain."
+
+msgid "Try again later."
+msgstr "Coba lagi nanti."
+
+msgid "Log in, or try again later."
+msgstr "Masuklah, atau coba lagi nanti."
+
+msgid "That version's text couldn't be fetched: {why}."
+msgstr "Teks versi itu tidak bisa diambil: {why}."
+
+msgid "This couldn't be copied: {what}."
+msgstr "Ini tidak bisa disalin: {what}."
+
+msgid "{server} couldn't be reached. Try again in a minute."
+msgstr "{server} tidak bisa dihubungi. Coba lagi sebentar lagi."
+
+msgid "!{name}@{server} couldn't be opened: {why}."
+msgstr "!{name}@{server} tidak bisa dibuka: {why}."
+
+# ---- wikis.py
+msgid "Start the wiki"
+msgstr "Memulai wiki"
+
+msgid "Only admins can start subwikis on this server."
+msgstr "Hanya admin yang bisa membuat subwiki di server ini."
+
+msgid "You can start {n} subwikis a day. Try again tomorrow."
+msgstr "Anda bisa membuat {n} subwiki sehari. Coba lagi besok."
+
+msgid "Pick who can edit."
+msgstr "Pilih siapa yang bisa menyunting."
+
+msgid "Pick a licence for the text."
+msgstr "Pilih lisensi untuk teksnya."
+
+msgid "Pick who can comment."
+msgstr "Pilih siapa yang bisa berkomentar."
+
+msgid "Pick who can rename pages."
+msgstr "Pilih siapa yang bisa mengubah nama halaman."
+
+msgid "Pick one of the colours."
+msgstr "Pilih salah satu warna."
+
+msgid "The menu is too long: at most {n} characters."
+msgstr "Menunya terlalu panjang: paling banyak {n} karakter."
+
+msgid "Pick how long it lasts."
+msgstr "Pilih berapa lama berlakunya."
+
+msgid "Only this subwiki's moderators can do that."
+msgstr "Hanya moderator subwiki ini yang bisa melakukan itu."
+
+msgid "Only this subwiki's moderators and trusted editors can do that."
+msgstr "Hanya moderator dan penyunting tepercaya subwiki ini yang bisa melakukan itu."
+
+msgid "This subwiki has moved. Open its new address, which is at the top of its pages."
+msgstr "Subwiki ini sudah pindah. Buka alamat barunya, yang ada di bagian atas halamannya."
+
+msgid "That's too many: at most {n}."
+msgstr "Itu terlalu banyak: paling banyak {n}."
+
+msgid "Each line needs at least 3 characters, or it would catch nearly everything."
+msgstr "Setiap baris perlu sedikitnya 3 karakter, kalau tidak hampir semuanya akan tercegat."
+
+msgid "Pick what to do with their edits."
+msgstr "Pilih apa yang dilakukan dengan suntingan mereka."
+
+msgid "There's no such role."
+msgstr "Peran itu tidak ada."
+
+msgid "That account can't have a role."
+msgstr "Akun itu tidak bisa punya peran."
+
+msgid "{role}: this takes an account on this server."
+msgstr "{role}: ini memerlukan akun di server ini."
+
+msgid "An admin can't be banned."
+msgstr "Admin tidak bisa dilarang."
+
+msgid "A subwiki needs a moderator. Add another one first."
+msgstr "Subwiki memerlukan moderator. Tambahkan yang lain dulu."
+
+msgid "Give the picture a name."
+msgstr "Beri nama gambarnya."
+
+msgid "You can add pictures once your first edits here have been approved."
+msgstr "Anda bisa menambahkan gambar setelah suntingan pertama Anda di sini disetujui."
+
+msgid "This server doesn't take pictures."
+msgstr "Server ini tidak menerima gambar."
+
+msgid "A picture can be at most {n} MB."
+msgstr "Gambar paling besar {n} MB."
+
+msgid "Say who made the picture, and why it can be shared here."
+msgstr "Sebutkan siapa yang membuat gambar itu, dan mengapa boleh dibagikan di sini."
+
+msgid "There's already a picture called {name}. Pick another name, or open that one to replace it."
+msgstr "Sudah ada gambar bernama {name}. Pilih nama lain, atau buka gambar itu untuk menggantinya."
+
+msgid "Only the person who added a picture, or someone with a role in this subwiki, can replace it."
+msgstr "Hanya orang yang menambahkan gambar, atau orang yang punya peran di subwiki ini, yang bisa menggantinya."
+
+msgid "That's the picture that's there already."
+msgstr "Itu gambar yang sudah ada di sana."
+
+msgid "{name} is a {kind} picture, so what replaces it has to be one too."
+msgstr "{name} adalah gambar {kind}, jadi penggantinya juga harus sama."
+
+msgid "Only the person who added a picture, or someone with a role in this subwiki, can do that."
+msgstr "Hanya orang yang menambahkan gambar, atau orang yang punya peran di subwiki ini, yang bisa melakukan itu."
+
+msgid "About this wiki"
+msgstr "Tentang wiki ini"
+
+msgid "That picture can't be read."
+msgstr "Gambar itu tidak bisa dibaca."
+
+msgid "That isn't a JPEG, PNG, GIF or WebP picture."
+msgstr "Itu bukan gambar JPEG, PNG, GIF, atau WebP."
+
+msgid "This is the front page. Edit it to say what this wiki is about, and link to its first pages:"
+msgstr "Ini adalah halaman depan. Suntinglah untuk menjelaskan isi wiki ini, dan tautkan ke halaman-halaman pertamanya:"
+
+msgid "Welcome to **{title}**."
+msgstr "Selamat datang di **{title}**."
+
+# ---- wikitext.py
+msgid "{title} (not written yet)"
+msgstr "{title} (belum ditulis)"
+
+msgid "A title can't contain control characters."
+msgstr "Judul tidak boleh berisi karakter kontrol."
+
+msgid "A page needs a title."
+msgstr "Halaman memerlukan judul."
+
+msgid "A title can be at most {n} characters."
+msgstr "Judul paling banyak {n} karakter."
+
+msgid "A title can't contain “{sign}”."
+msgstr "Judul tidak boleh berisi “{sign}”."
+
+msgid "A title can't start with “!”, which marks another subwiki."
+msgstr "Judul tidak boleh diawali “!”, yang menandai subwiki lain."
+
+msgid "A title can't start or end with “/”, or have an empty part between two."
+msgstr "Judul tidak boleh diawali atau diakhiri “/”, atau punya bagian kosong di antara dua “/”."
+
+msgid "A title can't start with “File:”."
+msgstr "Judul tidak boleh diawali “File:”."
+
+msgid "That can't be the name of a category."
+msgstr "Itu tidak bisa menjadi nama kategori."
+
+msgid "That can't be the name of a template."
+msgstr "Itu tidak bisa menjadi nama templat."
+
+msgid "Link to this section"
+msgstr "Tautan ke bagian ini"
+
+msgid "Edit this section"
+msgstr "Sunting bagian ini"
+
+# ---- site.js
+msgid "Address copied"
+msgstr "Alamat disalin"
+
+msgid "Click to copy"
+msgstr "Klik untuk menyalin"
+
+msgid "words"
+msgstr "kata-kata"
+
+msgid "Where it's from"
+msgstr "Sumbernya"
+
+msgid "What it shows"
+msgstr "Apa yang ditampilkannya"
+
+msgid "Name of a group"
+msgstr "Nama kelompok"
+
+msgid "First page"
+msgstr "Halaman pertama"
+
+msgid "Second page"
+msgstr "Halaman kedua"
+
+msgid "Name of a fact"
+msgstr "Nama fakta"
+
+msgid "What it is"
+msgstr "Isinya"
+
+msgid "Draft saved"
+msgstr "Draf tersimpan"
+
+msgid "Draft not saved"
+msgstr "Draf tidak tersimpan"
+
+msgid "Update preview"
+msgstr "Perbarui pratinjau"
+
+msgid "This couldn't be updated. Your text is safe here, but copy it before leaving the page."
+msgstr "Ini tidak bisa diperbarui. Teks Anda aman di sini, tetapi salinlah sebelum meninggalkan halaman."
+
+# ---- choices and reasons
+msgid "Someone else changed the same lines first."
+msgstr "Orang lain lebih dulu mengubah baris yang sama."
+
+msgid "This account can't edit here."
+msgstr "Akun ini tidak bisa menyunting di sini."
+
+msgid "This account is banned from this subwiki."
+msgstr "Akun ini dilarang di subwiki ini."
+
+msgid "This page is locked: only moderators can edit it."
+msgstr "Halaman ini dikunci: hanya moderator yang bisa menyuntingnya."
+
+msgid "A moderator turned this edit down."
+msgstr "Moderator menolak suntingan ini."
+
+msgid "The subwiki's licence isn't the one this edit was made under."
+msgstr "Lisensi subwiki bukan lisensi yang berlaku saat suntingan ini dibuat."
+
+msgid "There's already a page with this title."
+msgstr "Sudah ada halaman dengan judul ini."
+
+msgid "The version this edit started from isn't one of this page's."
+msgstr "Versi awal suntingan ini bukan milik halaman ini."
+
+msgid "The text is too long."
+msgstr "Teksnya terlalu panjang."
+
+msgid "Too many edits in a short time. Wait a few minutes, then try again."
+msgstr "Terlalu banyak suntingan dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi."
+
+msgid "The edit was made too long ago."
+msgstr "Suntingan ini dibuat terlalu lama yang lalu."
+
+msgid "The edit couldn't be understood."
+msgstr "Suntingannya tidak bisa dipahami."
+
+msgid "This account can't comment here."
+msgstr "Akun ini tidak bisa berkomentar di sini."
+
+msgid "A moderator turned this comment down."
+msgstr "Moderator menolak komentar ini."
+
+msgid "The subwiki's licence isn't the one this comment was made under."
+msgstr "Lisensi subwiki bukan lisensi yang berlaku saat komentar ini dibuat."
+
+msgid "The page has been deleted."
+msgstr "Halamannya telah dihapus."
+
+msgid "The topic this replies to has been removed."
+msgstr "Topik yang dibalas ini telah dihapus."
+
+msgid "The comment is too long."
+msgstr "Komentarnya terlalu panjang."
+
+msgid "Too many comments in a short time. Wait a few minutes, then try again."
+msgstr "Terlalu banyak komentar dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi."
+
+msgid "The comment was made too long ago."
+msgstr "Komentar ini dibuat terlalu lama yang lalu."
+
+msgid "The comment couldn't be understood."
+msgstr "Komentarnya tidak bisa dipahami."
+
+msgid "This account can't add pictures here."
+msgstr "Akun ini tidak bisa menambahkan gambar di sini."
+
+msgid "There's already a picture with this name."
+msgstr "Sudah ada gambar dengan nama ini."
+
+msgid "The picture couldn't be fetched from the server it was sent from."
+msgstr "Gambarnya tidak bisa diambil dari server pengirimnya."
+
+msgid "Too many pictures in a short time. Wait a few minutes, then try again."
+msgstr "Terlalu banyak gambar dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi."
+
+msgid "The picture was sent too long ago."
+msgstr "Gambar itu dikirim terlalu lama yang lalu."
+
+msgid "The picture couldn't be read."
+msgstr "Gambarnya tidak bisa dibaca."
+
+msgid "Review newcomers: each person's first few edits wait for a moderator"
+msgstr "Tinjau pendatang baru: beberapa suntingan pertama setiap orang menunggu moderator"
+
+msgid "Open: everyone's edits go live at once"
+msgstr "Terbuka: suntingan semua orang langsung tayang"
+
+msgid "Approved editors: everyone else's edits wait for a moderator"
+msgstr "Penyunting yang disetujui: suntingan orang lain menunggu moderator"
+
+msgid "Everyone who can edit"
+msgstr "Semua orang yang bisa menyunting"
+
+msgid "Moderators, and people with the role of trusted or approved editor"
+msgstr "Moderator, dan orang dengan peran penyunting tepercaya atau yang disetujui"
+
+msgid "Moderators only"
+msgstr "Hanya moderator"
+
+msgid "Only moderators and approved editors can rename pages here."
+msgstr "Di sini hanya moderator dan penyunting yang disetujui yang bisa mengubah nama halaman."
+
+msgid "Only moderators can rename pages here."
+msgstr "Di sini hanya moderator yang bisa mengubah nama halaman."
+
+msgid "Each reader's own"
+msgstr "Pilihan setiap pembaca"
+
+msgid "Red"
+msgstr "Merah"
+
+msgid "Orange"
+msgstr "Jingga"
+
+msgid "Gold"
+msgstr "Emas"
+
+msgid "Green"
+msgstr "Hijau"
+
+msgid "Teal"
+msgstr "Hijau kebiruan"
+
+msgid "Blue"
+msgstr "Biru"
+
+msgid "Violet"
+msgstr "Ungu"
+
+msgid "Pink"
+msgstr "Merah muda"
+
+msgid "Grey"
+msgstr "Abu-abu"
+
+msgid "Moderator"
+msgstr "Moderator"
+
+msgid "Trusted editor"
+msgstr "Penyunting tepercaya"
+
+msgid "Approved editor"
+msgstr "Penyunting yang disetujui"
+
+msgid "Banned"
+msgstr "Dilarang"
+
+msgid "always review their edits"
+msgstr "selalu tinjau suntingan mereka"
+
+msgid "refuse their edits"
+msgstr "tolak suntingan mereka"
+
+msgid "until someone changes it"
+msgstr "sampai ada yang mengubahnya"
+
+msgid "for a day"
+msgstr "selama sehari"
+
+msgid "for a week"
+msgstr "selama seminggu"
+
+msgid "for a month"
+msgstr "selama sebulan"
+
+msgid "for three months"
+msgstr "selama tiga bulan"
+
+msgid "for a year"
+msgstr "selama setahun"
+
+msgid "People on Fediwiki servers"
+msgstr "Orang di server Fediwiki"
+
+msgid "Anyone on the Fediverse: public replies from Mastodon and other software show here too"
+msgstr "Siapa pun di Fediverse: balasan publik dari Mastodon dan perangkat lunak lain juga tampil di sini"
+
+msgid "Anyone on the Fediverse"
+msgstr "Siapa pun di Fediverse"
+
+msgid "People on this server, and people you've written to"
+msgstr "Orang di server ini, dan orang yang pernah Anda kirimi pesan"
+
+msgid "Only people you've written to"
+msgstr "Hanya orang yang pernah Anda kirimi pesan"
+
+msgid "Latest changes first"
+msgstr "Perubahan terbaru dulu"
+
+msgid "Most pages first"
+msgstr "Halaman terbanyak dulu"
+
+msgid "By title"
+msgstr "Menurut judul"
+
+msgid "Moss"
+msgstr "Lumut"
+
+msgid "Classic"
+msgstr "Klasik"
+
+msgid "Paper"
+msgstr "Kertas"
+
+msgid "Ocean"
+msgstr "Samudra"
+
+msgid "Plum"
+msgstr "Plum"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "High contrast"
+msgstr "Kontras tinggi"
+
+# ---- what an import leaves out
+msgid "pages about its users"
+msgstr "halaman tentang penggunanya"
+
+msgid "pages about pictures"
+msgstr "halaman tentang gambar"
+
+msgid "pages of its interface"
+msgstr "halaman antarmukanya"
+
+msgid "templates"
+msgstr "templat"
+
+msgid "talk pages"
+msgstr "halaman diskusi"
+
+msgid "other pages"
+msgstr "halaman lain"
+
+msgid "pages without their text"
+msgstr "halaman tanpa teksnya"
+
+msgid "redirects that aren't needed here"
+msgstr "pengalihan yang tidak diperlukan di sini"
+
+msgid "pages whose titles can't be used"
+msgstr "halaman yang judulnya tidak bisa dipakai"
+
+# ---- kept
+msgid "Every edit from {server} waits for a moderator here."
+msgstr "Setiap suntingan dari {server} menunggu moderator di sini."
+
+msgid "Every comment from {server} waits for a moderator here."
+msgstr "Setiap komentar dari {server} menunggu moderator di sini."
+
+msgid "Only approved editors' changes go live at once here."
+msgstr "Di sini hanya perubahan penyunting yang disetujui yang langsung tayang."
+
+msgid "A moderator looks at people's first few edits here."
+msgstr "Di sini moderator memeriksa beberapa suntingan pertama setiap orang."
+
+msgid "A moderator looks at people's first few comments here."
+msgstr "Di sini moderator memeriksa beberapa komentar pertama setiap orang."
+
+msgid "The subwiki's spam filter stopped this edit."
+msgstr "Penyaring spam subwiki mencegat suntingan ini."
+
+msgid "The subwiki's spam filter stopped this comment."
+msgstr "Penyaring spam subwiki mencegat komentar ini."
+
+msgid "Templates show in many pages, so a moderator looks at each new one."
+msgstr "Templat tampil di banyak halaman, jadi moderator memeriksa setiap templat baru."
+
+msgid "It adds {n} web links."
+msgstr "Ini menambahkan {n} tautan web."
+
+msgid "It adds “{words}”."
+msgstr "Ini menambahkan “{words}”."
+
+msgid "The subwiki's server didn't take the edit ({error})."
+msgstr "Server subwiki tidak menerima suntingan ini ({error})."
+
+msgid "The subwiki's server didn't take the picture ({error})."
+msgstr "Server subwiki tidak menerima gambar ini ({error})."
+
+msgid "The subwiki's server didn't take the comment ({error})."
+msgstr "Server subwiki tidak menerima komentar ini ({error})."
+
+msgid "The subwiki's server hasn't answered for a week."
+msgstr "Server subwiki tidak menjawab selama seminggu."
+
+msgid "It doesn't say who made the picture, and why it can be shared."
+msgstr "Tidak disebutkan siapa yang membuat gambar ini, dan mengapa boleh dibagikan."
+
+msgid "The picture it would replace isn't here any more."
+msgstr "Gambar yang akan digantikannya sudah tidak ada di sini."
+
+msgid "{person} doesn't take messages from you, or their server doesn't."
+msgstr "{person} tidak menerima pesan dari Anda, atau servernya tidak menerimanya."
+
+msgid "Someone else runs it now."
+msgstr "Sekarang orang lain yang mengelolanya."
+
+msgid "{server} couldn't be reached"
+msgstr "{server} tidak bisa dihubungi"
+
+msgid "{server} is blocked here"
+msgstr "{server} diblokir di sini"
+
+msgid "{server} is too slow"
+msgstr "{server} terlalu lambat"
+
+msgid "can't find {address}"
+msgstr "{address} tidak ditemukan"
+
+msgid "that isn't a subwiki"
+msgstr "itu bukan subwiki"
+
+msgid "{address} is a person, not a subwiki"
+msgstr "{address} adalah orang, bukan subwiki"
+
+msgid "{address} is a group on other software, not a subwiki"
+msgstr "{address} adalah grup di perangkat lunak lain, bukan subwiki"
+
+msgid "{address} isn't a subwiki this server can use"
+msgstr "{address} bukan subwiki yang bisa dipakai server ini"
+
+msgid "that's a subwiki, not a person"
+msgstr "itu subwiki, bukan orang"
+
+msgid "there's nobody by that name on this server"
+msgstr "tidak ada yang bernama itu di server ini"
+
+msgid "an address looks like name@example.com"
+msgstr "alamat bentuknya seperti name@example.com"
+
+msgid "it was down a moment ago"
+msgstr "server itu baru saja tidak bisa dihubungi"
+
+msgid "too many people are opening this at once"
+msgstr "terlalu banyak orang membuka ini sekaligus"
+
+msgid "the subwiki's server has no talk pages"
+msgstr "server subwiki tidak punya halaman diskusi"
+
+msgid "made a password reset link"
+msgstr "membuat tautan atur ulang kata sandi"
+
+msgid "gave an abandoned subwiki a new moderator"
+msgstr "memberi moderator baru kepada subwiki yang terbengkalai"
+
+msgid "imported this subwiki from MediaWiki"
+msgstr "mengimpor subwiki ini dari MediaWiki"
+
+msgid "restored this subwiki from a download"
+msgstr "memulihkan subwiki ini dari berkas unduhan"
+
+msgid "approved a comment"
+msgstr "menyetujui komentar"
+
+msgid "turned down a comment"
+msgstr "menolak komentar"
+
+msgid "removed a comment"
+msgstr "menghapus komentar"
+
+msgid "approved an edit"
+msgstr "menyetujui suntingan"
+
+msgid "turned down an edit"
+msgstr "menolak suntingan"
+
+msgid "unlocked a page"
+msgstr "membuka kunci halaman"
+
+msgid "locked a page"
+msgstr "mengunci halaman"
+
+msgid "locked a page for a day"
+msgstr "mengunci halaman selama sehari"
+
+msgid "locked a page for a week"
+msgstr "mengunci halaman selama seminggu"
+
+msgid "locked a page for a month"
+msgstr "mengunci halaman selama sebulan"
+
+msgid "locked a page for three months"
+msgstr "mengunci halaman selama tiga bulan"
+
+msgid "locked a page for a year"
+msgstr "mengunci halaman selama setahun"
+
+msgid "hid a version"
+msgstr "menyembunyikan versi"
+
+msgid "stopped hiding a version"
+msgstr "berhenti menyembunyikan versi"
+
+msgid "renamed a page"
+msgstr "mengubah nama halaman"
+
+msgid "removed an old address"
+msgstr "menghapus alamat lama"
+
+msgid "deleted a page"
+msgstr "menghapus halaman"
+
+msgid "restored a page"
+msgstr "mengembalikan halaman"
+
+msgid "listed a fork"
+msgstr "mencantumkan fork"
+
+msgid "took a fork off the list"
+msgstr "mengeluarkan fork dari daftar"
+
+msgid "approved an import"
+msgstr "menyetujui impor"
+
+msgid "turned down an import"
+msgstr "menolak impor"
+
+msgid "suspended an account"
+msgstr "menangguhkan akun"
+
+msgid "lifted a suspension"
+msgstr "mencabut penangguhan"
+
+msgid "made an admin"
+msgstr "menjadikan admin"
+
+msgid "removed an admin"
+msgstr "mencabut peran admin"
+
+msgid "unblocked a server"
+msgstr "membuka blokir server"
+
+msgid "blocked a server"
+msgstr "memblokir server"
+
+msgid "changed who can rename pages"
+msgstr "mengubah siapa yang bisa mengubah nama halaman"
+
+msgid "changed who can comment"
+msgstr "mengubah siapa yang bisa berkomentar"
+
+msgid "changed who can edit"
+msgstr "mengubah siapa yang bisa menyunting"
+
+msgid "changed how the subwiki looks"
+msgstr "mengubah tampilan subwiki"
+
+msgid "deleted a subwiki"
+msgstr "menghapus subwiki"
+
+msgid "restored a subwiki"
+msgstr "mengembalikan subwiki"
+
+msgid "changed the spam filter"
+msgstr "mengubah penyaring spam"
+
+msgid "lifted the rule for"
+msgstr "mencabut aturan untuk"
+
+msgid "started reviewing every edit from"
+msgstr "mulai meninjau setiap suntingan dari"
+
+msgid "banned everyone from"
+msgstr "melarang semua orang dari"
+
+msgid "made a moderator"
+msgstr "menjadikan moderator"
+
+msgid "made a trusted editor"
+msgstr "menjadikan penyunting tepercaya"
+
+msgid "made an approved editor"
+msgstr "menjadikan penyunting yang disetujui"
+
+msgid "removed as moderator"
+msgstr "mencabut peran moderator"
+
+msgid "removed as trusted editor"
+msgstr "mencabut peran penyunting tepercaya"
+
+msgid "removed as approved editor"
+msgstr "mencabut peran penyunting yang disetujui"
+
+msgid "banned until someone changes it"
+msgstr "melarang sampai ada yang mengubahnya"
+
+msgid "banned for a day"
+msgstr "melarang selama sehari"
+
+msgid "banned for a week"
+msgstr "melarang selama seminggu"
+
+msgid "banned for a month"
+msgstr "melarang selama sebulan"
+
+msgid "banned for three months"
+msgstr "melarang selama tiga bulan"
+
+msgid "banned for a year"
+msgstr "melarang selama setahun"
+
+msgid "banned"
+msgstr "melarang"
+
+msgid "unbanned"
+msgstr "mencabut larangan"
+
+msgid "deleted a picture"
+msgstr "menghapus gambar"
+
+msgid "replaced a picture"
+msgstr "mengganti gambar"
+
+msgid "put back an older version of a picture"
+msgstr "mengembalikan versi lama gambar"
+
+msgid "deleted an older version of a picture"
+msgstr "menghapus versi lama gambar"
+
+# ---- lists, and the decimal point in numbers
+msgid "{first} and {last}"
+msgstr "{first} dan {last}"
+
+msgid "."
+msgstr ","
+
+# ---- months
+msgid "January"
+msgstr "Januari"
+
+msgid "February"
+msgstr "Februari"
+
+msgid "March"
+msgstr "Maret"
+
+msgid "April"
+msgstr "April"
+
+msgid "May"
+msgstr "Mei"
+
+msgid "June"
+msgstr "Juni"
+
+msgid "July"
+msgstr "Juli"
+
+msgid "August"
+msgstr "Agustus"
+
+msgid "September"
+msgstr "September"
+
+msgid "October"
+msgstr "Oktober"
+
+msgid "November"
+msgstr "November"
+
+msgid "December"
+msgstr "Desember"

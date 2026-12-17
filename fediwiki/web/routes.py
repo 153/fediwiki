@@ -39,7 +39,7 @@ router = APIRouter()
 def _may_fetch(request: Request, user: User | None) -> None:
     limiter, key = ((ratelimit.fetches_member, (user.id,)) if user else (ratelimit.fetches_guest, (address(request),)))
     if not limiter.allow(key):
-        raise ServiceError(tr("You've opened many pages from other servers. ") +
+        raise ServiceError(tr("You've opened many pages from other servers.") + " " +
                            (tr("Try again later.") if user else tr("Log in, or try again later.")), 429)
 
 

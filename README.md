@@ -71,7 +71,7 @@ Other commands, each starting with `python -m fediwiki`:
 
 The interface is in English in the code and templates. After changing wording, run `python -m fediwiki texts`, which brings the
 files in `fediwiki/lang/` up to date, and translate what it says is missing. They're `.po` files, which Poedit and similar
-editors open. To start a language, run `python -m fediwiki texts fr`, and set its name and plural rule at the top of the new
+editors open. To start a language, run `python -m fediwiki texts es`, and set its name and plural rule at the top of the new
 file. It's shown as a draft until `X-Draft: yes` is removed.
 
 | File in `fediwiki/` | What's in it |

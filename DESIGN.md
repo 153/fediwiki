@@ -360,8 +360,8 @@ finding a page by its address, replies and answers, removing them, and private m
 5. Descriptions on people's pages, and private messages (built)
 6. A bell for what's new or waiting, and an envelope for messages (built)
 7. Translating the interface. The language follows the browser, or is chosen at the bottom of each page, and goes with the account.
-   Each subwiki also says what language it's written in. German is built, as a draft until someone who speaks it has checked it.
-   French, Spanish and Japanese come next. Wiki markup stays the same in every language
+   Each subwiki also says what language it's written in. German, French and Indonesian are built, as drafts until someone who speaks
+   them has checked them. Spanish and Japanese come next. Wiki markup stays the same in every language
 
 ### Stage 6: freedom to move
 

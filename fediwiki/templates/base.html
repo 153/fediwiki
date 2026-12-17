@@ -61,7 +61,7 @@
   <a href="/directory">Directory</a>
   <a href="/help">Writing help</a>
   <a href="/log">Moderation log</a>
-  <span>fediwiki {{ version }}</span>
+  <a href="https://github.com/153/fediwiki">fediwiki {{ version }}</a>
   <form method="post" action="/theme" class="theme">{{ token(csrf) }}<input type="hidden" name="back" value="{{ here }}">
     <label>Theme
       <select name="theme">{% for t, label in THEMES.items() %}<option value="{{ t }}"{% if t == theme %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
