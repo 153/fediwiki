@@ -107,12 +107,17 @@ def check_can_create(db: Session, user: User) -> None:
         raise ServiceError(tr("You can start {n} subwikis a day. Try again tomorrow.", n=settings.subwikis_per_day), 429)
 
 
+def short_name(text: str) -> str:
+    """The name someone means by "!Giko Wiki" or "giko-wiki". valid_name() says whether it can be used."""
+    return re.sub(r"[\s\-]+", "_", text.strip().lstrip("!").strip().lower())
+
+
 def new_wiki(db: Session, user: User, name: str, title: str, description: str, license: str, policy: str) -> Wiki:
     """Make the subwiki, with no pages in it yet. Doesn't commit, or check that they may start one."""
     from .accounts import check_name_free
-    name = name.strip().lower().lstrip("!")
+    name = short_name(name)
     if not valid_name(name):
-        raise ServiceError(tr("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."))
+        raise ServiceError(tr("A subwiki needs a short name, not a web address: 2 to 32 letters (a-z), digits or _, such as “baking”."))
     check_name_free(db, name)
     if policy not in POLICIES:
         raise ServiceError(tr("Pick who can edit."))

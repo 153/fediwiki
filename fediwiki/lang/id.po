@@ -1801,14 +1801,17 @@ msgstr "Cari “{title2}” di {title}"
 msgid "Baking"
 msgstr "Roti"
 
+msgid "A short name, not a web address: 2 to 32 letters, digits or _"
+msgstr "Nama pendek, bukan alamat web: 2 sampai 32 huruf, angka, atau _"
+
 msgid "baking"
 msgstr "roti"
 
-msgid "Address"
-msgstr "Alamat"
+msgid "Short name"
+msgstr "Nama pendek"
 
-msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use lower-case letters, digits and _. It can't be changed later."
-msgstr "Jika Anda mengisi <code>roti</code>, orang menemukannya di <code2>!roti@{domain}</code2>. Gunakan huruf kecil, angka, dan _. Ini tidak bisa diubah nanti."
+msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use letters, digits and _. It can't be changed later."
+msgstr "Dengan <code>roti</code>, orang menemukannya di <code2>!roti@{domain}</code2>. Gunakan huruf, angka, dan _. Ini tidak bisa diubah nanti."
 
 msgid "What it's about"
 msgstr "Tentang apa"
@@ -1846,8 +1849,11 @@ msgstr "Jika Anda punya berkas yang diunduh dari subwiki, di sini atau di server
 msgid "An admin of this server looks at it first."
 msgstr "Admin server ini memeriksanya dulu."
 
-msgid "Address for it here"
-msgstr "Alamatnya di sini"
+msgid "Short name for it here"
+msgstr "Nama pendeknya di sini"
+
+msgid "Make one up: it's not a web address, and not the old wiki's. If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. It can't be changed later."
+msgstr "Buat saja sendiri: ini bukan alamat web, dan bukan alamat wiki yang lama. Dengan <code>roti</code>, orang menemukannya di <code2>!roti@{domain}</code2>. Ini tidak bisa diubah nanti."
 
 msgid "Up to {restore_max_mb} MB."
 msgstr "Hingga {restore_max_mb} MB."
@@ -2910,8 +2916,8 @@ msgid "Pick another one."
 msgstr "Pilih yang lain."
 
 # ---- imports.py
-msgid "A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."
-msgstr "Alamat subwiki terdiri atas 2 sampai 32 karakter: a-z, 0-9, dan _."
+msgid "A subwiki needs a short name, not a web address: 2 to 32 letters (a-z), digits or _, such as “baking”."
+msgstr "Subwiki memerlukan nama pendek, bukan alamat web: 2 sampai 32 huruf (a-z), angka, atau _, misalnya “roti”."
 
 msgid "You already have an import waiting for an admin. Withdraw it first to send another."
 msgstr "Impor Anda sudah ada yang menunggu admin. Tarik kembali dulu untuk mengirim yang lain."

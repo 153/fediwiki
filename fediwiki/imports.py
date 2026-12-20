@@ -55,9 +55,9 @@ def ask(db: Session, user: User, data: IO[bytes], size: int, name: str, license:
     """Keep the file until an admin has decided. Each person can have one waiting. `license`: of a MediaWiki export."""
     from .accounts import check_name_free
     wikis.check_can_create(db, user)
-    name = name.strip().lower().lstrip("!")
+    name = wikis.short_name(name)
     if not valid_name(name):
-        raise ServiceError(tr("A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."))
+        raise ServiceError(tr("A subwiki needs a short name, not a web address: 2 to 32 letters (a-z), digits or _, such as “baking”."))
     check_name_free(db, name)
     old = of(db, user)
     if old is not None and old.status != "refused":

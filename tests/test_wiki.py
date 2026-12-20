@@ -375,6 +375,19 @@ def picture():
     return out.getvalue()
 
 
+def test_short_name_of_an_import(people):
+    """It's forgiving, and says what it wants when someone gives a web address instead."""
+    from fediwiki import wikis
+    assert [wikis.short_name(n) for n in (" !Giko-Wiki ", "my old wiki", "a_b")] == ["giko_wiki", "my_old_wiki", "a_b"]
+    ann = people("ann")
+    for kind in ({}, {"kind": "mediawiki", "license": wikis.DEFAULT_LICENSE}):
+        r = ann.post("/restore", page="/new-wiki", name="https://wiki.example.org", files={"download": ("w.zip", b"x", "application/zip")}, **kind)
+        assert r.status_code == 400 and "not a web address" in r.text
+    r = ann.post("/restore", page="/new-wiki", name="Old-Wiki 2", files={"download": ("w.zip", b"x", "application/zip")})
+    assert r.status_code == 303 and "!old_wiki_2" in ann.get("/new-wiki")
+    ann.post("/restore/withdraw", page="/new-wiki")
+
+
 def test_font_for_sjis_art(people):
     ann = people("ann")
     css = ann.c.get("/static/style.css").text

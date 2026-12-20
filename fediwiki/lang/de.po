@@ -1816,14 +1816,17 @@ msgstr "{title} nach „{title2}“ durchsuchen"
 msgid "Baking"
 msgstr "Backen"
 
+msgid "A short name, not a web address: 2 to 32 letters, digits or _"
+msgstr "Ein Kurzname, keine Webadresse: 2 bis 32 Buchstaben, Ziffern oder _"
+
 msgid "baking"
 msgstr "backen"
 
-msgid "Address"
-msgstr "Adresse"
+msgid "Short name"
+msgstr "Kurzname"
 
-msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use lower-case letters, digits and _. It can't be changed later."
-msgstr "Mit <code>backen</code> findet man es unter <code2>!backen@{domain}</code2>. Erlaubt sind Kleinbuchstaben ohne Umlaute, Ziffern und _. Das lässt sich später nicht ändern."
+msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use letters, digits and _. It can't be changed later."
+msgstr "Mit <code>backen</code> findet man es unter <code2>!backen@{domain}</code2>. Erlaubt sind Buchstaben ohne Umlaute, Ziffern und _. Das lässt sich später nicht ändern."
 
 msgid "What it's about"
 msgstr "Worum es geht"
@@ -1861,8 +1864,11 @@ msgstr "Hast du eine Datei, die von einem Subwiki hier oder auf einem anderen Se
 msgid "An admin of this server looks at it first."
 msgstr "Ein Admin dieses Servers sieht es sich vorher an."
 
-msgid "Address for it here"
-msgstr "Adresse, die es hier bekommt"
+msgid "Short name for it here"
+msgstr "Kurzname, den es hier bekommt"
+
+msgid "Make one up: it's not a web address, and not the old wiki's. If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. It can't be changed later."
+msgstr "Denk dir einen aus: Er ist keine Webadresse, auch nicht die des alten Wikis. Mit <code>backen</code> findet man es unter <code2>!backen@{domain}</code2>. Das lässt sich später nicht ändern."
 
 msgid "Up to {restore_max_mb} MB."
 msgstr "Bis {restore_max_mb} MB."
@@ -2934,8 +2940,8 @@ msgid "Pick another one."
 msgstr "Wähle einen anderen."
 
 # ---- imports.py
-msgid "A subwiki's address is 2 to 32 characters: a-z, 0-9 and _."
-msgstr "Die Adresse eines Subwikis hat 2 bis 32 Zeichen: a-z, 0-9 und _."
+msgid "A subwiki needs a short name, not a web address: 2 to 32 letters (a-z), digits or _, such as “baking”."
+msgstr "Ein Subwiki braucht einen Kurznamen, keine Webadresse: 2 bis 32 Buchstaben (a-z), Ziffern oder _, zum Beispiel „backen“."
 
 msgid "You already have an import waiting for an admin. Withdraw it first to send another."
 msgstr "Ein Import von dir wartet schon auf einen Admin. Zieh ihn zurück, um einen anderen zu schicken."
