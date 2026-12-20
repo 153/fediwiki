@@ -92,8 +92,8 @@ async def verify_csrf(request: Request) -> None:
 
 
 def check_address(request: Request, db: Session = Depends(get_db)) -> None:
-    """Forms aren't taken from banned addresses. Logging out, and choosing a theme or language, always works."""
-    if request.url.path in ("/logout", "/theme"):
+    """Forms aren't taken from banned addresses. Logging out, choosing a theme or language, and closing the welcome always work."""
+    if request.url.path in ("/logout", "/theme", "/welcome/close"):
         return
     network.check(db, address(request))
     if (user := current_user(request, db)) is not None:

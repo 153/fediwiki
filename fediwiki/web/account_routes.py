@@ -160,6 +160,14 @@ def set_theme(request: Request, theme: str = Form(""), mode: str = Form(""), lan
     return response
 
 
+@router.post("/welcome/close", dependencies=FORM)
+def close_welcome():
+    """The notice for newcomers on the front page isn't shown again in this browser."""
+    response = go("/")
+    response.set_cookie("welcomed", "1", max_age=400 * 86400, samesite="lax", secure=settings.secure_cookies)  # the longest browsers allow
+    return response
+
+
 # ---- settings ------------------------------------------------------------------------------------
 
 

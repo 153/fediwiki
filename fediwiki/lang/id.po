@@ -14,11 +14,8 @@ msgstr "Tentang"
 msgid "About {name}"
 msgstr "Tentang {name}"
 
-msgid "This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts."
-msgstr "Ini adalah server <strong>Fediwiki</strong>. Di sini ada wiki-wiki, yang disebut subwiki, yang bisa dibaca, diikuti, dan disunting orang di server Fediwiki mana pun dengan akun mereka sendiri."
-
-msgid "It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this."
-msgstr "Server ini memakai ActivityPub, jadi orang di Mastodon, Lemmy, dan perangkat lunak Fediverse lain juga bisa mengikuti subwiki. Untuk menyunting, diperlukan perangkat lunak wiki seperti ini."
+msgid "People on Mastodon, Lemmy and other Fediverse apps can follow the wikis here too, but editing takes a Fediwiki account."
+msgstr "Orang di Mastodon, Lemmy, dan aplikasi Fediverse lain juga bisa mengikuti wiki di sini, tetapi untuk menyunting diperlukan akun Fediwiki."
 
 msgid "Who runs it"
 msgstr "Siapa pengelolanya"
@@ -1223,14 +1220,17 @@ msgid "There's no subwiki here that you can put it in yet. You can fork it into 
 msgstr "Belum ada subwiki di sini tempat Anda bisa menaruhnya. Anda bisa membuat fork ke subwiki yang Anda buat sendiri, atau ke subwiki tempat suntingan pertama Anda sudah disetujui, jika lisensinya mengizinkan teks di bawah {license}."
 
 # ---- front.html
+msgid "Create an account"
+msgstr "Buat akun"
+
+msgid "Learn more"
+msgstr "Pelajari lebih lanjut"
+
+msgid "Don't show this again"
+msgstr "Jangan tampilkan lagi"
+
 msgid "Go to {title}"
 msgstr "Ke {title}"
-
-msgid "Wikis that link across servers"
-msgstr "Wiki yang saling terhubung antarserver"
-
-msgid "Read and edit any wiki on the network with one account. Start your own in a minute, and take it with you if you ever leave."
-msgstr "Baca dan sunting wiki mana pun di jaringan dengan satu akun. Buat wiki Anda sendiri dalam semenit, dan bawa serta jika suatu saat Anda pergi."
 
 msgid "Subwikis here"
 msgstr "Subwiki di sini"
@@ -1648,6 +1648,12 @@ msgid "Your account lives on one server, but you can edit subwikis on any of the
 msgstr "Akun Anda berada di satu server, tetapi dari sana Anda bisa menyunting subwiki di server mana pun. Jika akun Anda di tempat lain, masuklah di sana dan cari alamat subwikinya."
 
 # ---- macros.html
+msgid "Start a wiki about anything"
+msgstr "Mulai wiki tentang apa saja"
+
+msgid "Start a wiki on any topic, or for any group, and write it with others. Wikis here are part of a federated network, like Mastodon, Lemmy and PeerTube. Your account here also lets you edit wikis on other Fediwiki servers."
+msgstr "Mulai wiki tentang topik apa pun, atau untuk kelompok apa pun, dan tulislah bersama orang lain. Wiki di sini adalah bagian dari jaringan terfederasi, seperti Mastodon, Lemmy, dan PeerTube. Dengan akun Anda di sini, Anda juga bisa menyunting wiki di server Fediwiki lain."
+
 msgid "deleted user"
 msgstr "pengguna yang dihapus"
 

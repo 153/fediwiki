@@ -62,6 +62,8 @@ def test_signups_by_request(people, make_client):  # noqa: F811
     ann.post("/admin/signups/all", last=last)
     assert "/admin/signups/all" not in ann.get("/admin") and "flood_1" not in ann.get("/admin")
     ann.post("/admin/signups", mode="closed")
+    front = make_client().get("/").text                                        # the welcome doesn't offer what can't be had
+    assert "Start a wiki about anything" in front and 'href="/register"' not in front
     assert ask_closed(make_client()) and make_client().get("/nodeinfo/2.1").json()["openRegistrations"] is False
 
 
@@ -204,6 +206,7 @@ def test_banned_addresses(people, monkeypatch):  # noqa: F811
     r = bob.write(w, "After", "x")
     assert r.status_code == 403 and "A flood of adverts" in r.text and page_of(w, "After") is None
     bob.get(f"/w/{w}/Before")                                                  # reading still works
+    assert bob.post("/welcome/close").status_code == 303
     assert bob.post("/theme", mode="dark").status_code == 303 and bob.post("/logout").status_code == 303
     assert log_in(bob.c, bob.name).status_code == 403
     where["now"] = "198.51.100.1"

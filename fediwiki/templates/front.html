@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% from "macros.html" import changes, address %}
+{% from "macros.html" import changes, address, token, welcome %}
 {% macro badge(w) %}<a class="wiki-badge" href="{{ w.path }}" tabindex="-1" aria-hidden="true">{% if w.logo_url %}<img src="{{ w.logo_url }}" alt="" loading="lazy">{% else %}{{ w.title[:1]|upper }}{% endif %}</a>{% endmacro %}
 {% block content %}
+{% if show_welcome %}<section class="welcome">
+  {{ welcome() }}
+  <p class="buttons">{% if can_join %}<a class="button" href="/register">Create an account</a>{% endif %}<a class="button quiet" href="/about">Learn more</a></p>
+  <form method="post" action="/welcome/close">{{ token(csrf) }}<button class="plain" title="Don't show this again" aria-label="Don't show this again">×</button></form>
+</section>{% endif %}
 {% if main %}<article class="main-wiki"><div class="text">{{ home_html|safe }}</div><p><a href="{{ main.path }}">Go to {{ main.title }}</a></p></article>
-{% elif not user %}<section class="intro"><h1>Wikis that link across servers</h1>
-  <p>Read and edit any wiki on the network with one account. Start your own in a minute, and take it with you if you ever leave.</p></section>
 {% endif %}
 <div class="cols">
 <section><div class="head"><h2>Subwikis here</h2>{% if user %}<a class="button small" href="/new-wiki">Start one</a>{% endif %}</div>

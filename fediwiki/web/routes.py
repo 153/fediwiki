@@ -109,7 +109,7 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
     follows = wikis.following(db, user) if user else []
     followed = [f.wiki_id for f in follows]
     known = db.scalars(select(Wiki).where(Wiki.local.is_(False), Wiki.deleted.is_(False)).order_by(Wiki.name).limit(50))
-    return render(request, "front.html", user, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
+    return render(request, "front.html", user, show_welcome=user is None and "welcomed" not in request.cookies, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
                   known=[w for w in known if not remote.is_blocked(db, w.domain)], follows=follows, main=main, home=home,
                   home_html=pages.rendered(db, main, home.revision.source, title=home.title).html if home else "",
                   followed=pages.recent(db, followed, limit=15) if followed else [],

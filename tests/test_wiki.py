@@ -1794,3 +1794,20 @@ def test_intro_and_header_styles(people):
     assert '<div class="text lead">' in shown and '<div class="bar-start">' in shown
     css = (Path(fediwiki.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
     assert not re.search(r"(?:^|[\s},])\.lead\s*\{", css)
+
+
+def test_welcome(people, make_client):
+    """Newcomers are told what this is, until they close it."""
+    ann = people("ann")
+    text = "Start a wiki about anything"
+    c = make_client()
+    front = c.get("/").text
+    assert text in front and "other Fediwiki servers" in front and ">Create an account</a>" in front
+    assert text in c.get("/").text                                                  # seeing it once isn't closing it
+    assert text not in ann.get("/") and text in ann.get("/about")
+    assert c.post("/welcome/close").status_code == 403                              # not without the form
+    r = c.post("/welcome/close", data={"csrf": csrf_of(front)})
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert re.search(r"welcomed=1;.*Max-Age=34560000", r.headers["set-cookie"])
+    assert text not in c.get("/").text and text in c.get("/about").text
+    assert text in make_client().get("/").text                                      # others still see it

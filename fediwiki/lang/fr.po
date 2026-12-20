@@ -14,11 +14,8 @@ msgstr "À propos"
 msgid "About {name}"
 msgstr "À propos de {name}"
 
-msgid "This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts."
-msgstr "Ceci est un serveur <strong>Fediwiki</strong>. Il héberge des wikis, appelés sous-wikis, que l'on peut lire, suivre et modifier avec un compte de n'importe quel serveur Fediwiki."
-
-msgid "It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this."
-msgstr "Il parle ActivityPub : on peut donc aussi suivre un sous-wiki depuis Mastodon, Lemmy et d'autres logiciels du Fédivers. Pour modifier, il faut un logiciel de wiki comme celui-ci."
+msgid "People on Mastodon, Lemmy and other Fediverse apps can follow the wikis here too, but editing takes a Fediwiki account."
+msgstr "Sur Mastodon, Lemmy et d'autres applications du Fediverse, on peut aussi suivre les wikis d'ici, mais il faut un compte Fediwiki pour les modifier."
 
 msgid "Who runs it"
 msgstr "Qui s'en occupe"
@@ -1236,14 +1233,17 @@ msgid "There's no subwiki here that you can put it in yet. You can fork it into 
 msgstr "Il n'y a encore ici aucun sous-wiki où vous puissiez la mettre. C'est possible dans un sous-wiki que vous créez, ou là où vos premières modifications ont été approuvées, si sa licence permet du texte sous {license}."
 
 # ---- front.html
+msgid "Create an account"
+msgstr "Créer un compte"
+
+msgid "Learn more"
+msgstr "En savoir plus"
+
+msgid "Don't show this again"
+msgstr "Ne plus afficher"
+
 msgid "Go to {title}"
 msgstr "Aller à {title}"
-
-msgid "Wikis that link across servers"
-msgstr "Des wikis reliés d'un serveur à l'autre"
-
-msgid "Read and edit any wiki on the network with one account. Start your own in a minute, and take it with you if you ever leave."
-msgstr "Lisez et modifiez n'importe quel wiki du réseau avec un seul compte. Créez le vôtre en une minute, et emportez-le si vous partez un jour."
 
 msgid "Subwikis here"
 msgstr "Sous-wikis d'ici"
@@ -1663,6 +1663,12 @@ msgid "Your account lives on one server, but you can edit subwikis on any of the
 msgstr "Votre compte est sur un seul serveur, mais il vous permet de modifier des sous-wikis sur tous. Si le vôtre est ailleurs, connectez-vous là-bas et cherchez l'adresse du sous-wiki."
 
 # ---- macros.html
+msgid "Start a wiki about anything"
+msgstr "Créez un wiki sur ce que vous voulez"
+
+msgid "Start a wiki on any topic, or for any group, and write it with others. Wikis here are part of a federated network, like Mastodon, Lemmy and PeerTube. Your account here also lets you edit wikis on other Fediwiki servers."
+msgstr "Créez un wiki sur n'importe quel sujet, ou pour n'importe quel groupe, et écrivez-le avec d'autres. Les wikis d'ici font partie d'un réseau fédéré, comme Mastodon, Lemmy et PeerTube. Votre compte ici vous permet aussi de modifier des wikis sur d'autres serveurs Fediwiki."
+
 msgid "deleted user"
 msgstr "compte supprimé"
 
@@ -2286,7 +2292,7 @@ msgid "Join in from another app"
 msgstr "Participer depuis une autre application"
 
 msgid "In Mastodon, Lemmy and other Fediverse apps, this page is a post, and its talk page is the replies to it."
-msgstr "Dans Mastodon, Lemmy et d'autres applications du Fédivers, cette page est une publication, et sa page de discussion est l'ensemble des réponses."
+msgstr "Dans Mastodon, Lemmy et d'autres applications du Fediverse, cette page est une publication, et sa page de discussion est l'ensemble des réponses."
 
 msgid "Log in to your app, and paste this address into its search: {ap_id}"
 msgstr "Connectez-vous à votre application et collez cette adresse dans sa recherche : {ap_id}"

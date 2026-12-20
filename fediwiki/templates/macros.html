@@ -1,5 +1,9 @@
 {% macro token(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
 
+{# What Fediwiki is, for newcomers: on the front page and at the top of the About page. #}
+{% macro welcome() %}<h2>Start a wiki about anything</h2>
+<p>Start a wiki on any topic, or for any group, and write it with others. Wikis here are part of a federated network, like Mastodon, Lemmy and PeerTube. Your account here also lets you edit wikis on other Fediwiki servers.</p>{% endmacro %}
+
 {% macro when(dt) %}<time datetime="{{ dt.isoformat() }}Z" title="{{ dt|full_time }}">{{ dt|ago }}</time>{% endmacro %}
 
 {% macro person(u) %}{% if u.deleted %}<span class="person">deleted user</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.username }}{% if not u.local %}<span class="at">@{{ u.domain }}</span>{% endif %}</a>{% endif %}{% endmacro %}

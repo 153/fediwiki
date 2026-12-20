@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import person %}
+{% from "macros.html" import person, welcome %}
 {% block title %}About · {{ settings.name }}{% endblock %}
 {% block content %}
 <h1>About {{ settings.name }}</h1>
-<p>This is a <strong>Fediwiki</strong> server. It hosts wikis, called subwikis, that people on any other Fediwiki server can read, follow and edit with their own accounts.</p>
-<p>It speaks ActivityPub, so people on Mastodon, Lemmy and other Fediverse software can follow a subwiki too. Editing takes wiki software like this.</p>
+{{ welcome() }}
+<p>People on Mastodon, Lemmy and other Fediverse apps can follow the wikis here too, but editing takes a Fediwiki account.</p>
 <h2>Who runs it</h2>
 <p>{% if admins %}{% for a in admins %}{{ person(a) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Nobody yet: the first person to sign up becomes the admin.{% endif %}</p>
 <h2>Reports and takedown requests</h2>

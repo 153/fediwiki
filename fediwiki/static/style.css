@@ -307,7 +307,9 @@ mark { background: var(--warn); color: inherit; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
 .cols h2:first-child, .head h2 { margin-top: 0; }
 .head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
-.intro { margin-bottom: 2.2rem; max-width: 42rem; } .intro p { font-size: 1.1rem; }
+.welcome { position: relative; background: var(--wash); border-radius: 4px; padding: 1.1rem 1.1rem 1.2rem; margin-bottom: 2rem; }
+.welcome h2 { margin: 0 2rem .4rem 0; } .welcome p { margin: 0; max-width: 42rem; } .welcome .buttons { margin-top: .9rem; flex-wrap: wrap; gap: .6rem; }
+.welcome form { position: absolute; top: .3rem; right: .3rem; } .welcome form button { font-size: 1.5rem; line-height: 1; width: 2.6rem; height: 2.6rem; padding: 0; color: var(--faint); } .welcome form button:hover { color: var(--ink); }
 .main-wiki { margin-bottom: 2rem; }
 .scroll { overflow-x: auto; }
 table.list { border-collapse: collapse; width: 100%; }
