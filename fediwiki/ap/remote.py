@@ -257,6 +257,7 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         if not data.get("movedTo"):
             wiki.moved_to = None                     # where it has moved is only believed once checked: see note_move
         wiki.comment_policy = {"wikis": "wikis", "anyone": "anyone"}.get(text_of(data.get("commentPolicy")))
+        wiki.anonymous_edits = data.get("anonymousEdits") is True
         accent, menu, icon = text_of(data.get("accent")), _source({"source": data.get("menu")}) or "", data.get("icon")
         wiki.accent = accent if accent in wikis.ACCENTS else ""
         wiki.menu = menu if len(menu.encode("utf-8", "replace")) <= wikis.MAX_MENU else ""
@@ -279,7 +280,7 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         user.bio = clean_lines(block_text(text_of(data.get("summary"))), 500)
         user.url, user.inbox = _web_url(data, data.get("url")), _same_host(data, data.get("inbox"))
         user.shared_inbox, user.public_key_pem = _shared_inbox(data), _pem(data)
-        user.is_bot, user.fetched_at = data["type"] != "Person", utcnow()
+        user.is_bot, user.anonymous, user.fetched_at = data["type"] != "Person", data.get("anonymous") is True, utcnow()
         db.flush()
         return user
     raise FetchError(f"{ap_id} is neither a person nor a subwiki")
@@ -936,7 +937,7 @@ def confirm_author(db: Session, revision: Revision) -> bool:
     page, author = revision.page, revision.author
     if author.local:
         edit = db.scalar(select(Edit).where(Edit.ap_id == revision.edit_ap_id))
-        return (edit is not None and edit.author_id == author.id and edit.wiki_id == page.wiki_id
+        return (edit is not None and edit.credited.id == author.id and edit.wiki_id == page.wiki_id
                 and (revision.merged or edit.digest == revision.digest))
     if not revision.edit_ap_id or urls.host_of(revision.edit_ap_id) != urls.host_of(author.ap_id):
         return False

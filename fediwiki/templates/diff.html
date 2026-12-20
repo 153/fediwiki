@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when, credit, diff_table %}
+{% from "macros.html" import token, when, credit, diff_table, put_back %}
 {% block title %}Changes to {{ page.title }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set tab = 'history' %}{% include "page_tabs.html" %}
@@ -10,5 +10,5 @@
 {{ diff_table(rows) }}
 <p>{% if before and before.number > 1 %}<a href="/page/{{ page.id }}/diff?new={{ before.number }}">← The change before</a>{% endif %}
   {% if after.number < page.revision_number %} <a href="/page/{{ page.id }}/diff?new={{ after.number + 1 }}">The change after →</a>{% endif %}</p>
-{% if user and before and not page.deleted %}<form method="post" action="/page/{{ page.id }}/revert">{{ token(csrf) }}<input type="hidden" name="number" value="{{ before.number }}"><button class="quiet small">Put version {{ before.number }} back</button></form>{% endif %}
+{% if user and before and not page.deleted %}<form method="post" action="/page/{{ page.id }}/revert">{{ token(csrf) }}<input type="hidden" name="number" value="{{ before.number }}"><button class="quiet small">Put version {{ before.number }} back</button>{{ put_back(user, wiki) }}</form>{% endif %}
 {% endblock %}

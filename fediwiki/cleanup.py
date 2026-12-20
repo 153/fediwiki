@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import comments, editing, forks, wikis
+from .anonymity import written_by
 from .errors import ServiceError
 from .lang import tr, tr_in
 from .models import Comment, Edit, File, Page, Revision, User, Version, Wiki, utcnow
@@ -41,6 +42,11 @@ class Plan:
         return len(self.back) + len(self.delete) + len(self.comments) + len(self.edits) + len(self.forks)
 
 
+def _exempt(who: User) -> bool:
+    """The account for anonymous edits from another server can be cleaned up after. The one here has people behind it."""
+    return who.is_bot and (who.local or not who.anonymous) or who.local and who.is_admin
+
+
 def check(db: Session, user: User, who: User, wiki: Wiki | None) -> None:
     """`wiki`: None for the whole server."""
     if who.id == user.id:
@@ -52,15 +58,16 @@ def check(db: Session, user: User, who: User, wiki: Wiki | None) -> None:
         wikis.require_moderator(db, user, wiki)
         if wikis.role_of(db, wiki, who) == "moderator" and not user.is_admin:
             raise ServiceError(tr("{name} is a moderator here. Only an admin can do this.", name=who.label), 403)
-    if who.is_bot or (who.local and who.is_admin):
+    if _exempt(who):
         raise ServiceError(tr("This can't be done to an admin."), 403)
 
 
 def places(db: Session, user: User | None, who: User) -> list[Wiki]:
     """The subwikis this person moderates where `who` has been."""
-    if user is None or user.id == who.id or who.is_bot or (who.local and who.is_admin):
+    if user is None or user.id == who.id or _exempt(who):
         return []
-    been = set(db.scalars(select(Page.wiki_id).join(Revision, Revision.page_id == Page.id).where(Revision.author_id == who.id).distinct()))
+    been = set(db.scalars(select(Page.wiki_id).join(Revision, Revision.page_id == Page.id).where(
+        (Revision.author_id == who.id) | (written_by(who) & Revision.restored_from.is_(None))).distinct()))
     been |= set(db.scalars(select(Page.wiki_id).join(Comment, Comment.page_id == Page.id).where(Comment.author_id == who.id).distinct()))
     been |= set(db.scalars(select(Edit.wiki_id).where(Edit.author_id == who.id, Edit.status == "held").distinct()))
     return [w for w in wikis.local_wikis(db) if w.id in been and wikis.can_moderate(db, user, w)
@@ -79,7 +86,7 @@ def plan(db: Session, who: User, wiki: Wiki | None, days: str) -> Plan:
     else:
         places = [wiki.id]
     theirs = select(Page).where(Page.wiki_id.in_(places), Page.deleted.is_(False), Page.id.in_(
-        select(Revision.page_id).where(Revision.author_id == who.id, Revision.restored_from.is_(None),
+        select(Revision.page_id).where(written_by(who), Revision.restored_from.is_(None),
                                        Revision.published_at > since))).order_by(Page.id)
     for page in db.scalars(theirs):
         if len(found.back) + len(found.delete) >= MAX_AT_ONCE:
@@ -105,9 +112,9 @@ def plan(db: Session, who: User, wiki: Wiki | None, days: str) -> Plan:
 
 def _look_at(db: Session, found: Plan, page: Page, who: User, since: datetime) -> None:
     """Newest first: how many versions on top are theirs, and what's under them."""
-    rows = db.execute(select(Revision.id, Revision.author_id, Revision.published_at, Revision.restored_from, Revision.digest)
+    rows = db.execute(select(Revision.id, written_by(who).label("by_them"), Revision.published_at, Revision.restored_from, Revision.digest)
                       .where(Revision.page_id == page.id).order_by(Revision.number.desc())).all()
-    theirs = [r.author_id == who.id and r.restored_from is None and r.published_at > since for r in rows]
+    theirs = [r.by_them and r.restored_from is None and r.published_at > since for r in rows]
     first = len(rows) - 1 - theirs[::-1].index(True)                      # the oldest one that's theirs
     if not theirs[0]:
         if rows[0].digest not in {r.digest for r in rows[first + 1:]}:     # or someone has put it back already
@@ -144,7 +151,8 @@ def carry_out(db: Session, user: User, who: User, wiki: Wiki | None, days: str, 
         with editing.LOCK:
             db.refresh(page)
             base = page.revision
-            if base.author_id != who.id or page.deleted:              # someone was quicker
+            by_them = db.scalar(select(Revision.id).where(Revision.id == base.id, written_by(who)))
+            if by_them is None or page.deleted:              # someone was quicker
                 done.left += 1
                 continue
             try:

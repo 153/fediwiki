@@ -154,7 +154,7 @@ def create(db: Session, user: User, name: str, title: str, description: str = ""
 
 
 def update(db: Session, user: User, wiki: Wiki, title: str, description: str, policy: str, talk: str,
-           listed: bool = True, rename: str = "", language: str = "") -> None:
+           listed: bool = True, rename: str = "", language: str = "", anonymous: bool = True) -> None:
     """`rename`: who can rename pages. Empty: as before."""
     from .ap import outbound
     from .comments import POLICIES as TALK
@@ -176,7 +176,9 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
         log(db, wiki, user, "changed who can edit", POLICIES[policy].split(":")[0])
     wiki.title = clean_line(title, 100) or wiki.name
     wiki.description, wiki.edit_policy, wiki.comment_policy = clean_line(description, 500), policy, talk
-    wiki.listed = listed
+    if anonymous != wiki.anonymous_edits:
+        log(db, wiki, user, "allowed anonymous edits" if anonymous else "stopped anonymous edits")
+    wiki.listed, wiki.anonymous_edits = listed, anonymous
     wiki.language = language if language in WRITTEN else wiki.language
     outbound.announce_wiki(db, wiki)
     db.commit()
@@ -290,8 +292,10 @@ def moderators(db: Session, wiki: Wiki) -> list[User]:
 
 
 def accepted_edits(db: Session, wiki: Wiki, user: User) -> int:
+    """Also anonymous ones, if it's a subwiki here: those of the others don't know whose they are."""
+    from .anonymity import written_by
     return db.scalar(select(func.count()).select_from(Revision).join(Page, Revision.page_id == Page.id).where(
-        Page.wiki_id == wiki.id, Revision.author_id == user.id, Revision.restored_from.is_(None))) or 0
+        Page.wiki_id == wiki.id, written_by(user) if wiki.local else Revision.author_id == user.id, Revision.restored_from.is_(None))) or 0
 
 
 def is_trusted(db: Session, wiki: Wiki, user: User) -> bool:
@@ -326,8 +330,13 @@ def is_banned(db: Session, wiki: Wiki, user: User) -> bool:
     return role == "banned" or (role is None and server_rule(db, wiki, user) == "ban")
 
 
+ANONYMOUS_WAIT = "Anonymous edits from other servers always wait for a moderator here, who can't see who made them."
+
+
 def why_review(db: Session, wiki: Wiki, user: User) -> str:
     """Why this person's edits wait for a moderator, in words for them. Empty if they don't."""
+    if user.anonymous:
+        return ANONYMOUS_WAIT
     if is_trusted(db, wiki, user):
         return ""
     if server_rule(db, wiki, user) == "hold":
@@ -401,7 +410,7 @@ def set_role(db: Session, moderator: User, wiki: Wiki, target: User, role: str, 
     if role and role not in ROLES:
         raise ServiceError(tr("There's no such role."))
     until = end_of(days) if role == "banned" else None
-    if target.deleted or target.is_bot:
+    if target.deleted or (target.is_bot and not (target.anonymous and not target.local and role in ("", "banned"))):
         raise ServiceError(tr("That account can't have a role."))
     if role in ("moderator", "reviewer") and not target.local:
         raise ServiceError(tr("{role}: this takes an account on this server.", role=tr(ROLES[role])))

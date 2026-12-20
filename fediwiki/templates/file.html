@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when %}
+{% from "macros.html" import token, when, named %}
 {% block title %}{{ file.name }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set address = ("/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url) ~ file.name|urlencode %}
@@ -17,6 +17,7 @@
   <label>File <input type="file" name="picture" required accept="{{ file.media_type }}"></label>
   <p class="hint">The same kind of file, {{ file.media_type.split('/')[1]|upper }}, up to {{ picture_limit(wiki) }}.</p>
   <label>Who made it, and its licence <input name="credit" required maxlength="300" value="{{ file.credit }}"></label>
+  {{ named(user) }}
   <button>Replace</button></form>{% endif %}
 {% if versions %}<h2>What it was before</h2>
 <ul class="pictures">{% for v in versions %}<li><a href="{{ address }}?version={{ v.id }}"><img src="{{ address }}?version={{ v.id }}" alt="" loading="lazy"></a>

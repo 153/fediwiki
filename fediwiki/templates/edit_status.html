@@ -1,9 +1,9 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when, person, diff_table, edit_state %}
+{% from "macros.html" import token, when, person, writer, diff_table, edit_state %}
 {% block title %}Edit of {{ edit.title }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 <h1>{% if mine %}Your edit of “{{ edit.title }}”{% else %}Edit of “{{ edit.title }}”{% endif %}</h1>
-<p class="meta">{{ person(edit.author) }}, {{ when(edit.published_at) }}. {{ edit_state(edit) }}</p>
+<p class="meta">{{ person(edit.credited) }}{{ writer(edit) }}, {{ when(edit.published_at) }}. {{ edit_state(edit) }}</p>
 {% if edit.summary %}<p><q class="summary">{{ edit.summary }}</q></p>{% endif %}
 <div class="notice {% if edit.status in ('refused', 'unanswered') %}warn{% endif %}"{% if mine and edit.status in ('sending', 'held') and not edit.wiki.local %} data-watch="/edits/{{ edit.id }}/status" data-status="{{ edit.status }}"{% endif %}>
 {% if edit.status == 'sending' %}

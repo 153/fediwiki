@@ -37,20 +37,21 @@ def _activity(kind: str, actor: str, to: list[str], obj, **more) -> dict:
 
 
 def offer_activity(edit: Edit) -> dict:
-    return {"id": edit.offer_id, "type": "Offer", "actor": edit.author.ap_id, "to": [edit.wiki.ap_id],
+    return {"id": edit.offer_id, "type": "Offer", "actor": edit.credited.ap_id, "to": [edit.wiki.ap_id],
             "target": edit.wiki.ap_id, "published": iso(edit.published_at), "object": serialize.edit_object(edit)}
 
 
 def send_offer(db: Session, edit: Edit) -> None:
     """Also used to send it again: the ids stay the same, so it can't be applied twice."""
     edit.sent_at, edit.sends = utcnow(), (edit.sends or 0) + 1
-    enqueue(db, offer_activity(edit), edit.author, [edit.wiki.inbox])
+    enqueue(db, offer_activity(edit), edit.credited, [edit.wiki.inbox])
 
 
 def send_withdrawal(db: Session, edit: Edit) -> None:
-    undo = _activity("Undo", edit.author.ap_id, [edit.wiki.ap_id],
-                     {"id": edit.offer_id, "type": "Offer", "actor": edit.author.ap_id, "object": edit.ap_id})
-    enqueue(db, undo, edit.author, [edit.wiki.inbox])
+    by = edit.credited
+    undo = _activity("Undo", by.ap_id, [edit.wiki.ap_id],
+                     {"id": edit.offer_id, "type": "Offer", "actor": by.ap_id, "object": edit.ap_id})
+    enqueue(db, undo, by, [edit.wiki.inbox])
 
 
 def send_picture(db: Session, offer: PictureOffer) -> None:

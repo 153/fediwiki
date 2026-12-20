@@ -381,7 +381,7 @@ function setUpEditor(form) {
 
   const said = form.querySelector(".draft-note"), button = form.querySelector("[formaction='/drafts']");
   let kept = null, keeping = null, sending = false, soon;
-  const written = () => ["title", "source", "summary"].map((n) => form.elements[n].value).join("\0");
+  const written = () => ["title", "source", "summary"].map((n) => form.elements[n].value).concat(form.elements.anonymous?.checked).join("\0");
   async function send() {
     const now = written();
     try {
@@ -420,9 +420,13 @@ function setUpEditor(form) {
       const body = new FormData();
       body.set("csrf", form.elements.csrf.value);
       if (value) body.set(key, "1");
+      if (form.elements.anonymous?.checked) body.set("anonymous", "1");      // then nobody is told
       return body;
     };
-    form.addEventListener("input", () => { typed = true; });
+    form.addEventListener("input", (e) => {
+      typed = true;
+      if (e.target.name === "anonymous" && e.target.checked) navigator.sendBeacon(address, tell("leave", true));
+    });
     setInterval(async () => {
       if (document.hidden) return;
       const body = tell("typed", typed);

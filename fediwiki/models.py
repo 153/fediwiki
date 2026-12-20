@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import ForeignKey, Index, LargeBinary, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import ForeignKey, Index, LargeBinary, Text, UniqueConstraint, select
+from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 
 from . import urls
 from .db import Base
@@ -36,6 +36,8 @@ class User(Base):
     session_version: Mapped[int] = mapped_column(default=0)
     is_admin: Mapped[bool] = mapped_column(default=False)
     is_bot: Mapped[bool] = mapped_column(default=False)
+    anonymous: Mapped[bool] = mapped_column(default=False)    # its server's account for everyone who isn't named: see anonymity.py
+    hides_name: Mapped[bool] = mapped_column(default=False)   # someone here: whether they edit anonymously until they say otherwise
     suspended: Mapped[bool] = mapped_column(default=False)
     deleted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
@@ -54,7 +56,7 @@ class User(Base):
     def label(self) -> str:
         if self.deleted:
             return tr("deleted user")
-        return self.display_name or self.username
+        return tr("Anonymous") if self.anonymous else self.display_name or self.username
 
 
 class Wiki(Base):
@@ -83,6 +85,7 @@ class Wiki(Base):
     files_url: Mapped[str | None]
     max_picture_bytes: Mapped[int | None]        # for copies: the largest picture its server takes from others. None: it takes none
     comment_policy: Mapped[str | None]           # who may use talk pages: wikis or anyone. None: its server has none
+    anonymous_edits: Mapped[bool] = mapped_column(default=True)  # whether people can edit without being named
     logo_url: Mapped[str | None]
     accent: Mapped[str] = mapped_column(default="")              # one of wikis.ACCENTS
     menu: Mapped[str] = mapped_column(Text, default="")          # wiki text for the sidebar
@@ -238,6 +241,7 @@ class Revision(Base):
     hidden: Mapped[bool] = mapped_column(default=False)   # by a moderator: its text isn't shown or sent
     page: Mapped[Page] = relationship(foreign_keys=[page_id])
     author: Mapped[User] = relationship()
+    writer = None                                    # who an anonymous one is really by, if the reader may know: see anonymity.py
 
 
 class Edit(Base):
@@ -252,6 +256,7 @@ class Edit(Base):
     ap_id: Mapped[str] = mapped_column(unique=True)
     offer_id: Mapped[str] = mapped_column(index=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    anonymous: Mapped[bool] = mapped_column(default=False)    # by someone here who isn't to be named. Show `credited`, not `author`
     wiki_id: Mapped[int] = mapped_column(ForeignKey("wikis.id"))
     page_id: Mapped[int | None] = mapped_column(ForeignKey("pages.id"))
     page_ap_id: Mapped[str | None]                   # None: proposes a new page
@@ -280,6 +285,12 @@ class Edit(Base):
     wiki: Mapped[Wiki] = relationship()
     page: Mapped[Page | None] = relationship()
     revision: Mapped[Revision | None] = relationship()
+    writer = None                                     # as in Revision
+
+    @property
+    def credited(self) -> User:
+        """Who it's shown and sent as being by."""
+        return object_session(self).scalars(select(User).where(User.local, User.anonymous)).one() if self.anonymous else self.author
 
 
 class Comment(Base):
@@ -351,6 +362,7 @@ class Draft(Base):
     source: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(default="")
     minor: Mapped[bool] = mapped_column(default=False)
+    anonymous: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
     wiki: Mapped[Wiki] = relationship()
     page: Mapped[Page | None] = relationship()

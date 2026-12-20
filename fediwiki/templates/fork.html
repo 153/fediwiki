@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token %}
+{% from "macros.html" import token, named %}
 {% block title %}Fork {{ page.title }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% include "page_tabs.html" %}
@@ -10,6 +10,7 @@
   <label>Put it in <select name="into" required>{% for w in places %}<option value="{{ w.name }}"{% if w.name == into %} selected{% endif %}>{{ w.title }} (!{{ w.name }})</option>{% endfor %}</select></label>
   <label>Title <input name="title" value="{{ title }}" required maxlength="200"></label>
   <p class="hint">This can take a moment if the page has pictures.</p>
+  {{ named(user) }}
   <button>Fork this page</button></form>
 {% else %}<p class="notice">There's no subwiki here that you can put it in yet. You can fork it into one you start yourself, or where your first edits have been approved, if its licence allows text under {{ page.revision.license|license_name }}.</p>
 <p><a class="button" href="/new-wiki">Start a subwiki</a></p>{% endif %}

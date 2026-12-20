@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import (accounts, adoption, alerts, archive, comments, directory, drafts, editing, forks, imports, network, pages, pictures,
+from .. import (accounts, adoption, alerts, anonymity, archive, comments, directory, drafts, editing, forks, imports, network, pages, pictures,
                 presence, ratelimit, search, transclude, urls, wikis)
 from ..ap import remote, wants_activitypub
 from ..ap.routes import ap, comment_response, edit_response, page_response, revision_response, tombstone
@@ -109,11 +109,12 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
     follows = wikis.following(db, user) if user else []
     followed = [f.wiki_id for f in follows]
     known = db.scalars(select(Wiki).where(Wiki.local.is_(False), Wiki.deleted.is_(False)).order_by(Wiki.name).limit(50))
+    news, latest = pages.recent(db, followed, limit=15) if followed else [], pages.recent(db, limit=15)
+    anonymity.reveal(db, user, [*news, *latest])
     return render(request, "front.html", user, show_welcome=user is None and "welcomed" not in request.cookies, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
                   known=[w for w in known if not remote.is_blocked(db, w.domain)], follows=follows, main=main, home=home,
                   home_html=pages.rendered(db, main, home.revision.source, title=home.title).html if home else "",
-                  followed=pages.recent(db, followed, limit=15) if followed else [],
-                  revisions=pages.recent(db, limit=15))
+                  followed=news, revisions=latest)
 
 
 @router.get("/about")
@@ -351,7 +352,9 @@ def category(request: Request, handle: str, name: str, user: User | None = Depen
 def recent(request: Request, handle: str, minor: str = "", user: User | None = Depends(current_user),
            db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    return render(request, "recent.html", user, revisions=pages.recent(db, [wiki.id], limit=100, minor=minor != "no"),
+    revisions = pages.recent(db, [wiki.id], limit=100, minor=minor != "no")
+    anonymity.reveal(db, user, revisions)
+    return render(request, "recent.html", user, revisions=revisions,
                   no_minor=minor == "no",
                   comments=comments.recent(db, wiki),
                   **wiki_context(db, wiki, user))
@@ -593,11 +596,11 @@ def wiki_settings(request: Request, handle: str, user: User = Depends(require_us
 
 @router.post("/wiki/{handle}/settings", dependencies=FORM)
 def save_wiki_settings(request: Request, handle: str, title: str = Form(""), description: str = Form(""),
-                       policy: str = Form(""), talk: str = Form("wikis"), rename: str = Form(""), unlisted: str = Form(""), language: str = Form(""),
+                       policy: str = Form(""), talk: str = Form("wikis"), rename: str = Form(""), unlisted: str = Form(""), named: str = Form(""), language: str = Form(""),
                        user: User = Depends(require_user),
                        db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
-    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted, rename, language)
+    wikis.update(db, user, wiki, title, description, policy, talk, not unlisted, rename, language, not named)
     flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings")
 
@@ -694,7 +697,9 @@ def history(request: Request, page_id: int, user: User | None = Depends(current_
         except remote.FetchError:
             db.rollback()
         incomplete = len(pages.history(db, page)) < page.revision_number
-    return render(request, "history.html", user, page=page, revisions=pages.history(db, page), incomplete=incomplete,
+    revisions = pages.history(db, page)
+    anonymity.reveal(db, user, revisions)
+    return render(request, "history.html", user, page=page, revisions=revisions, incomplete=incomplete,
                   writers=pages.contributors(db, page), **ctx)
 
 
@@ -737,6 +742,7 @@ def revision_page(request: Request, revision_id: int, user: User | None = Depend
         raise HTTPException(410, tr("This page has been deleted."))
     _may_see(revision, ctx["moderator"])
     source = _source(db, revision)
+    anonymity.reveal(db, user, [revision])
     return render(request, "revision.html", user, page=page, revision=revision, source=source,
                   out=pages.rendered(db, page.wiki, source, title=page.title), **ctx)
 
@@ -767,6 +773,7 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
     _may_see(before, ctx["moderator"])
     _may_see(after, ctx["moderator"])
     rows = diff_rows(_source(db, before) if before else "", _source(db, after))
+    anonymity.reveal(db, user, [after])
     return render(request, "diff.html", user, page=page, before=before, after=after, rows=rows, **ctx)
 
 
@@ -776,17 +783,24 @@ def diff(request: Request, page_id: int, new: int, old: int | None = None, user:
 def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, *, title: str, source: str,
             summary: str = "", minor: bool = False, base: Revision | None = None, replaces: Edit | None = None, error: str = "",
             status: int = 200, fixing: bool = False, section: Section | None = None, draft: Draft | None = None,
-            bringing: Page | None = None):
-    """With a `section`, `source` is only that section's text. `draft`: the one being written, if it's saved."""
+            bringing: Page | None = None, anonymous: bool | None = None):
+    """With a `section`, `source` is only that section's text. `draft`: the one being written, if it's saved.
+    `anonymous`: whether that's ticked. None: as they last had it."""
+    if anonymous is None:
+        anonymous = user.hides_name or (draft is not None and draft.anonymous)
+    hides = anonymous and wiki.anonymous_edits
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
     keep_title = page is not None and page.title_key == title_key(HOME)
     if page is not None:
-        presence.touch(page.id, user.id)
+        if hides:
+            presence.leave(page.id, user.id)
+        else:
+            presence.touch(page.id, user.id)
         if not wikis.can_rename(db, user, wiki):
             title, keep_title = base.title if base else page.title, True
     return render(request, "edit.html", user, status=status, page=page, title=title, source=source, summary=summary,
-                  minor=minor, also_editing=_also_editing(db, page, user),
+                  minor=minor, anonymous=anonymous, also_editing=_also_editing(db, page, user),
                   base=base, replaces=replaces, error=error, review=review, fixing=fixing,
                   section=section, notes=footnote_names(section.rest) if section else [],
                   keep_title=keep_title, draft=draft, bringing=bringing,
@@ -807,17 +821,22 @@ def _also_editing(db: Session, page: Page | None, user: User) -> str:
 
 def _submit(request: Request, db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str,
             summary: str, base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
-            section: Section | None = None, draft: Draft | None = None, minor: bool = False):
+            section: Section | None = None, draft: Draft | None = None, minor: bool = False, anonymous: bool | None = None):
+    """`anonymous`: whether that was ticked, which then stays so. None: it wasn't asked, so as they last had it."""
     whole, note = source, summary
+    unnamed = anonymity.allowed(user, wiki) if anonymous is None else anonymous
     if section:
         whole = section.replaced(source)
         note = tr_in(wiki.language, "In “{section}”", section=section.title) + (f": {summary.strip()}" if summary.strip() else "")
     try:
-        edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces, minor)
+        edit = editing.propose(db, user, wiki, page, title, whole, note, base, revert_to, replaces, minor, unnamed)
     except ServiceError as e:
         db.rollback()
         return _editor(request, db, user, wiki, page, title=title, source=source, summary=summary, minor=minor, base=base,
-                       replaces=replaces, error=e.message, status=e.status, section=section, draft=draft)
+                       replaces=replaces, error=e.message, status=e.status, section=section, draft=draft, anonymous=unnamed)
+    if anonymous is not None and wiki.anonymous_edits and user.hides_name != anonymous:
+        user.hides_name = anonymous
+        db.commit()
     drafts.drop(db, draft)
     if page is not None:
         presence.leave(page.id, user.id)
@@ -862,11 +881,11 @@ def talk_by_title(request: Request, handle: str, title: str = "", user: User | N
 
 @router.post("/wiki/{handle}/new", dependencies=FORM)
 def new_page(request: Request, handle: str, title: str = Form(""), source: str = Form(""), summary: str = Form(""),
-             replaces: str = Form(""), draft: str = Form(""), user: User = Depends(require_user),
+             replaces: str = Form(""), draft: str = Form(""), anonymous: str = Form(""), user: User = Depends(require_user),
              db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     return _submit(request, db, user, wiki, None, title, source, summary, replaces=_replaced(db, user, replaces),
-                   draft=drafts.behind(db, user, draft, wiki, None))
+                   draft=drafts.behind(db, user, draft, wiki, None), anonymous=bool(anonymous))
 
 
 @router.get("/page/{page_id}/edit")
@@ -890,7 +909,7 @@ def edit_form(request: Request, page_id: int, section: str = "", user: User = De
 @router.post("/page/{page_id}/edit", dependencies=FORM)
 def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = Form(""), source: str = Form(""),
               summary: str = Form(""), replaces: str = Form(""), section: str = Form(""), draft: str = Form(""),
-              minor: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
+              minor: str = Form(""), anonymous: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
     page = _page(db, page_id)
     start = db.get(Revision, base)
     if start is not None and start.page_id != page.id:
@@ -900,15 +919,15 @@ def edit_page(request: Request, page_id: int, base: int = Form(0), title: str = 
         raise ServiceError(tr("The section this edit was for can't be found. Go back, copy your text, and edit the page again."))
     return _submit(request, db, user, page.wiki, page, title or page.title, source, summary, base=start,
                    replaces=_replaced(db, user, replaces), section=part, minor=bool(minor),
-                   draft=drafts.behind(db, user, draft, page.wiki, page))
+                   draft=drafts.behind(db, user, draft, page.wiki, page), anonymous=bool(anonymous))
 
 
 @router.post("/page/{page_id}/editing", dependencies=FORM)
-def still_editing(page_id: int, typed: str = Form(""), leave: str = Form(""), user: User = Depends(require_user),
+def still_editing(page_id: int, typed: str = Form(""), leave: str = Form(""), anonymous: str = Form(""), user: User = Depends(require_user),
                   db: Session = Depends(get_db)):
     """From the editor's script, now and then: whether they've typed, and who else is editing."""
     page = _live_page(db, page_id)
-    if leave:
+    if leave or anonymous:
         presence.leave(page.id, user.id)
     elif typed:
         presence.touch(page.id, user.id)
@@ -921,7 +940,7 @@ def still_editing(page_id: int, typed: str = Form(""), leave: str = Form(""), us
 @router.post("/drafts", dependencies=FORM)
 def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), draft: str = Form(""), base: int = Form(0),
                title: str = Form(""), source: str = Form(""), summary: str = Form(""), section: str = Form(""), minor: str = Form(""),
-               user: User = Depends(require_user), db: Session = Depends(get_db)):
+               anonymous: str = Form(""), user: User = Depends(require_user), db: Session = Depends(get_db)):
     """From the editor's button, or every now and then from its script, which wants to know the draft's number."""
     wiki = wikis.find(db, handle)
     about = db.get(Page, int(page)) if page.isdecimal() else None
@@ -929,7 +948,7 @@ def save_draft(request: Request, handle: str = Form(""), page: str = Form(""), d
     if wiki is None or (page and (about is None or about.wiki_id != wiki.id)) or (start and start.page_id != about.id):
         raise ServiceError(tr("This can't be kept as a draft."))
     kept = drafts.save(db, user, wiki, about, title, source, summary, start, section,
-                       drafts.behind(db, user, draft, wiki, about), bool(minor))
+                       drafts.behind(db, user, draft, wiki, about), bool(minor), bool(anonymous))
     if "application/json" in request.headers.get("accept", ""):
         return JSONResponse({"draft": kept.id})
     flash(request, tr("Your draft is saved. Only you can see it, and you'll find it under Your edits."))
@@ -1154,6 +1173,7 @@ def edit_status(request: Request, edit_id: int, user: User = Depends(require_use
         before = base.source
     if base is not None and base.hidden and not wikis.can_moderate(db, user, edit.wiki):
         before = ""
+    anonymity.reveal_edits(db, user, [edit])
     return render(request, "edit_status.html", user, edit=edit, rows=diff_rows(before or "", edit.source),
                   mine=edit.author_id == user.id,
                   held_here=edit.status == "held" and wikis.can_review(db, user, edit.wiki),
@@ -1193,10 +1213,11 @@ def fix_edit(request: Request, edit_id: int, user: User = Depends(require_user),
 def review(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     mine = wikis.reviewed_by(db, user)
     edits = wikis.held_edits(db, mine)
+    anonymity.reveal_edits(db, user, edits)
     return render(request, "review.html", user, edits=edits, moderates=bool(mine),
                   comments=[(c, pages.rendered(db, c.page.wiki, c.source, category_lines=False).html) for c in comments.held(db, mine)],
                   forks=forks.held(db, wikis.moderated_by(db, user)),
-                  known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits})
+                  known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits if not e.credited.anonymous or e.writer})
 
 
 @router.post("/edits/{edit_id}/approve", dependencies=FORM)
@@ -1206,7 +1227,7 @@ def approve(request: Request, edit_id: int, user: User = Depends(require_user), 
     if edit.status == "accepted":
         flash(request, tr("Approved: {title} is updated.", title=edit.page.title))
     else:
-        flash(request, tr("It couldn't be applied, and {name} has been told why: {why}", name=edit.author.handle,
+        flash(request, tr("It couldn't be applied, and {name} has been told why: {why}", name=edit.credited.label,
                           why=tr(editing.REASONS.get(edit.reason or '', edit.reason))), "error")
     return go("/review")
 
@@ -1216,7 +1237,7 @@ def reject(request: Request, edit_id: int, note: str = Form(""), user: User = De
            db: Session = Depends(get_db)):
     edit = _edit(db, edit_id, user)
     editing.reject(db, user, edit, note)
-    flash(request, tr("Turned down. {name} has been told.", name=edit.author.handle))
+    flash(request, tr("Turned down. {name} has been told.", name=edit.credited.label))
     return go("/review")
 
 

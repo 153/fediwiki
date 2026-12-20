@@ -962,6 +962,21 @@ msgstr "Qu'avez-vous changé ?"
 msgid "This is a minor edit, like fixing a spelling mistake"
 msgstr "C'est une modification mineure, comme une faute corrigée"
 
+msgid "Edit anonymously"
+msgstr "Modifier anonymement"
+
+msgid "It's shown as by “Anonymous”. This subwiki's moderators and this server's admins can still see that it was you."
+msgstr "Elle s'affiche comme étant d'« Anonyme ». La modération de ce sous-wiki et les admins de ce serveur peuvent quand même voir que c'était vous."
+
+msgid "It's shown as by “Anonymous”, and {domain} isn't told that it was you. This server's admins can still see it. A moderator there looks at it first."
+msgstr "Elle s'affiche comme étant d'« Anonyme », et {domain} ne saura pas que c'était vous. Les admins de ce serveur peuvent quand même le voir. La modération là-bas l'examine d'abord."
+
+msgid "Pictures and comments you add show your name. This stays ticked until you untick it."
+msgstr "Les images et commentaires que vous ajoutez montrent votre nom. La case reste cochée jusqu'à ce que vous la décochiez."
+
+msgid "This subwiki doesn't take anonymous edits, so this one will show your name."
+msgstr "Ce sous-wiki n'accepte pas les modifications anonymes, donc celle-ci montrera votre nom."
+
 msgid "By saving, you share your text under {license}. It's public, and other servers keep copies."
 msgstr "En enregistrant, vous partagez votre texte sous {license}. Il est public, et d'autres serveurs en gardent des copies."
 
@@ -976,6 +991,12 @@ msgstr "Jeter ce brouillon"
 
 msgid "Create page"
 msgstr "Créer la page"
+
+msgid "Save anonymously"
+msgstr "Enregistrer anonymement"
+
+msgid "Create page anonymously"
+msgstr "Créer la page anonymement"
 
 # ---- edit_status.html
 msgid "Edit of {title}"
@@ -1059,6 +1080,9 @@ msgstr "Envoyées"
 
 msgid "You haven't edited anything yet."
 msgstr "Vous n'avez encore rien modifié."
+
+msgid "anonymous"
+msgstr "anonyme"
 
 msgid "No title yet"
 msgstr "Pas encore de titre"
@@ -1462,6 +1486,9 @@ msgstr "Si quelqu'un d'autre sur ce serveur a la page ouverte dans l'éditeur, v
 msgid "Mark an edit as <strong>minor</strong> if nobody needs to check it, like a corrected spelling mistake. Recent changes can be shown without those."
 msgstr "Marquez une modification comme <strong>mineure</strong> si personne n'a besoin de la vérifier, comme une faute corrigée. Les changements récents peuvent s'afficher sans celles-ci."
 
+msgid "To leave your name out, tick <strong>Edit anonymously</strong> before you save. It stays ticked for your next edits until you untick it. Everyone else sees “Anonymous”, and other servers aren't told who you are. The subwiki's moderators can see that it was you if the subwiki is on this server, and so can this server's admins. An edit you've already saved keeps your name."
+msgstr "Pour ne pas donner votre nom, cochez <strong>Modifier anonymement</strong> avant d'enregistrer. La case reste cochée pour vos prochaines modifications jusqu'à ce que vous la décochiez. Les autres voient « Anonyme », et les autres serveurs ne savent pas qui vous êtes. La modération du sous-wiki peut voir que c'était vous si le sous-wiki est sur ce serveur, et les admins de ce serveur aussi. Une modification déjà enregistrée garde votre nom."
+
 msgid "While you write, your text is kept as a draft every few seconds, and “Save draft” keeps it at once. Only you can see your drafts. They're under Your edits, in the menu with your name."
 msgstr "Pendant que vous écrivez, votre texte est gardé en brouillon toutes les quelques secondes, et « Enregistrer le brouillon » le garde aussitôt. Vous seul pouvez voir vos brouillons. Ils sont sous « Vos modifications », dans le menu à votre nom."
 
@@ -1672,6 +1699,12 @@ msgstr "Créez un wiki sur n'importe quel sujet, ou pour n'importe quel groupe, 
 msgid "deleted user"
 msgstr "compte supprimé"
 
+msgid "Only its author, this subwiki's moderators and this server's admins can see this"
+msgstr "Visible seulement par la personne elle-même, la modération de ce sous-wiki et les admins de ce serveur"
+
+msgid "You edit anonymously, but this will show your name."
+msgstr "Vous modifiez anonymement, mais ceci montrera votre nom."
+
 msgid "This version is from before the fork. It's copied from the original."
 msgstr "Cette version date d'avant le fork. Elle est copiée de l'original."
 
@@ -1722,6 +1755,12 @@ msgstr "En ligne"
 
 msgid "Withdrawn"
 msgstr "Retirée"
+
+msgid "Anonymously, as you chose."
+msgstr "Anonymement, comme vous l'avez choisi."
+
+msgid "This will show your name: this subwiki doesn't take anonymous edits."
+msgstr "Ceci montrera votre nom : ce sous-wiki n'accepte pas les modifications anonymes."
 
 msgid "Needs sorting out"
 msgstr "À démêler"
@@ -2436,6 +2475,12 @@ msgstr "Qui peut renommer des pages"
 msgid "Leave it out of the directory, and of the list on the front page"
 msgstr "Ne pas le montrer dans l'annuaire ni dans la liste de la page d'accueil du serveur"
 
+msgid "Don't take anonymous edits"
+msgstr "Ne pas accepter les modifications anonymes"
+
+msgid "You can see who made an anonymous edit if they're on this server. If they aren't, only which server it's from, and it always waits for a moderator."
+msgstr "Vous pouvez voir de qui est une modification anonyme si la personne est sur ce serveur. Sinon, vous voyez seulement de quel serveur elle vient, et elle attend toujours la modération."
+
 msgid "Licence: {license}. It can't be changed, because people agreed to it when they wrote."
 msgstr "Licence : {license}. Elle ne peut pas changer, car on l'a acceptée en écrivant."
 
@@ -2832,6 +2877,9 @@ msgstr "Une autre page a maintenant ce titre. Renommez d'abord celle-là."
 msgid "This edit renames the page. {value}"
 msgstr "Cette modification renomme la page. {value}"
 
+msgid "Untick “Edit anonymously” to save it under your name."
+msgstr "Décochez « Modifier anonymement » pour l'enregistrer sous votre nom."
+
 # ---- forks.py
 msgid "The page is already in this subwiki. Pick another one to fork it into."
 msgstr "La page est déjà dans ce sous-wiki. Choisissez-en un autre pour le fork."
@@ -2980,6 +3028,10 @@ msgstr "Il n'y a rien à signaler de cette personne."
 
 msgid "You can't block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
+
+# ---- models.py
+msgid "Anonymous"
+msgstr "Anonyme"
 
 # ---- network.py
 msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
@@ -3977,6 +4029,12 @@ msgstr "Le filtre antispam du sous-wiki a arrêté ce commentaire."
 msgid "Templates show in many pages, so a moderator looks at each new one."
 msgstr "Les modèles figurent dans beaucoup de pages : la modération examine donc chaque nouveau modèle."
 
+msgid "Anonymous edits from other servers always wait for a moderator here, who can't see who made them."
+msgstr "Les modifications anonymes venues d'autres serveurs attendent toujours ici la modération, qui ne peut pas voir de qui elles sont."
+
+msgid "This subwiki doesn't take anonymous edits."
+msgstr "Ce sous-wiki n'accepte pas les modifications anonymes."
+
 msgid "It adds {n} web links."
 msgstr "Cela ajoute {n} liens web."
 
@@ -4180,6 +4238,12 @@ msgstr "a changé qui peut commenter"
 
 msgid "changed who can edit"
 msgstr "a changé qui peut modifier"
+
+msgid "allowed anonymous edits"
+msgstr "a autorisé les modifications anonymes"
+
+msgid "stopped anonymous edits"
+msgstr "a arrêté les modifications anonymes"
 
 msgid "changed how the subwiki looks"
 msgstr "a changé l'apparence du sous-wiki"

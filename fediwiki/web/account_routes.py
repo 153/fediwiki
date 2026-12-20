@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import (accounts, adoption, alerts, bell, captcha, cleanup, imports, messages, network, pages, ratelimit, signups, spam,
+from .. import (accounts, adoption, alerts, anonymity, bell, captcha, cleanup, imports, messages, network, pages, ratelimit, signups, spam,
                 wikis)
 from ..ap import wants_activitypub
 from ..ap.outbound import wake
@@ -257,7 +257,9 @@ def user_page(request: Request, handle: str, user: User | None = Depends(current
     if who.deleted:
         raise HTTPException(410, tr("This account has been deleted."))
     started = db.scalars(select(Wiki).where(Wiki.creator_id == who.id, Wiki.deleted.is_(False)).order_by(Wiki.name))
-    return render(request, "user.html", user, who=who, revisions=pages.recent(db, author_id=who.id, limit=50),
+    revisions = pages.recent(db, author_id=who.id, limit=50)
+    anonymity.reveal(db, user, revisions)
+    return render(request, "user.html", user, who=who, revisions=revisions,
                   started=list(started), cleanups=cleanup.places(db, user, who))
 
 

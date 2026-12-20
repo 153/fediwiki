@@ -11,6 +11,6 @@
 {% if not edits %}<p>You haven't edited anything yet.</p>{% endif %}
 <ul class="changes">
 {% for e in edits %}<li><div><a class="what" href="/edits/{{ e.id }}">{{ e.title }}</a> <a class="in" href="{{ e.wiki.path }}">!{{ e.wiki.handle }}</a></div>
-  <div class="meta">{{ edit_state(e) }} {{ when(e.published_at) }} {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}</div></li>{% endfor %}
+  <div class="meta">{{ edit_state(e) }} {{ when(e.published_at) }}{% if e.anonymous %} <span class="mark">anonymous</span>{% endif %} {% if e.summary %}<q class="summary">{{ e.summary }}</q>{% endif %}</div></li>{% endfor %}
 </ul>
 {% endblock %}

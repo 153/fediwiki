@@ -370,6 +370,8 @@ finding a page by its address, replies and answers, removing them, and private m
    - Banned network addresses, and a limit on the pages that visitors can open in a minute, both as in Fedibbs
    - Cleaning up after someone: their changes are undone, pages only they wrote are deleted, and their comments and waiting edits
      go. A page that someone else has worked on since is listed for a person to look at
+   - Anonymous edits stay accountable: a subwiki's moderators on the same server and the server's admins see who made them. Other
+     servers only see one shared account, so its edits always wait for a moderator there. A subwiki can refuse them
    - Passwords that are guessed first aren't taken, and people can log out everywhere else. Two-step login may come later
 
 ### Stage 6: freedom to move

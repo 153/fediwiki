@@ -949,6 +949,21 @@ msgstr "Apa yang Anda ubah?"
 msgid "This is a minor edit, like fixing a spelling mistake"
 msgstr "Ini suntingan kecil, seperti memperbaiki salah ketik"
 
+msgid "Edit anonymously"
+msgstr "Sunting secara anonim"
+
+msgid "It's shown as by “Anonymous”. This subwiki's moderators and this server's admins can still see that it was you."
+msgstr "Suntingan ini tampil sebagai buatan “Anonim”. Moderator subwiki ini dan admin server ini tetap bisa melihat bahwa itu Anda."
+
+msgid "It's shown as by “Anonymous”, and {domain} isn't told that it was you. This server's admins can still see it. A moderator there looks at it first."
+msgstr "Suntingan ini tampil sebagai buatan “Anonim”, dan {domain} tidak diberi tahu bahwa itu Anda. Admin server ini tetap bisa melihatnya. Moderator di sana memeriksanya dulu."
+
+msgid "Pictures and comments you add show your name. This stays ticked until you untick it."
+msgstr "Gambar dan komentar yang Anda tambahkan menampilkan nama Anda. Centang ini tetap ada sampai Anda menghapusnya."
+
+msgid "This subwiki doesn't take anonymous edits, so this one will show your name."
+msgstr "Subwiki ini tidak menerima suntingan anonim, jadi yang ini akan menampilkan nama Anda."
+
 msgid "By saving, you share your text under {license}. It's public, and other servers keep copies."
 msgstr "Dengan menyimpan, Anda membagikan teks Anda di bawah {license}. Teks itu bersifat publik, dan server lain menyimpan salinannya."
 
@@ -963,6 +978,12 @@ msgstr "Buang draf ini"
 
 msgid "Create page"
 msgstr "Buat halaman"
+
+msgid "Save anonymously"
+msgstr "Simpan secara anonim"
+
+msgid "Create page anonymously"
+msgstr "Buat halaman secara anonim"
 
 # ---- edit_status.html
 msgid "Edit of {title}"
@@ -1046,6 +1067,9 @@ msgstr "Terkirim"
 
 msgid "You haven't edited anything yet."
 msgstr "Anda belum menyunting apa pun."
+
+msgid "anonymous"
+msgstr "anonim"
 
 msgid "No title yet"
 msgstr "Belum ada judul"
@@ -1449,6 +1473,9 @@ msgstr "Jika orang lain di server ini sedang membuka halaman yang sama di penyun
 msgid "Mark an edit as <strong>minor</strong> if nobody needs to check it, like a corrected spelling mistake. Recent changes can be shown without those."
 msgstr "Tandai suntingan sebagai <strong>kecil</strong> jika tidak perlu diperiksa siapa pun, seperti perbaikan salah ketik. Perubahan terbaru bisa ditampilkan tanpa suntingan kecil."
 
+msgid "To leave your name out, tick <strong>Edit anonymously</strong> before you save. It stays ticked for your next edits until you untick it. Everyone else sees “Anonymous”, and other servers aren't told who you are. The subwiki's moderators can see that it was you if the subwiki is on this server, and so can this server's admins. An edit you've already saved keeps your name."
+msgstr "Agar nama Anda tidak tampil, centang <strong>Sunting secara anonim</strong> sebelum menyimpan. Centang itu tetap ada untuk suntingan berikutnya sampai Anda menghapusnya. Semua orang lain melihat “Anonim”, dan server lain tidak diberi tahu siapa Anda. Moderator subwiki bisa melihat bahwa itu Anda jika subwikinya ada di server ini, begitu juga admin server ini. Suntingan yang sudah disimpan tetap memakai nama Anda."
+
 msgid "While you write, your text is kept as a draft every few seconds, and “Save draft” keeps it at once. Only you can see your drafts. They're under Your edits, in the menu with your name."
 msgstr "Selama Anda menulis, teks Anda disimpan sebagai draf setiap beberapa detik, dan “Simpan draf” menyimpannya seketika. Hanya Anda yang bisa melihat draf Anda. Letaknya di “Suntingan Anda”, di menu dengan nama Anda."
 
@@ -1657,6 +1684,12 @@ msgstr "Mulai wiki tentang topik apa pun, atau untuk kelompok apa pun, dan tulis
 msgid "deleted user"
 msgstr "pengguna yang dihapus"
 
+msgid "Only its author, this subwiki's moderators and this server's admins can see this"
+msgstr "Hanya penulisnya, moderator subwiki ini, dan admin server ini yang bisa melihat ini"
+
+msgid "You edit anonymously, but this will show your name."
+msgstr "Anda menyunting secara anonim, tetapi yang ini akan menampilkan nama Anda."
+
 msgid "This version is from before the fork. It's copied from the original."
 msgstr "Versi ini dibuat sebelum fork. Versi ini disalin dari aslinya."
 
@@ -1707,6 +1740,12 @@ msgstr "Tayang"
 
 msgid "Withdrawn"
 msgstr "Ditarik kembali"
+
+msgid "Anonymously, as you chose."
+msgstr "Secara anonim, sesuai pilihan Anda."
+
+msgid "This will show your name: this subwiki doesn't take anonymous edits."
+msgstr "Ini akan menampilkan nama Anda: subwiki ini tidak menerima suntingan anonim."
 
 msgid "Needs sorting out"
 msgstr "Perlu diselesaikan"
@@ -2419,6 +2458,12 @@ msgstr "Siapa yang bisa mengubah nama halaman"
 msgid "Leave it out of the directory, and of the list on the front page"
 msgstr "Jangan cantumkan di direktori dan di daftar pada halaman depan server"
 
+msgid "Don't take anonymous edits"
+msgstr "Jangan terima suntingan anonim"
+
+msgid "You can see who made an anonymous edit if they're on this server. If they aren't, only which server it's from, and it always waits for a moderator."
+msgstr "Anda bisa melihat siapa yang membuat suntingan anonim jika orangnya ada di server ini. Jika tidak, hanya servernya yang terlihat, dan suntingannya selalu menunggu moderator."
+
 msgid "Licence: {license}. It can't be changed, because people agreed to it when they wrote."
 msgstr "Lisensi: {license}. Ini tidak bisa diubah, karena orang menyetujuinya saat menulis."
 
@@ -2810,6 +2855,9 @@ msgstr "Sekarang ada halaman lain dengan judul ini. Ubah nama halaman itu dulu."
 msgid "This edit renames the page. {value}"
 msgstr "Suntingan ini mengubah nama halaman. {value}"
 
+msgid "Untick “Edit anonymously” to save it under your name."
+msgstr "Hapus centang “Sunting secara anonim” untuk menyimpan dengan nama Anda."
+
 # ---- forks.py
 msgid "The page is already in this subwiki. Pick another one to fork it into."
 msgstr "Halaman ini sudah ada di subwiki ini. Pilih subwiki lain untuk fork-nya."
@@ -2956,6 +3004,10 @@ msgstr "Tidak ada yang bisa dilaporkan dari orang ini."
 
 msgid "You can't block yourself."
 msgstr "Anda tidak bisa memblokir diri sendiri."
+
+# ---- models.py
+msgid "Anonymous"
+msgstr "Anonim"
 
 # ---- network.py
 msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
@@ -3939,6 +3991,12 @@ msgstr "Penyaring spam subwiki mencegat komentar ini."
 msgid "Templates show in many pages, so a moderator looks at each new one."
 msgstr "Templat tampil di banyak halaman, jadi moderator memeriksa setiap templat baru."
 
+msgid "Anonymous edits from other servers always wait for a moderator here, who can't see who made them."
+msgstr "Suntingan anonim dari server lain selalu menunggu moderator di sini, yang tidak bisa melihat siapa pembuatnya."
+
+msgid "This subwiki doesn't take anonymous edits."
+msgstr "Subwiki ini tidak menerima suntingan anonim."
+
 msgid "It adds {n} web links."
 msgstr "Ini menambahkan {n} tautan web."
 
@@ -4142,6 +4200,12 @@ msgstr "mengubah siapa yang bisa berkomentar"
 
 msgid "changed who can edit"
 msgstr "mengubah siapa yang bisa menyunting"
+
+msgid "allowed anonymous edits"
+msgstr "mengizinkan suntingan anonim"
+
+msgid "stopped anonymous edits"
+msgstr "menghentikan suntingan anonim"
 
 msgid "changed how the subwiki looks"
 msgstr "mengubah tampilan subwiki"

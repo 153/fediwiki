@@ -26,7 +26,7 @@ def behind(db: Session, user: User, draft_id: str, wiki: Wiki, page: Page | None
 
 def save(db: Session, user: User, wiki: Wiki, page: Page | None, title: str, source: str, summary: str = "",
          base: Revision | None = None, section: str = "", draft: Draft | None = None,
-         minor: bool = False) -> Draft:
+         minor: bool = False, anonymous: bool = False) -> Draft:
     """Keep the text as it is now: in `draft`, or as a new one."""
     source = normalize_text(source)
     if not source and not title.strip():
@@ -40,7 +40,7 @@ def save(db: Session, user: User, wiki: Wiki, page: Page | None, title: str, sou
         db.add(draft)
     draft.base_id, draft.section = base.id if base else None, section[:300]
     draft.title, draft.source, draft.summary = clean_line(title, 200), source, clean_line(summary, 300)
-    draft.minor, draft.updated_at = minor, utcnow()
+    draft.minor, draft.anonymous, draft.updated_at = minor, anonymous, utcnow()
     db.commit()
     return draft
 

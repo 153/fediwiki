@@ -43,6 +43,8 @@ CONTEXT = [
         "reason": "fw:reason",
         "wikiComment": "fw:wikiComment",
         "commentPolicy": "fw:commentPolicy",
+        "anonymousEdits": "fw:anonymousEdits",
+        "anonymous": "fw:anonymous",
         "accent": "fw:accent",
         "menu": "fw:menu",
         "hidden": "fw:hidden",

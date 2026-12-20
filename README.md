@@ -15,6 +15,8 @@ with the account they already have.
 - **Find subwikis** in a directory of those on every server yours knows.
 - **Give a subwiki its own look:** a logo, a colour and a menu, which it keeps wherever it's read.
 - **More than text:** infoboxes, navboxes, templates, galleries, pictures in any size and from any server, coloured code, formulas, and categories inside categories.
+- **Edit anonymously** if you'd rather. Other people and other servers see “Anonymous”; only the subwiki's moderators on your
+  own server and your server's admins can see who it was.
 - **Newcomers are reviewed** by default: each person's first few edits to a subwiki wait for a moderator.
 - **Tools against spam:** accounts that an admin says yes to, word filters for a subwiki or the whole server, banned network
   addresses, and cleaning up everything someone did in one go.

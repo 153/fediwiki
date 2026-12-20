@@ -17,6 +17,8 @@ from . import alerts, pages, spam, urls, wikis
 from .config import settings
 from .db import SessionLocal
 from .errors import ServiceError
+from .accounts import anonymous as anonymous_account
+from .anonymity import NOT_HERE
 from .lang import tr, tr_in
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
@@ -41,6 +43,7 @@ REASONS = {
     "invalid": "The edit couldn't be understood.",
 }
 MAX_HELD = 20            # edits one person can have waiting in one subwiki
+SHARED = 5               # times as many for the account that another server uses for all its anonymous editors
 
 
 class Refused(Exception):
@@ -54,8 +57,9 @@ class Refused(Exception):
 
 def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str, source: str, summary: str = "",
             base: Revision | None = None, revert_to: Revision | None = None, replaces: Edit | None = None,
-            minor: bool = False) -> Edit:
-    """An edit made here. It's settled on return if the subwiki is here; otherwise it's on its way."""
+            minor: bool = False, anonymous: bool = False) -> Edit:
+    """An edit made here. It's settled on return if the subwiki is here; otherwise it's on its way.
+    `anonymous`: their name is only for the subwiki's moderators, if they're here, and this server's admins."""
     from .ap import outbound
     if author.suspended or author.deleted:
         raise ServiceError(tr("This account is suspended."), 403)
@@ -84,8 +88,16 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         raise ServiceError(tr("{value} The title is back to what it was. Save again to keep "
                            "the rest of your edit.", value=tr(wikis.RENAME_REFUSED[wiki.rename_policy])), 403)
     spam.check(db, author, f"{title}\n{summary}\n{source}", f"{base.title}\n{base.source}" if base else "")
+    if anonymous:
+        if not wiki.anonymous_edits:
+            raise ServiceError(f"{tr(NOT_HERE)} {tr('Untick “Edit anonymously” to save it under your name.')}", 403)
+        if not wiki.local and _too_many(db, author, wiki):     # the other server can't tell one anonymous editor from another
+            raise ServiceError(tr(REASONS["rate-limited"]), 429)
+        anonymous_account(db)
+    if replaces is not None and replaces.anonymous != anonymous:     # it would give the name away
+        replaces = None
     ap_id = urls.new_edit()
-    edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id,
+    edit = Edit(ap_id=ap_id, offer_id=ap_id.replace("/edit/", "/activities/offer/"), author_id=author.id, anonymous=anonymous,
                 minor=minor and page is not None, wiki_id=wiki.id, page_id=page.id if page else None, page_ap_id=page.ap_id if page else None,
                 base_ap_id=base.ap_id if base else None, base_title=base.title if base else None,
                 base_source=base.source if base else None, title=title, source=source, digest=digest(source),
@@ -101,6 +113,13 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
         db.commit()
         outbound.wake()
     return edit
+
+
+def _too_many(db: Session, author: User, wiki: Wiki) -> bool:
+    """Of their anonymous edits: waiting there, or sent in a short time."""
+    theirs = select(func.count()).select_from(Edit).where(Edit.wiki_id == wiki.id, Edit.author_id == author.id, Edit.anonymous)
+    return (db.scalar(theirs.where(Edit.status.in_(("sending", "held")))) or 0) >= MAX_HELD \
+        or (db.scalar(theirs.where(Edit.published_at > utcnow() - timedelta(minutes=10))) or 0) >= settings.edits_per_10_minutes
 
 
 def fork_edit(author: User, wiki: Wiki, title: str, summary: str) -> Edit:
@@ -190,7 +209,7 @@ def approve(db: Session, moderator: User, edit: Edit) -> None:
                 raise ServiceError(tr("This edit renames the page. {value}",
                                       value=tr(wikis.RENAME_REFUSED[edit.wiki.rename_policy])), 403)
             _apply(db, edit, moderator.ap_id)
-            wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.author.handle}")
+            wikis.log(db, edit.wiki, moderator, "approved an edit", f"{edit.title}, by {edit.credited.handle}")
         except Refused as e:
             _refuse(db, edit, e)
         _finish(db)
@@ -201,7 +220,7 @@ def reject(db: Session, moderator: User, edit: Edit, note: str = "") -> None:
     with LOCK:
         _reload_held(db, edit)
         _refuse(db, edit, Refused("rejected-by-moderator"), clean_line(note, 500))
-        wikis.log(db, edit.wiki, moderator, "turned down an edit", f"{edit.title}, by {edit.author.handle}")
+        wikis.log(db, edit.wiki, moderator, "turned down an edit", f"{edit.title}, by {edit.credited.handle}")
         _finish(db)
 
 
@@ -233,6 +252,8 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
         raise Refused("not-permitted")
     if author.suspended or wikis.is_banned(db, wiki, author):
         raise Refused("banned")
+    if (edit.anonymous or author.anonymous) and not wiki.anonymous_edits and not again:
+        raise Refused("not-permitted", note=NOT_HERE)
     if len(edit.source.encode()) > wiki.max_source_bytes:
         raise Refused("too-large")
     if edit.license != wiki.license:
@@ -258,7 +279,7 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
         recent = db.scalar(select(func.count()).select_from(Edit).where(
             Edit.wiki_id == wiki.id, Edit.author_id == author.id, Edit.id != edit.id,
             Edit.updated_at > utcnow() - timedelta(minutes=10))) or 0
-        if recent >= settings.edits_per_10_minutes:
+        if recent >= settings.edits_per_10_minutes * (SHARED if author.anonymous else 1):
             raise Refused("rate-limited")
 
 
@@ -273,7 +294,7 @@ def _renames(db: Session, edit: Edit) -> bool:
 def _hold(db: Session, edit: Edit, why: str) -> None:
     waiting = db.scalar(select(func.count()).select_from(Edit).where(
         Edit.wiki_id == edit.wiki_id, Edit.author_id == edit.author_id, Edit.status == "held")) or 0
-    if waiting >= MAX_HELD:
+    if waiting >= MAX_HELD * (SHARED if edit.author.anonymous else 1):
         raise Refused("rate-limited")
     edit.status, edit.note = "held", why
     _answer(db, edit)
@@ -329,11 +350,11 @@ def _add_revision(db: Session, edit: Edit, page: Page, previous: Revision | None
                   accepted_by: str, merged: bool = False) -> Revision:
     """Make the edit's text the page's."""
     revision = Revision(page_id=page.id, number=(previous.number if previous else 0) + 1,
-                        previous_ap_id=previous.ap_id if previous else None, author_id=edit.author_id,
+                        previous_ap_id=previous.ap_id if previous else None, author_id=edit.credited.id,
                         accepted_by=accepted_by, edit_ap_id=edit.ap_id, merged=merged, title=title, source=source,
                         digest=digest(source), summary=edit.summary, license=edit.license, confirmed=True, minor=edit.minor,
                         published_at=utcnow())
-    revision.author, revision.page = edit.author, page
+    revision.author, revision.page = edit.credited, page
     db.add(revision)
     db.flush()
     revision.ap_id = urls.revision(revision.id)

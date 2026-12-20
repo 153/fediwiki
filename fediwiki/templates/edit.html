@@ -99,9 +99,12 @@
   </div>
   <label>What did you change? <input name="summary" value="{{ summary }}" maxlength="300" placeholder="For the page's history"></label>
   {% if page %}<label class="choice"><input type="checkbox" name="minor" value="1"{% if minor %} checked{% endif %}> This is a minor edit, like fixing a spelling mistake</label>{% endif %}
+  {% if wiki.anonymous_edits %}<label class="choice"><input type="checkbox" name="anonymous" value="1"{% if anonymous %} checked{% endif %}> Edit anonymously</label>
+  <p class="hint if-anonymous">{% if wiki.local %}It's shown as by “Anonymous”. This subwiki's moderators and this server's admins can still see that it was you.{% else %}It's shown as by “Anonymous”, and {{ wiki.domain }} isn't told that it was you. This server's admins can still see it. A moderator there looks at it first.{% endif %} Pictures and comments you add show your name. This stays ticked until you untick it.</p>
+  {% elif anonymous %}<p class="notice warn">This subwiki doesn't take anonymous edits, so this one will show your name.</p>{% endif %}
   <p class="agree">By saving, you share your text under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>.
     It's public, and other servers keep copies.</p>
-  <p class="buttons"><button>{{ tr('Save') if page else tr('Create page') }}</button>
+  <p class="buttons"><button><span class="as-me">{{ tr('Save') if page else tr('Create page') }}</span><span class="if-anonymous">{{ tr('Save anonymously') if page else tr('Create page anonymously') }}</span></button>
     <button class="quiet" formaction="/drafts" formnovalidate>Save draft</button>
     <a href="{{ page.path if page else wiki.path }}{% if section %}#{{ section.anchor|urlencode }}{% endif %}">Cancel</a> <span class="draft-note meta" role="status"></span></p>
 </form>

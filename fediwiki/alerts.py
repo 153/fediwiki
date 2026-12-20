@@ -37,7 +37,8 @@ def watched(db: Session, user: User) -> list[Page]:
 
 def page_changed(db: Session, page: Page, revision: Revision, old: int) -> None:
     """Several changes someone hasn't looked at yet make one alert. `old` is the version before this one."""
-    for watch in db.scalars(select(Watch).where(Watch.page_id == page.id, Watch.user_id != revision.author_id)):
+    from .anonymity import real_author_id
+    for watch in db.scalars(select(Watch).where(Watch.page_id == page.id, Watch.user_id != real_author_id(db, revision))):
         alert = db.scalar(select(Alert).where(Alert.user_id == watch.user_id, Alert.page_id == page.id,
                                               Alert.kind == "change", Alert.seen.is_(False)))
         if alert is None:

@@ -6,11 +6,19 @@
 
 {% macro when(dt) %}<time datetime="{{ dt.isoformat() }}Z" title="{{ dt|full_time }}">{{ dt|ago }}</time>{% endmacro %}
 
-{% macro person(u) %}{% if u.deleted %}<span class="person">deleted user</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.username }}{% if not u.local %}<span class="at">@{{ u.domain }}</span>{% endif %}</a>{% endif %}{% endmacro %}
+{% macro person(u) %}{% if u.anonymous %}{% if u.local %}<span class="person">{{ u.label }}</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.label }}<span class="at">@{{ u.domain }}</span></a>{% endif %}{% elif u.deleted %}<span class="person">deleted user</span>{% else %}<a class="person" href="/u/{{ u.handle }}">{{ u.username }}{% if not u.local %}<span class="at">@{{ u.domain }}</span>{% endif %}</a>{% endif %}{% endmacro %}
+
+{# An anonymous edit's real author, where the reader may know: see anonymity.py. #}
+{% macro writer(x) %}{% if x.writer %} <span class="mark" title="Only its author, this subwiki's moderators and this server's admins can see this">{{ person(x.writer) }}</span>{% endif %}{% endmacro %}
+
+{# For those who edit anonymously, beside what isn't. #}
+{% macro named(user) %}{% if user and user.hides_name %}<p class="hint spaced">You edit anonymously, but this will show your name.</p>{% endif %}{% endmacro %}
+
+{% macro put_back(user, wiki) %}{% if user.hides_name %} <span class="meta">{{ tr('Anonymously, as you chose.') if wiki.anonymous_edits else tr("This will show your name: this subwiki doesn't take anonymous edits.") }}</span>{% endif %}{% endmacro %}
 
 {% macro address(w) %}<span class="address copy">!{{ w.name }}<span class="at">@{{ w.domain }}</span></span>{% endmacro %}
 
-{% macro credit(r) %}{{ person(r.author) }}
+{% macro credit(r) %}{{ person(r.author) }}{{ writer(r) }}
 {%- if r.restored_from and r.page.fork_of %} <span class="mark" title="This version is from before the fork. It's copied from the original.">from the original</span>
 {%- elif r.restored_from %} <span class="mark" title="This version was imported. The name is as the file gave it.">restored</span>
 {%- elif r.confirmed is false %} <span class="mark warn" title="The author's own server didn't confirm that they wrote this.">author not confirmed</span>{% endif %}

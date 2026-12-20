@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when %}
+{% from "macros.html" import token, when, named %}
 {% block title %}Pictures · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set folder = "/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url %}
@@ -25,6 +25,7 @@
   <label>Name <input name="name" maxlength="80" placeholder="Taken from the file if empty"></label>
   <label>Who made it, and its licence <input name="credit" required maxlength="300" placeholder="My own photo, CC BY-SA 4.0"></label>
   {% if not wiki.local %}<p class="hint">It's sent to {{ wiki.domain }}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures.</p>{% endif %}
+  {{ named(user) }}
   <button>Add</button></form>
 {% else %}<p class="quiet-text">{{ wiki.domain }} doesn't take pictures from other servers.</p>{% endif %}{% endif %}
 {% endblock %}

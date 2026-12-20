@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 
 def _add_imports(conn) -> None:
@@ -231,10 +231,22 @@ def _add_spam_defences(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
+def _add_anonymity(conn) -> None:
+    for sql in (
+        "ALTER TABLE users ADD COLUMN anonymous BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN hides_name BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE edits ADD COLUMN anonymous BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE drafts ADD COLUMN anonymous BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE wikis ADD COLUMN anonymous_edits BOOLEAN NOT NULL DEFAULT 1",
+        "UPDATE wikis SET anonymous_edits = 0 WHERE NOT local",          # until their servers say so
+    ):
+        conn.exec_driver_sql(sql)
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
                                    5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
                                    8: _add_messages, 9: _add_bell, 10: _add_import_license, 11: _add_templates, 12: _add_languages,
-                                   13: _add_spam_defences}
+                                   13: _add_spam_defences, 14: _add_anonymity}
 
 
 class Base(DeclarativeBase):

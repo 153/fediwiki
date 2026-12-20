@@ -30,6 +30,7 @@ def _key(ap_id: str, pem: str | None) -> dict:
 
 def user_actor(user: User) -> dict:
     return {
+        **({"anonymous": True} if user.anonymous else {}),
         "id": user.ap_id,
         "type": "Service" if user.is_bot else "Person",
         "preferredUsername": user.username,
@@ -75,6 +76,7 @@ def wiki_actor(wiki: Wiki) -> dict:
         "files": wiki.files_url,
         "maxPictureBytes": settings.upload_max_mb * 1_000_000 or None,
         "commentPolicy": wiki.comment_policy,
+        "anonymousEdits": wiki.anonymous_edits,
         "accent": wiki.accent or None,
         "menu": source_of(wiki.menu) if wiki.menu else None,
         "directory": f"{urls.base()}/ap/directory",
@@ -198,7 +200,7 @@ def edit_object(edit: Edit) -> dict:
     obj = {
         "id": edit.ap_id,
         "type": "Edit",
-        "attributedTo": edit.author.ap_id,
+        "attributedTo": edit.credited.ap_id,
         "audience": edit.wiki.ap_id,
         "page": edit.page_ap_id,
         "baseRevision": edit.base_ap_id,

@@ -356,6 +356,8 @@ details.card { padding-top: 1rem; } .card h2 { margin-top: .7rem; }
 .logo-now { display: flex; align-items: center; gap: 1rem; } .logo-now img { width: 4rem; height: 4rem; object-fit: contain; background: var(--wash); }
 .hint { color: var(--faint); font-size: .88rem; margin: -.5rem 0 .9rem; }
 .hint.spaced { margin-top: .9rem; }
+.editor .hint.if-anonymous { margin: 0 0 .9rem 1.6rem; }
+.editor:not(:has([name=anonymous]:checked)) .if-anonymous, .editor:has([name=anonymous]:checked) .as-me { display: none; }
 .agree { color: var(--faint); font-size: .9rem; } .quiet-text { color: var(--faint); }
 .row { display: flex; gap: .6rem; margin: .8rem 0; max-width: 40rem; } .row button { white-space: nowrap; } .row.find { flex-wrap: wrap; } .row.find input { flex: 1 1 14rem; width: auto; } .row.find select { flex: 1 1 10rem; width: auto; } .row > label + button { align-self: end; margin-bottom: .9rem; }
 form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }

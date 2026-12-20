@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when, credit %}
+{% from "macros.html" import token, when, credit, put_back %}
 {% block title %}{{ revision.title }}, version {{ revision.number }} · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set tab = 'history' %}{% include "page_tabs.html" %}
@@ -7,7 +7,7 @@
   {% if revision.summary %}<q class="summary">{{ revision.summary }}</q>{% endif %}
   {% if revision.number > 1 %}<a href="/page/{{ page.id }}/diff?new={{ revision.number }}">What it changed</a>.{% endif %}</p>
 {% if user and revision.number != page.revision_number and not page.deleted %}
-<form method="post" action="/page/{{ page.id }}/revert">{{ token(csrf) }}<input type="hidden" name="number" value="{{ revision.number }}"><button class="quiet small">Put this version back</button></form>{% endif %}
+<form method="post" action="/page/{{ page.id }}/revert">{{ token(csrf) }}<input type="hidden" name="number" value="{{ revision.number }}"><button class="quiet small">Put this version back</button>{{ put_back(user, wiki) }}</form>{% endif %}
 {% if moderator and revision.number != page.revision_number %}
 {% if revision.hidden %}<form method="post" action="/rev/{{ revision.id }}/hide" class="notice warn">{{ token(csrf) }}This version is hidden: only moderators can read it. <button class="quiet small" name="undo" value="1">Stop hiding it</button></form>
 {% else %}<details class="mod"><summary>Hide this version</summary><form method="post" action="/rev/{{ revision.id }}/hide" class="row">{{ token(csrf) }}

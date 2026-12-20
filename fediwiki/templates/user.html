@@ -7,7 +7,7 @@
 <p class="address"><span class="copy">@{{ who.username }}<span class="at">@{{ who.domain }}</span></span>{% if who.is_admin %} <span class="mark">admin</span>{% endif %}{% if who.suspended %} <span class="mark warn">suspended</span>{% endif %}</p>
 {% if who.bio %}<div class="about">{{ who.bio|lines }}</div>{% elif user and user.id == who.id %}<p class="quiet-text">You haven't said anything about yourself yet.</p>{% endif %}
 {% if user and user.id == who.id %}<p><a class="button quiet small" href="/settings#profile">{{ tr('Edit your description') if who.bio else tr('Write a description') }}</a></p>
-{% elif user and not who.suspended and not (who.is_bot and who.local) %}<p><a class="button quiet small" href="/messages/{{ who.handle }}#latest">Send a message</a></p>{% endif %}
+{% elif user and not who.suspended and not (who.is_bot and who.local) and not who.anonymous %}<p><a class="button quiet small" href="/messages/{{ who.handle }}#latest">Send a message</a></p>{% endif %}
 {% if cleanups %}<p>{% if user.is_admin %}<a class="button quiet small" href="/u/{{ who.handle }}/cleanup">Clean up after them</a>{% else %}{% for w in cleanups[:10] %}<a class="button quiet small" href="/u/{{ who.handle }}/cleanup?wiki={{ w.name }}">Clean up after them in {{ w.title }}</a> {% endfor %}{% endif %}</p>{% endif %}
 {% if not who.local and who.url %}<p><a href="{{ who.url }}" rel="nofollow noopener">Their page on {{ who.domain }}</a></p>{% endif %}
 {% if started %}<h2>Subwikis started</h2><ul>{% for w in started %}<li><a href="{{ w.path }}">{{ w.title }}</a> {{ address(w) }}</li>{% endfor %}</ul>{% endif %}

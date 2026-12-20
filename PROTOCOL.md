@@ -83,6 +83,8 @@ later examples leave out:
       "reason": "fw:reason",
       "wikiComment": "fw:wikiComment",
       "commentPolicy": "fw:commentPolicy",
+      "anonymousEdits": "fw:anonymousEdits",
+      "anonymous": "fw:anonymous",
       "accent": "fw:accent",
       "menu": "fw:menu",
       "hidden": "fw:hidden",
@@ -136,6 +138,7 @@ A `Group` actor, as in FEP-1b12, with:
   "pages": "https://a.net/ap/w/baking/pages",
   "files": "https://a.net/files/baking/",
   "commentPolicy": "wikis",
+  "anonymousEdits": true,
   "accent": "teal",
   "menu": {"content": "### Start here\n- [[Bread]]\n", "mediaType": "text/markdown"},
   "icon": {"type": "Image", "mediaType": "image/png", "url": "https://a.net/logo/baking.png?v=5f0c"},
@@ -162,6 +165,7 @@ A `Group` actor, as in FEP-1b12, with:
   wide. A server may send the whole picture instead. A picture can be replaced by another with the same name, so
   receivers SHOULD ask again now and then.
 - `directory` lists the server's subwikis (section 16). `movedTo` is there if the subwiki has moved (section 17).
+- `anonymousEdits` is `true` if the subwiki takes anonymous edits (section 20). Without it, servers MUST NOT send any.
 - `commentPolicy` says who may comment on talk pages (section 14). A subwiki without it has none.
 - `accent`, `menu` and `icon` are how the subwiki looks: the colour of its links, a menu in wiki text, and
   its logo. All are optional. `accent` is `red`, `orange`, `gold`, `green`, `teal`, `blue`, `violet`, `pink`
@@ -947,3 +951,19 @@ follow. A receiver MUST check that the person signed it.
   mark one that was changed.
 - Messages aren't encrypted. Servers SHOULD say so where people write them, and SHOULD delete their own copy of
   the delivery once it has arrived.
+
+## 20. Anonymous edits
+
+Someone can edit without their name being told to other servers. Each server has one account for all such edits: a
+`Service` with `"anonymous": true`, such as `https://b.org/u/anonymous`. It's an ordinary actor with a key and an inbox.
+
+- An anonymous edit is proposed and answered as in sections 5 and 6, with this account as the `actor`, the signer and the
+  `attributedTo`. Its revision is credited to the account, and section 9's check of who wrote it works as for anyone else.
+- The author's server MUST NOT give away who it was. Everything it sends or serves about the edit names the shared account,
+  and it MUST leave out `replaces` if the older edit was made under a name.
+- It MUST keep a record of who made each one, so that its admins can act on a complaint, and SHOULD limit how many one person
+  can send, as the home server can't tell them apart.
+- A home server that takes them MUST hold every edit from such an account for a moderator (`TentativeAccept`), whatever the
+  `editPolicy`, and however many it has accepted before: someone it has banned may be behind it. It can ban the account,
+  which bans every anonymous editor on that server.
+- If the subwiki doesn't take them, the answer is `not-permitted`.

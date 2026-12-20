@@ -17,7 +17,8 @@ from .security import generate_keypair, hash_password, valid_name, verify_passwo
 from .wikitext import clean_line, clean_lines, digest
 
 WIKIBOT = "wikibot"       # pages are credited to this account, for software that needs a person's name on them
-RESERVED = {"actor", "admin", "administrator", "inbox", "root", "support", "system", WIKIBOT}
+ANONYMOUS = "anonymous"   # and edits to this one, if whoever made them isn't to be named
+RESERVED = {"actor", "admin", "administrator", ANONYMOUS, "inbox", "root", "support", "system", WIKIBOT}
 
 
 def check_name_free(db: Session, name: str) -> None:
@@ -96,6 +97,23 @@ def wikibot(db: Session) -> User:
         db.add(bot)
         db.commit()
     return bot
+
+
+def anonymous(db: Session) -> User:
+    """The account that anonymous edits are credited to, here and on other servers."""
+    user = db.scalar(select(User).where(User.local, User.anonymous))
+    if user is None:
+        name, n = ANONYMOUS, 1
+        while (db.scalar(select(User.id).where(User.local, User.username == name))         # from before it was reserved
+               or db.scalar(select(Wiki.id).where(Wiki.local, Wiki.name == name))):
+            n += 1
+            name = f"{ANONYMOUS}_{n}"
+        user = _new_user(name, display_name="Anonymous", is_bot=True, anonymous=True,
+                         bio="Stands in for everyone on this server who edits without giving their name. "
+                             "The server's admins can see who they are.")
+        db.add(user)
+        db.commit()
+    return user
 
 
 def instance_keys(db: Session) -> tuple[str, str]:

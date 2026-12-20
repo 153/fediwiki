@@ -409,7 +409,7 @@ def _on_answer(db: Session, activity: dict, signer: User | Wiki) -> None:
         edit.status, edit.reason, edit.note = "accepted", None, ""
         edit.page, edit.revision = revision.page, revision
         if revision.edit_ap_id == edit.ap_id:
-            revision.confirmed = revision.author_id == edit.author_id
+            revision.confirmed = revision.author_id == edit.credited.id
     elif edit.status == "refused":
         return                                   # an older message, arriving late
     elif kind == "TentativeAccept":

@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when, person %}
+{% from "macros.html" import token, when, person, named %}
 {% block title %}Talk: {{ page.title }} · {{ wiki.title }}{% endblock %}
 {% macro comment(c) %}
 <div class="comment{% if c.status != 'shown' %} unsent{% endif %}" id="c{{ c.id }}">
@@ -24,7 +24,7 @@
 {% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now, so the newest comments may be missing.</p>{% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
 {% if review %}<p class="notice">Your first few comments here wait for a moderator. After that they show at once.</p>{% endif %}
-{% if user %}
+{% if user %}{{ named(user) }}
 <details class="start"{% if (error and not answering) or not topics %} open{% endif %}><summary class="button">Start a topic</summary>
 <form class="card" method="post" action="/page/{{ page.id }}/talk">{{ token(csrf) }}
   <label>What it's about <input name="title" required maxlength="200" value="{{ title if not answering else '' }}"></label>

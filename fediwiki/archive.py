@@ -98,7 +98,7 @@ def download(db: Session, wiki: Wiki, out: IO[bytes]) -> None:
             "format": FORMAT, "version": VERSION, "downloaded": iso(utcnow()),
             "wiki": {"id": wiki.ap_id, "address": wiki.address, "name": wiki.title, "summary": wiki.description, "contentLanguage": wiki.language,
                      "license": wiki.license, "editPolicy": wiki.edit_policy, "renamePolicy": wiki.rename_policy,
-                     "commentPolicy": wiki.comment_policy, "accent": wiki.accent, "menu": wiki.menu},
+                     "commentPolicy": wiki.comment_policy, "anonymousEdits": wiki.anonymous_edits, "accent": wiki.accent, "menu": wiki.menu},
             "pages": page_list, "files": file_list})
         z.writestr("README.txt", README.format(address=wiki.address, title=wiki.title, date=f"{utcnow():%Y-%m-%d}",
                                                license=wiki.license))
@@ -256,6 +256,7 @@ def restore(db: Session, user: User, data: IO[bytes], name: str, license: str = 
     accent, menu = text_of(d.wiki.get("accent")), text_of(d.wiki.get("menu"))
     renamers = text_of(d.wiki.get("renamePolicy"))
     wiki.rename_policy = renamers if renamers in wikis.RENAMERS else "editors"
+    wiki.anonymous_edits = d.wiki.get("anonymousEdits") is not False
     wiki.accent = accent if accent in wikis.ACCENTS else ""
     wiki.menu = menu if len(menu.encode("utf-8", "replace")) <= wikis.MAX_MENU else ""
     # Taking replies from other software is for the new moderator to turn on.
