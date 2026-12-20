@@ -925,6 +925,12 @@ msgstr "Tabel"
 msgid "Code block: several lines shown exactly as typed"
 msgstr "Blok kode: beberapa baris yang ditampilkan persis seperti diketik"
 
+msgid "SJIS art: Japanese text pictures, in the font they're drawn for"
+msgstr "Seni SJIS: gambar teks Jepang, dalam huruf yang dipakai untuk menggambarnya"
+
+msgid "SJIS"
+msgstr "SJIS"
+
 msgid "Formula, in LaTeX"
 msgstr "Rumus, dalam LaTeX"
 
@@ -1433,6 +1439,9 @@ msgstr "Kode dan rumus"
 
 msgid "Code, in colour if you give its language"
 msgstr "Kode, berwarna jika Anda menyebutkan bahasanya"
+
+msgid "SJIS art: Japanese text pictures, in the font they're drawn for. Ordinary ASCII art goes in a block of code without a name"
+msgstr "Seni SJIS: gambar teks Jepang, dalam huruf yang dipakai untuk menggambarnya. Seni ASCII biasa ditulis dalam blok kode tanpa nama"
 
 msgid "A formula in the text, in LaTeX. Write {value} for a dollar sign, if one is ever taken for a formula"
 msgstr "Rumus di dalam teks, dalam LaTeX. Tulis {value} untuk tanda dolar, jika suatu saat dianggap rumus"

@@ -188,6 +188,11 @@ function setUpEditor(form) {
     const start = at + lead.length + parts[0].length;
     if (parts.length > 1) text.setSelectionRange(start, start + parts[1].length);
   }
+  // Put the chosen lines in a block of code, or start one. `kind` is what follows the ```.
+  function fence(kind) {
+    if (text.selectionStart === text.selectionEnd) block(`\`\`\`${kind}\n\u0001Text\u0001\n\`\`\``);
+    else eachLine((lines) => ["```" + kind, ...lines, "```"]);
+  }
   const taken = (form.dataset.notes || "").split(" ");       // footnotes in the rest of the page, when editing a section
   const actions = {
     web() {
@@ -222,11 +227,8 @@ function setUpEditor(form) {
       text.scrollTop = text.scrollHeight;
     },
     table() { block("| \u0001Heading\u0001 | Heading |\n|---|---|\n| Text | Text |\n| Text | Text |"); },
-    block() {
-      const { selectionStart: s, selectionEnd: t, value } = text;
-      if (s === t) block("```\n\u0001Text\u0001\n```");
-      else eachLine((lines) => ["```", ...lines, "```"]);
-    },
+    block() { fence(""); },
+    sjis() { fence("sjis"); },
     rule() { block("---"); },
     gallery() { block(`\`\`\`gallery\n\u0001picture.jpg\u0001 | ${tr("What it shows")}\nanother.jpg | ${tr("What it shows")}\n\`\`\``); },
     // At the end of the page, but before its categories.

@@ -103,4 +103,5 @@ file. It's shown as a draft until `X-Draft: yes` is removed.
 ## Licence
 
 The code is public domain, under the [Unlicense](LICENSE). Each subwiki's text has its own licence, CC BY-SA
-4.0 unless its creator picks another.
+4.0 unless its creator picks another. The font for SJIS art, Saitamaar, is by Keage: see
+[its licence](fediwiki/static/saitamaar.txt).

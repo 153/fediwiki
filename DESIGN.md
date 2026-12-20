@@ -95,6 +95,8 @@ The first `/` after the subwiki separates it from the title, so titles can conta
 - A category can have a text of its own, on a page called `Category:History`. A category line in that text puts the category
   inside another.
 - Formulas are written in LaTeX and sent to the browser as MathML. Code is coloured on the server. Neither needs a script.
+- SJIS art goes in a block of code called `sjis` (or `aa`), which is shown in Saitamaar, a free font the server
+  sends for pages with such art. It has the widths of MS PGothic, which the art is drawn for.
 - Web addresses are `/w/baking/Bread` for local pages and `/w/baking@b.org/Bread` for copies.
 - Copies name the home page as canonical, so they don't compete with it in search engines. Forks are
   listed as pages of their own.

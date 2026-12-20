@@ -98,6 +98,10 @@ code { background: var(--wash); padding: .1em .3em; border-radius: 3px; overflow
 pre { background: var(--wash); padding: .8rem 1rem; overflow-x: auto; border-radius: 4px; }
 pre code { background: none; padding: 0; overflow-wrap: normal; }
 pre.source { white-space: pre-wrap; }
+/* SJIS art is drawn for MS PGothic as it was on old screens, 16 dots high. Saitamaar has those widths at any size, which
+   MS PGothic itself hasn't on sharp screens or when zoomed. Browsers only fetch it for a page with such art. */
+@font-face { font-family: Saitamaar; src: local("Saitamaar"), url("saitamaar.woff2") format("woff2"); font-display: swap; }
+pre code:is([class="language-sjis" i], [class="language-aa" i]) { display: block; font: 16px/18px Saitamaar, "MS PGothic", "ＭＳ Ｐゴシック", sans-serif; letter-spacing: 0; white-space: pre; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: .5rem; background: var(--sheet); padding: .5rem; z-index: 9; }
 
@@ -378,7 +382,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
 .tools button, .tools summary, .tools .tool { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 2.2rem; height: 2.2rem;
   padding: 0 .45rem; font: .9rem/1 var(--sans); background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 3px; text-decoration: none; cursor: pointer; }
 .tools button:hover, .tools summary:hover, .tools .tool:hover, .tools [open] > summary { background: var(--sheet); border-color: var(--rule); filter: none; }
-.tools .letter { font: 1.2rem/1 var(--serif); } .tools b.letter { font-weight: 700; } .tools i.letter { font-style: italic; }
+.tools .letter { font: 1.2rem/1 var(--serif); } .tools b.letter { font-weight: 700; } .tools i.letter { font-style: italic; } .tools .sjis-letter { font: 600 .74rem/1 var(--sans); }
 .icon { display: block; flex: none; } .tools .slim { display: none; }
 .tools summary { list-style: none; } .tools summary::-webkit-details-marker { display: none; }
 .tools summary::after { content: ""; border: .28rem solid transparent; border-top-color: currentColor; margin-top: .28rem; }

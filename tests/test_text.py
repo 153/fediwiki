@@ -284,6 +284,13 @@ def test_coloured_code():
     assert "<span" not in html("```no-such-language\ndef f()\n```") and "<span" not in html("```\ndef f()\n```")
 
 
+def test_sjis_art():
+    """Style.css goes by the class, and the art stays as it was typed."""
+    art = "　∧＿∧\n（　´∀｀）＜ [[Hi]]"
+    assert f'<pre><code class="language-sjis">{art}\n</code></pre>' in html(f"```sjis\n{art}\n```")
+    assert 'class="language-aa"' in html(f"```aa\n{art}\n```")
+
+
 def test_maths():
     out = html("So $x^2$, and\n\n$$\n\\frac{1}{2}\n$$\n\n- $$y$$")
     assert out.count("<math ") == 3 and out.count('display="block"') == 2 and "<mfrac>" in out

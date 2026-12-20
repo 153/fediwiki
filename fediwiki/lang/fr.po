@@ -938,6 +938,12 @@ msgstr "Tableau"
 msgid "Code block: several lines shown exactly as typed"
 msgstr "Bloc de code : plusieurs lignes affichées telles quelles"
 
+msgid "SJIS art: Japanese text pictures, in the font they're drawn for"
+msgstr "Art SJIS : images japonaises en texte, dans la police pour laquelle elles sont dessinées"
+
+msgid "SJIS"
+msgstr "SJIS"
+
 msgid "Formula, in LaTeX"
 msgstr "Formule, en LaTeX"
 
@@ -1446,6 +1452,9 @@ msgstr "Code et formules"
 
 msgid "Code, in colour if you give its language"
 msgstr "Du code, en couleur si vous indiquez son langage"
+
+msgid "SJIS art: Japanese text pictures, in the font they're drawn for. Ordinary ASCII art goes in a block of code without a name"
+msgstr "Art SJIS : images japonaises en texte, dans la police pour laquelle elles sont dessinées. L'art ASCII ordinaire va dans un bloc de code sans nom"
 
 msgid "A formula in the text, in LaTeX. Write {value} for a dollar sign, if one is ever taken for a formula"
 msgstr "Une formule dans le texte, en LaTeX. Écrivez {value} pour un signe dollar, s'il est pris un jour pour une formule"

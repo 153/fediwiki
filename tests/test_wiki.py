@@ -375,6 +375,14 @@ def picture():
     return out.getvalue()
 
 
+def test_font_for_sjis_art(people):
+    ann = people("ann")
+    css = ann.c.get("/static/style.css").text
+    name = re.search(r'url\("([^"/]+\.woff2)"\)', css)[1]
+    r = ann.c.get(f"/static/{name}")
+    assert r.status_code == 200 and r.content[:4] == b"wOF2" and "font-src 'self'" in r.headers["content-security-policy"]
+
+
 def test_pictures_and_download(people):
     ann, bob = people("ann"), people("bob")
     w = ann.wiki("nine")
