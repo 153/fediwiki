@@ -31,6 +31,31 @@ def test_link_markup():
     assert "Category" not in out.html
 
 
+@pytest.mark.parametrize("source, struck", [
+    ("~~[[Bread]]~~", '<s><a class="wikilink" href="/w/baking@a.net/Bread" title="Bread">Bread</a></s>'),
+    ("~~[[Bread|this]]~~", '<s><a class="wikilink" href="/w/baking@a.net/Bread" title="Bread">this</a></s>'),
+    ("~~[[!cakes/Sponge]]~~", '<s><a class="wikilink" href="/w/cakes@a.net/Sponge" title="Sponge · !cakes@a.net">Sponge</a></s>'),
+    ("~~[[!cakes@b.org/Sponge]]~~", '<s><a class="wikilink elsewhere" href="/w/cakes@b.org/Sponge"'),
+    ("~~[text](https://example.org)~~", '<s><a href="https://example.org" class="external" rel="nofollow noopener">text</a></s>'),
+    ("~~https://example.org~~", '<s><a href="https://example.org" class="external" rel="nofollow noopener">https://example.org</a></s>'),
+    ("~~https://example.org/a~b~~", '<s><a href="https://example.org/a~b" class="external" rel="nofollow noopener">https://example.org/a~b</a></s>'),
+    ("[[Bread|~~old~~ new]]", '<a class="wikilink" href="/w/baking@a.net/Bread" title="Bread"><s>old</s> new</a>'),
+    ("[[!cakes@b.org/Sponge|~~old~~]]", 'title="Sponge · !cakes@b.org"><s>old</s></a>'),
+    ("[~~old~~](https://example.org)", '<a href="https://example.org" class="external" rel="nofollow noopener"><s>old</s></a>'),
+    ("[[:Category:Bread|~~old~~]]", '<s>old</s></a>'),
+])
+def test_links_can_be_struck_through(source, struck):
+    assert struck in html(source)
+
+
+def test_link_text_is_markdown_but_not_links():
+    out = render("# [[Bread|*Old* https://example.org {{T}}]]", "baking", "a.net", template=lambda title: "x")
+    assert '"Bread"><em>Old</em> https://example.org {{T}}</a></h1>' in out.html
+    assert out.toc == [(1, "old_https_example_org_t", "Old https://example.org {{T}}")]
+    assert [t.title for t in out.links] == ["Bread"] and not out.templates
+    assert '"Bread">a~~b</a>' in html("~~[[Bread|a~~b]]")        # its marks don't pair with ones outside it
+
+
 def test_missing_links_are_marked():
     out = html("[[Bread]] [[Cake]]", missing=lambda targets: {t for t in targets if t.title == "Cake"})
     assert out.count("wikilink new") == 1

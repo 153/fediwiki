@@ -295,6 +295,8 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
             token = state.push("categorylink", "", 0)
             name = clean_line(m1[1].replace("_", " "), MAX_TITLE)
             token.meta = {"name": name, "label": label or f"Category: {name}"}
+            if label:
+                _with_label(state, token, label)
     elif kind.casefold() == "file" and rest.strip():
         if not silent:
             token = state.push("wikifile", "", 0)
@@ -307,8 +309,51 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
         if not silent:
             token = state.push("wikilink", "", 0)
             token.meta = {"target": target, "label": label or (target.title if inner.startswith("!") else inner.removeprefix("#")) or inner}
+            if label:
+                _with_label(state, token, label)
             env["links"].append(target)
     state.pos = m.end()
+    return True
+
+
+def _with_label(state: StateInline, token, label: str) -> None:
+    """A link's own text can be struck through or emphasised. Addresses in it aren't links, and templates there are just
+    what's written: they're only filled in the page's own text."""
+    env = {key: value for key, value in state.env.items() if key != "filler"}
+    env.update(links=[], categories=[])
+    parsed: list = []
+    state.md.inline.parse(label, state.md, env, parsed)
+    token.children = [t for t in parsed if t.type not in ("link_open", "link_close")]
+    token.meta["label"] = "".join(t.content for t in token.children if t.type in ("text", "code_inline", "maths")) or label
+
+
+def _label_html(renderer, token, options, env) -> str:
+    return renderer.renderInline(token.children, options, env) if token.children else html.escape(token.meta["label"])
+
+
+_SCHEME_RE = re.compile(r"(?:^|[^a-z0-9.+-])([a-z][a-z0-9.+-]*)$", re.I)
+
+
+def _linkify(state: StateInline, silent: bool) -> bool:
+    """A web address in the text is a link: markdown-it's rule, but as on GitHub a "~" at its end isn't part of it, so
+    ~~https://example.org~~ is struck through."""
+    if state.linkLevel > 0 or not state.src.startswith("://", state.pos, state.posMax) or not (m := _SCHEME_RE.search(state.pending)):
+        return False
+    scheme = m[1]
+    if not (found := state.md.linkify.match_at_start(state.src[state.pos - len(scheme):])):
+        return False
+    url = found.url.rstrip("*~")
+    full = state.md.normalizeLink(url)
+    if len(url) <= len(scheme) + 3 or not state.md.validateLink(full):
+        return False
+    if not silent:
+        state.pending = state.pending[:-len(scheme)]
+        token = state.push("link_open", "a", 1)
+        token.attrs, token.markup, token.info = {"href": full}, "linkify", "auto"
+        state.push("text", "", 0).content = state.md.normalizeLinkText(url)
+        token = state.push("link_close", "a", -1)
+        token.markup, token.info = "linkify", "auto"
+    state.pos += len(url) - len(scheme)
     return True
 
 
@@ -319,7 +364,7 @@ _REDIRECT_RE = re.compile(r"\s*#redirect\s*\[\[([^\[\]\n|]{1,500})(?:\|[^\[\]\n]
 def _render_wikilink(renderer, tokens, idx, options, env) -> str:
     target, label = tokens[idx].meta["target"], tokens[idx].meta["label"]
     if env.get("self") == target.key and not target.section and target.wiki == f"{env['name']}@{env['domain']}":
-        return f'<strong class="here">{html.escape(label)}</strong>'            # the page itself, in a navbox for example
+        return f'<strong class="here">{_label_html(renderer, tokens[idx], options, env)}</strong>'   # the page itself, in a navbox for example
     href, missing = env["href"](target), target in env["missing"]
     cls = "wikilink" + (" new" if missing else "")
     title = target.title or target.name
@@ -329,12 +374,12 @@ def _render_wikilink(renderer, tokens, idx, options, env) -> str:
             cls += " elsewhere"
     if missing:
         title = tr("{title} (not written yet)", title=title)
-    return f'<a class="{cls}" href="{html.escape(href)}" title="{html.escape(title)}">{html.escape(label)}</a>'
+    return f'<a class="{cls}" href="{html.escape(href)}" title="{html.escape(title)}">{_label_html(renderer, tokens[idx], options, env)}</a>'
 
 
 def _render_categorylink(renderer, tokens, idx, options, env) -> str:
     meta = tokens[idx].meta
-    return f'<a class="wikilink" href="{html.escape(env["category"](meta["name"]))}">{html.escape(meta["label"])}</a>'
+    return f'<a class="wikilink" href="{html.escape(env["category"](meta["name"]))}">{_label_html(renderer, tokens[idx], options, env)}</a>'
 
 
 def _render_templatelink(renderer, tokens, idx, options, env) -> str:
@@ -406,6 +451,7 @@ def _parser() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "strikethrough", "linkify"])
     md.use(footnote_plugin)
     md.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
+    md.inline.ruler.at("linkify", _linkify)
     md.inline.ruler.before("link", "wikilink", _wikilink)
     md.block.ruler.before("heading", "category", _category_line, {"alt": ["paragraph", "reference", "blockquote", "list"]})
     blocks.add_to(md)
