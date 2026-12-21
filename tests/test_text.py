@@ -80,9 +80,10 @@ def test_nothing_dangerous_gets_through(source):
     assert "href=\"javascript" not in out
 
 
-def test_outside_pictures_become_links():
+def test_outside_pictures_are_shown():
     out = html("![a cat](https://example.com/cat.png)")
-    assert "<img" not in out and 'href="https://example.com/cat.png"' in out
+    assert '<img class="external" src="https://example.com/cat.png" alt="a cat" loading="lazy">' in out
+    assert "<img" not in html("![a cat](cat.png)")
 
 
 def test_headings_get_anchors():

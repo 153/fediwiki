@@ -1384,6 +1384,12 @@ msgstr "broetchen.jpg | Brötchen"
 msgid "Several pictures together, one on each line"
 msgstr "Mehrere Bilder zusammen, eins pro Zeile"
 
+msgid "![A loaf](https://example.org/loaf.jpg)"
+msgstr "![Ein Brot](https://example.org/brot.jpg)"
+
+msgid "Shows a picture from another site, straight from there"
+msgstr "Zeigt ein Bild von einer anderen Website, direkt von dort"
+
 msgid "To add a picture, open Pictures at the side of the subwiki. That works for subwikis on other servers too: theirs decides, usually within a few seconds. Whoever added a picture can replace it, from its page there. The older ones are kept."
 msgstr "Um ein Bild hinzuzufügen, öffne „Bilder“ an der Seite des Subwikis. Das geht auch bei Subwikis auf anderen Servern: Dort wird entschieden, meist innerhalb weniger Sekunden. Wer ein Bild hinzugefügt hat, kann es auf der Seite des Bildes ersetzen. Die älteren bleiben erhalten."
 

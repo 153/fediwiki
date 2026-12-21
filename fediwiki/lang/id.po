@@ -1371,6 +1371,12 @@ msgstr "donat.jpg | Donat"
 msgid "Several pictures together, one on each line"
 msgstr "Beberapa gambar sekaligus, satu di setiap baris"
 
+msgid "![A loaf](https://example.org/loaf.jpg)"
+msgstr "![Roti](https://example.org/roti.jpg)"
+
+msgid "Shows a picture from another site, straight from there"
+msgstr "Menampilkan gambar dari situs lain, langsung dari sana"
+
 msgid "To add a picture, open Pictures at the side of the subwiki. That works for subwikis on other servers too: theirs decides, usually within a few seconds. Whoever added a picture can replace it, from its page there. The older ones are kept."
 msgstr "Untuk menambahkan gambar, buka “Gambar” di sisi subwiki. Ini juga berlaku untuk subwiki di server lain: server itu yang memutuskan, biasanya dalam beberapa detik. Orang yang menambahkan gambar bisa menggantinya dari halaman gambar itu. Yang lama tetap disimpan."
 

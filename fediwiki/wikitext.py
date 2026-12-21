@@ -404,11 +404,14 @@ def _render_file(renderer, tokens, idx, options, env) -> str:
 
 
 def _render_image(renderer, tokens, idx, options, env) -> str:
-    # Pictures from elsewhere become links: showing them would tell that site who reads the page.
+    """A picture from another site is shown from there. The pages' Referrer-Policy keeps it from learning which page shows
+    it, but not that someone looked. One without a web address can't be fetched, so it stays a link."""
     token = tokens[idx]
     src = str(token.attrs.get("src", ""))
-    return (f'<a class="external" rel="nofollow noopener" href="{html.escape(src)}">'
-            f'{html.escape(token.content or src)}</a>')
+    alt = html.escape(token.content or src)
+    if src.startswith(("http://", "https://")):
+        return f'<img class="external" src="{html.escape(src)}" alt="{alt}" loading="lazy">'
+    return f'<a class="external" rel="nofollow noopener" href="{html.escape(src)}">{alt}</a>'
 
 
 def _render_link_open(renderer, tokens, idx, options, env) -> str:
