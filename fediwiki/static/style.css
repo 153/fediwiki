@@ -210,6 +210,11 @@ h3 > .section-link, h4 > .section-link, h5 > .section-link, h6 > .section-link {
 .text table { display: block; overflow-x: auto; border-collapse: collapse; font-family: var(--sans); font-size: .95rem; margin: 1rem 0; }
 .text th, .text td { border: 1px solid var(--rule); padding: .35rem .7rem; text-align: left; }
 .text th { background: var(--wash); }
+.text th.sorts { cursor: pointer; user-select: none; padding-right: 1.5rem; position: relative; }
+.text th.sorts::after { content: "⇅"; position: absolute; right: .45rem; color: var(--faint); font-size: .8em; }
+.text th[aria-sort=ascending]::after { content: "▲"; color: var(--ink); }
+.text th[aria-sort=descending]::after { content: "▼"; color: var(--ink); }
+@media print { .text th.sorts::after { content: none; } }
 .text blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--rule); color: var(--faint); }
 .text img { max-width: 100%; height: auto; display: block; }
 .figure { display: block; width: fit-content; max-width: 100%; margin: 1rem 0; }

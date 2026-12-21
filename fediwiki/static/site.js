@@ -85,6 +85,40 @@ function findSection() {
 findSection();
 window.addEventListener("hashchange", findSection);
 
+// Tables in a page sort by a column when its heading is clicked: up, then down. Numbers sort as numbers, words in the
+// page's language, and empty cells go last either way.
+const order = new Intl.Collator(document.documentElement.lang || undefined, { numeric: true, sensitivity: "base" });
+function asNumber(text) {
+  const t = text.replace(/[\s,\u00a0\u2009\u202f]/g, "").replace("\u2212", "-").replace(/^[$€£¥]|%$/g, "");
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+}
+function sortBy(th) {
+  const table = th.closest("table"), body = table.tBodies[0], column = th.cellIndex;
+  const up = th.getAttribute("aria-sort") !== "ascending";
+  for (const other of th.parentElement.cells) other.removeAttribute("aria-sort");
+  th.setAttribute("aria-sort", up ? "ascending" : "descending");
+  const rows = [...body.rows].map((row) => ({ row, text: (row.cells[column]?.textContent || "").trim() }));
+  const numbers = rows.every((r) => !r.text || !isNaN(asNumber(r.text)));
+  rows.sort((a, b) => {
+    if (!a.text || !b.text) return !a.text - !b.text;
+    const by = numbers ? asNumber(a.text) - asNumber(b.text) : order.compare(a.text, b.text);
+    return up ? by : -by;
+  });
+  body.append(...rows.map((r) => r.row));
+}
+function makeSortable(root) {
+  for (const th of root.querySelectorAll(".text table > thead > tr:only-child > th")) {
+    if ((th.closest("table").tBodies[0]?.rows.length || 0) < 2) continue;
+    th.tabIndex = 0;
+    th.classList.add("sorts");
+    th.addEventListener("click", (e) => { if (!e.target.closest("a")) sortBy(th); });
+    th.addEventListener("keydown", (e) => {
+      if (e.target === th && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sortBy(th); }
+    });
+  }
+}
+makeSortable(document);
+
 // The # beside a heading goes to the section and copies its address.
 for (const link of document.querySelectorAll(".section-link")) {
   link.addEventListener("click", async () => {
@@ -481,6 +515,7 @@ function setUpEditor(form) {
       if (!answer.ok || answer.redirected) throw new Error();
       const { html, categories } = await answer.json();
       out.innerHTML = html;                       // made safe by the server, the same way as a page
+      makeSortable(out);
       sheet.querySelector(".preview-categories").textContent = categories.length ? `Categories: ${categories.join(", ")}` : "";
       shown = source;
       note.textContent = "";
