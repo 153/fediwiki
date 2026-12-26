@@ -1,5 +1,5 @@
 {% extends "wiki.html" %}
-{% from "macros.html" import token, when, named %}
+{% from "macros.html" import token, when, credit_fields, uploader %}
 {% block title %}Pictures · {{ wiki.title }}{% endblock %}
 {% block content %}
 {% set folder = "/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url %}
@@ -14,18 +14,18 @@
   {% if o.status != 'sending' %}<form method="post" action="/pictures/{{ o.id }}/dismiss">{{ token(csrf) }}<button class="quiet small">Take off this list</button></form>{% endif %}</li>{% endfor %}</ul>
 <h2>All of them</h2>{% endif %}
 {% if not unreachable %}<ul class="pictures">{% for f in files %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ f.name|urlencode }}"><img src="{{ folder }}{{ f.name|urlencode }}?width=400" alt="" loading="lazy"></a>
-  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{% if wiki.local %}{{ f.size|size }}, {% endif %}{% if f.created_at %}added {{ when(f.created_at) }} by {{ f.uploader or tr('someone') }}{% else %}added by {{ f.uploader or tr('someone') }}{% endif %}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>{% endif %}
+  <code>[[File:{{ f.name }}]]</code><div class="meta">{{ f.credit }}<br>{% if wiki.local %}{{ f.size|size }}, {% endif %}{% if f.created_at %}added {{ when(f.created_at) }} by {{ uploader(f) }}{% else %}added by {{ uploader(f) }}{% endif %}</div></li>{% else %}<li>None yet.</li>{% endfor %}</ul>{% endif %}
 {% if more %}<p>There are more. <a href="{{ wiki.files_url }}" rel="noopener">All pictures on {{ wiki.domain }}</a></p>{% endif %}
 {% if user and settings.upload_max_mb %}
 {% if wiki.local or wiki.max_picture_bytes %}
-<h2>Add a picture</h2>
+<h2>Add pictures</h2>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/files" enctype="multipart/form-data">{{ token(csrf) }}
-  <label>File <input type="file" name="picture" required accept="image/jpeg,image/png,image/gif,image/webp"></label>
-  <p class="hint">JPEG, PNG, GIF or WebP, up to {{ picture_limit(wiki) }}. Details hidden in the file, such as where it was taken, are removed.</p>
-  <label>Name <input name="name" maxlength="80" placeholder="Taken from the file if empty"></label>
-  <label>Who made it, and its licence <input name="credit" required maxlength="300" placeholder="My own photo, CC BY-SA 4.0"></label>
+  <label>Files <input type="file" name="picture" required multiple accept="image/jpeg,image/png,image/gif,image/webp"></label>
+  <p class="hint">One or several: JPEG, PNG, GIF or WebP, up to {{ picture_limit(wiki) }} each. Details hidden in a file, such as where it was taken, are removed.</p>
+  <label>Name <input name="name" maxlength="80" placeholder="Taken from each file if empty"></label>
+  <p class="hint">A name you give to several pictures is numbered: loaf_1, loaf_2 and so on.</p>
+  {{ credit_fields(wiki) }}
   {% if not wiki.local %}<p class="hint">It's sent to {{ wiki.domain }}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures.</p>{% endif %}
-  {{ named(user) }}
   <button>Add</button></form>
 {% else %}<p class="quiet-text">{{ wiki.domain }} doesn't take pictures from other servers.</p>{% endif %}{% endif %}
 {% endblock %}

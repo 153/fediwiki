@@ -480,6 +480,7 @@ class File(Base):
     size: Mapped[int]
     credit: Mapped[str] = mapped_column(default="")   # who made it, and under what licence
     uploader: Mapped[str]                             # their address
+    added_by: Mapped[int | None]                      # the user id of someone here not named in `uploader`: see anonymity.py
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -493,6 +494,7 @@ class FileVersion(Base):
     size: Mapped[int]
     credit: Mapped[str] = mapped_column(default="")
     uploader: Mapped[str]
+    added_by: Mapped[int | None]
     created_at: Mapped[datetime]                      # when it was added
     file: Mapped[File] = relationship()
 

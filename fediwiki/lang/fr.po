@@ -1101,11 +1101,11 @@ msgid "Front page"
 msgstr "Accueil"
 
 # ---- file.html
-msgid "added {when} by {value}"
-msgstr "ajoutée {when} par {value}"
+msgid "added {when} by {uploader}"
+msgstr "ajoutée {when} par {uploader}"
 
-msgid "added by {value}"
-msgstr "ajoutée par {value}"
+msgid "added by {uploader}"
+msgstr "ajoutée par {uploader}"
 
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
 msgstr "Pour la montrer dans une page : <code>[[File:{name}|Une légende]]</code>, ou à droite sur 300 pixels de large : <code2>[[File:{name2}|300px|right|Une légende]]</code2>"
@@ -1140,9 +1140,6 @@ msgstr "Fichier"
 msgid "The same kind of file, {value}, up to {picture_limit}."
 msgstr "Le même type de fichier, {value}, jusqu'à {picture_limit}."
 
-msgid "Who made it, and its licence"
-msgstr "Son auteur et sa licence"
-
 msgid "Replace"
 msgstr "Remplacer"
 
@@ -1172,9 +1169,6 @@ msgstr "Supprimer l'image"
 
 msgid "All pictures"
 msgstr "Toutes les images"
-
-msgid "someone"
-msgstr "quelqu'un"
 
 msgid "whoever added it"
 msgstr "la personne qui l'a ajoutée"
@@ -1210,20 +1204,23 @@ msgstr "Aucune pour l'instant."
 msgid "There are more. <a>All pictures on {domain}</a>"
 msgstr "Il y en a d'autres. <a>Toutes les images sur {domain}</a>"
 
-msgid "Add a picture"
-msgstr "Ajouter une image"
+msgid "Add pictures"
+msgstr "Ajouter des images"
 
-msgid "JPEG, PNG, GIF or WebP, up to {picture_limit}. Details hidden in the file, such as where it was taken, are removed."
-msgstr "JPEG, PNG, GIF ou WebP, jusqu'à {picture_limit}. Les détails cachés dans le fichier, comme le lieu de la prise de vue, sont retirés."
+msgid "Files"
+msgstr "Fichiers"
 
-msgid "Taken from the file if empty"
-msgstr "Pris du fichier si vide"
+msgid "One or several: JPEG, PNG, GIF or WebP, up to {picture_limit} each. Details hidden in a file, such as where it was taken, are removed."
+msgstr "Une ou plusieurs : JPEG, PNG, GIF ou WebP, jusqu’à {picture_limit} chacune. Les détails cachés dans un fichier, comme le lieu de la prise de vue, sont retirés."
+
+msgid "Taken from each file if empty"
+msgstr "Tiré de chaque fichier si vide"
 
 msgid "Name"
 msgstr "Nom"
 
-msgid "My own photo, CC BY-SA 4.0"
-msgstr "Ma propre photo, CC BY-SA 4.0"
+msgid "A name you give to several pictures is numbered: loaf_1, loaf_2 and so on."
+msgstr "Un nom donné à plusieurs images est numéroté : miche_1, miche_2, etc."
 
 msgid "It's sent to {domain}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures."
 msgstr "Elle est envoyée à {domain}, qui décide de l'accepter ou non. Si les nouveaux y sont examinés, vos premières modifications doivent être approuvées avant que vous puissiez ajouter des images."
@@ -1720,6 +1717,33 @@ msgstr "Visible seulement par la personne elle-même, la modération de ce sous-
 msgid "You edit anonymously, but this will show your name."
 msgstr "Vous modifiez anonymement, mais ceci montrera votre nom."
 
+msgid "Empty if you made it yourself"
+msgstr "Vide si vous l’avez faite vous-même"
+
+msgid "Who made it, and its licence"
+msgstr "Son auteur et sa licence"
+
+msgid "Left empty, it's credited to you and shared under the subwiki's licence, {license}."
+msgstr "Laissé vide, il vous est attribué et partagé sous la licence du sous-wiki, {license}."
+
+msgid "Made by Anonymous"
+msgstr "Faite par Anonymous"
+
+msgid "Then the credit says “Anonymous”, followed by what you wrote above, such as where it's from."
+msgstr "Le crédit indique alors « Anonymous », suivi de ce que vous avez écrit au-dessus, comme sa provenance."
+
+msgid "{domain} only takes pictures from people it can tell apart, so it will still say that you added it."
+msgstr "{domain} ne prend que les images de personnes qu’il peut distinguer, donc il sera quand même indiqué que vous l’avez ajoutée."
+
+msgid "It won't say who added it either. Only you, the subwiki's moderators and this server's admins can see that."
+msgstr "Il ne sera pas non plus indiqué qui l’a ajoutée. Seuls vous, les modérateurs du sous-wiki et les admins de ce serveur peuvent le voir."
+
+msgid "This subwiki doesn't take anonymous edits, so it will still say that you added it."
+msgstr "Ce sous-wiki n’accepte pas les modifications anonymes, donc il sera quand même indiqué que vous l’avez ajoutée."
+
+msgid "Only whoever added it, this subwiki's moderators and this server's admins can see this"
+msgstr "Seuls la personne qui l’a ajoutée, les modérateurs de ce sous-wiki et les admins de ce serveur peuvent voir ceci"
+
 msgid "This version is from before the fork. It's copied from the original."
 msgstr "Cette version date d'avant le fork. Elle est copiée de l'original."
 
@@ -1770,6 +1794,12 @@ msgstr "En ligne"
 
 msgid "Withdrawn"
 msgstr "Retirée"
+
+msgid "Anonymous"
+msgstr "Anonyme"
+
+msgid "someone"
+msgstr "quelqu'un"
 
 msgid "Anonymously, as you chose."
 msgstr "Anonymement, comme vous l'avez choisi."
@@ -3050,10 +3080,6 @@ msgstr "Il n'y a rien à signaler de cette personne."
 msgid "You can't block yourself."
 msgstr "Vous ne pouvez pas vous bloquer vous-même."
 
-# ---- models.py
-msgid "Anonymous"
-msgstr "Anonyme"
-
 # ---- network.py
 msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
 msgstr "Cette plage est trop large : /{n4} au plus, ou /{n6} en IPv6."
@@ -3381,9 +3407,6 @@ msgstr "{title} est importé, avec son historique et ses auteurs."
 msgid "Changes to {page}, in {title}"
 msgstr "Changements de {page}, dans {title}"
 
-msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
-msgstr "Ajoutée. Mettez [[File:{name}|Une légende]] dans une page pour la montrer."
-
 msgid "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."
 msgstr "Remplacée, dans toutes les pages qui la montrent. Les navigateurs montrent peut-être encore l'ancienne pendant quelques minutes."
 
@@ -3417,8 +3440,19 @@ msgstr "Envoyé. Un admin de ce serveur l'examinera avant l'import."
 msgid "There's no such picture."
 msgstr "Cette image n'existe pas."
 
-msgid "{name} is on its way to {server}."
-msgstr "{name} est en route vers {server}."
+msgid "Choose a picture to add."
+msgstr "Choisissez une image à ajouter."
+
+msgid "You can add up to {n} pictures at once."
+msgstr "Vous pouvez ajouter jusqu’à {n} images à la fois."
+
+msgid "{names} is on its way to {server}."
+msgid_plural "{names} are on its way to {server}."
+msgstr[0] "{names} est en route vers {server}."
+msgstr[1] "{names} sont en route vers {server}."
+
+msgid "Not added: {problem}"
+msgstr "Non ajoutée : {problem}"
 
 msgid "{server} can't be reached right now. Try again in a minute."
 msgstr "{server} est injoignable pour le moment. Réessayez dans une minute."
@@ -3546,6 +3580,9 @@ msgstr "Dites sous quelle licence est le texte du wiki. Elle est en général en
 msgid "There's no such subwiki here"
 msgstr "Ce sous-wiki n'existe pas ici"
 
+msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
+msgstr "Ajoutée. Mettez [[File:{name}|Une légende]] dans une page pour la montrer."
+
 msgid "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
 msgstr "Enregistré. Quelqu'un d'autre avait changé la page entre-temps, vos changements ont donc été réunis avec les siens."
 
@@ -3563,6 +3600,9 @@ msgstr "Réessayez plus tard."
 
 msgid "Log in, or try again later."
 msgstr "Connectez-vous, ou réessayez plus tard."
+
+msgid "Added {names}. Put [[File:{name}|A caption]] in a page to show one."
+msgstr "{names} ajoutées. Mettez [[File:{name}|Une légende]] dans une page pour en afficher une."
 
 msgid "That version's text couldn't be fetched: {why}."
 msgstr "Le texte de cette version n'a pas pu être récupéré : {why}."

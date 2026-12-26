@@ -12,7 +12,7 @@ from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
 from . import wikis
-from .models import Edit, Revision, User, Wiki
+from .models import Edit, File, FileVersion, Revision, User, Wiki
 
 NOT_HERE = "This subwiki doesn't take anonymous edits."
 
@@ -52,6 +52,17 @@ def written_by(who: User) -> ColumnElement[bool]:
 def real_author_id(db: Session, revision: Revision) -> int:
     """For what must not tell them about their own edit."""
     return db.scalar(select(Edit.author_id).where(Edit.ap_id == revision.edit_ap_id, Edit.anonymous)) or revision.author_id
+
+
+def reveal_pictures(db: Session, viewer: User | None, wiki: Wiki, pictures: Iterable[File | FileVersion]) -> None:
+    """Set `adder` on those added anonymously whose real uploader this person may know: themselves, admins and the
+    subwiki's moderators, as for edits."""
+    hidden = [p for p in pictures if getattr(p, "added_by", None)]
+    if not hidden or viewer is None or viewer.suspended or viewer.deleted:
+        return
+    everyone = viewer.is_admin or wikis.can_moderate(db, viewer, wiki)
+    for p in hidden:
+        p.adder = db.get(User, p.added_by) if everyone or p.added_by == viewer.id else None
 
 
 def allowed(user: User | None, wiki: Wiki) -> bool:

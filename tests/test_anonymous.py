@@ -82,7 +82,7 @@ def test_it_stays_ticked(four):
     assert "Anonymously, as you chose" in bob.get(f"/rev/{one.revision_id}")
     assert bob.post(f"/page/{one.id}/revert", number="1").status_code == 303        # a button does as they chose
     assert page_of(w, "One").revision.author_id == shared().id and page_of(w, "One").revision.number == 3
-    for path in (f"/page/{one.id}/fork", f"/page/{one.id}/talk", f"/wiki/{w}/files"):
+    for path in (f"/page/{one.id}/fork", f"/page/{one.id}/talk"):          # pictures have a box of their own
         assert "this will show your name" in bob.get(path) and "this will show your name" not in ann.get(path), path
     bob.edit(one.id, "z", title="One")                                             # unticked
     assert bob.name in ann.get(f"/w/{w}/One") and not ticked(bob.get(f"/page/{one.id}/edit"))
@@ -244,3 +244,39 @@ def test_no_older_attempt_gives_it_away(four):
         assert editing.propose(s, who, wiki, None, "New", "x", replaces=first, anonymous=True).replaces is None
         assert editing.propose(s, who, wiki, None, "Newer", "x", replaces=first).replaces == first.ap_id
         assert pages.find(s, wiki, "New").revision.author_id == accounts.anonymous(s).id
+
+
+def test_anonymous_pictures(four, make_client):  # noqa: F811
+    from PIL import Image
+    root, ann, bob, eve = four
+    w, guest = ann.wiki("anon_pics"), make_client()
+
+    def send(who, path, name, colour="red", **data):
+        out = io.BytesIO()
+        Image.new("RGB", (40, 30), colour).save(out, "JPEG")
+        return who.post(path, page=f"/wiki/{w}/files", files={"picture": (name, out.getvalue(), "image/jpeg")}, **data)
+    assert send(bob, f"/wiki/{w}/files", "hidden.jpg", anonymous="1").status_code == 303
+    with db() as s:
+        from fediwiki import wikis
+        file = wikis.find_file(s, wikis.find(s, w), "hidden.jpg")
+        assert file.uploader.startswith(f"{shared().username}@") and file.credit == "Anonymous, CC BY-SA 4.0"
+    places = (f"/wiki/{w}/files", f"/wiki/{w}/file/hidden.jpg")
+    for path in places:
+        assert bob.name not in eve.get(path) and bob.name not in guest.get(path).text, path
+        assert "Anonymous" in eve.get(path)
+        for who in (root, ann, bob):                                    # an admin, the moderator, and who it was
+            assert f'/u/{bob.name}">{bob.name}</a></span>' in who.get(path), (who.name, path)
+    assert bob.name not in guest.get(f"/files/{w}/", headers=AP).text
+    assert send(eve, f"/wiki/{w}/file/hidden.jpg", "x.jpg", "green", credit="Eve").status_code == 403
+    assert send(bob, f"/wiki/{w}/file/hidden.jpg", "x.jpg", "blue", anonymous="1").status_code == 303    # still his to replace
+    html = eve.get(f"/wiki/{w}/file/hidden.jpg")
+    assert bob.name not in html and "What it was before" in html
+    assert send(bob, f"/wiki/{w}/files", "named.jpg").status_code == 303
+    assert f"by {bob.name}" in eve.get(f"/wiki/{w}/file/named.jpg").replace(f'<a class="person" href="/u/{bob.name}">', "by ")
+
+    ann.post(f"/wiki/{w}/settings", title="Pics", policy="open", talk="wikis", named="1")
+    assert "will still say that you added it" in bob.get(f"/wiki/{w}/files")
+    send(bob, f"/wiki/{w}/files", "shown.jpg", anonymous="1")
+    with db() as s:
+        file = wikis.find_file(s, wikis.find(s, w), "shown.jpg")
+        assert file.uploader.startswith(f"{bob.name}@") and file.added_by is None and file.credit.startswith("Anonymous")

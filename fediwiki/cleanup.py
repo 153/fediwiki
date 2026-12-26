@@ -105,7 +105,8 @@ def plan(db: Session, who: User, wiki: Wiki | None, days: str) -> Plan:
     found.forks = limited(select(Version).join(Page, Version.page_id == Page.id).where(
         here, Version.author_id == who.id, Version.status != "hidden", Version.created_at > since), Version)
     counted = dict(db.execute(select(File.wiki_id, func.count()).where(
-        File.wiki_id.in_(places), File.uploader == f"{who.username}@{who.domain}", File.created_at > since).group_by(File.wiki_id)).all())
+        File.wiki_id.in_(places), ((File.uploader == f"{who.username}@{who.domain}") & File.added_by.is_(None)) | (File.added_by == who.id),
+        File.created_at > since).group_by(File.wiki_id)).all())
     found.pictures = [(w, counted[w.id]) for w in wikis.local_wikis(db) if w.id in counted]
     return found
 

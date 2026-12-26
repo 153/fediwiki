@@ -1088,11 +1088,11 @@ msgid "Front page"
 msgstr "Halaman depan"
 
 # ---- file.html
-msgid "added {when} by {value}"
-msgstr "ditambahkan {when} oleh {value}"
+msgid "added {when} by {uploader}"
+msgstr "ditambahkan {when} oleh {uploader}"
 
-msgid "added by {value}"
-msgstr "ditambahkan oleh {value}"
+msgid "added by {uploader}"
+msgstr "ditambahkan oleh {uploader}"
 
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
 msgstr "Untuk menampilkannya di halaman: <code>[[File:{name}|Keterangan]]</code>, atau selebar 300 piksel di kanan: <code2>[[File:{name2}|300px|right|Keterangan]]</code2>"
@@ -1127,9 +1127,6 @@ msgstr "Berkas"
 msgid "The same kind of file, {value}, up to {picture_limit}."
 msgstr "Jenis berkas yang sama, {value}, hingga {picture_limit}."
 
-msgid "Who made it, and its licence"
-msgstr "Siapa pembuatnya, dan lisensinya"
-
 msgid "Replace"
 msgstr "Ganti"
 
@@ -1159,9 +1156,6 @@ msgstr "Hapus gambar"
 
 msgid "All pictures"
 msgstr "Semua gambar"
-
-msgid "someone"
-msgstr "seseorang"
 
 msgid "whoever added it"
 msgstr "orang yang menambahkannya"
@@ -1197,20 +1191,23 @@ msgstr "Belum ada."
 msgid "There are more. <a>All pictures on {domain}</a>"
 msgstr "Masih ada lagi. <a>Semua gambar di {domain}</a>"
 
-msgid "Add a picture"
+msgid "Add pictures"
 msgstr "Tambahkan gambar"
 
-msgid "JPEG, PNG, GIF or WebP, up to {picture_limit}. Details hidden in the file, such as where it was taken, are removed."
-msgstr "JPEG, PNG, GIF, atau WebP, hingga {picture_limit}. Rincian tersembunyi dalam berkas, seperti lokasi pengambilan, dihapus."
+msgid "Files"
+msgstr "Berkas"
 
-msgid "Taken from the file if empty"
-msgstr "Diambil dari berkas jika kosong"
+msgid "One or several: JPEG, PNG, GIF or WebP, up to {picture_limit} each. Details hidden in a file, such as where it was taken, are removed."
+msgstr "Satu atau beberapa: JPEG, PNG, GIF, atau WebP, masing-masing hingga {picture_limit}. Detail yang tersembunyi dalam berkas, seperti tempat pengambilannya, dihapus."
+
+msgid "Taken from each file if empty"
+msgstr "Diambil dari tiap berkas jika kosong"
 
 msgid "Name"
 msgstr "Nama"
 
-msgid "My own photo, CC BY-SA 4.0"
-msgstr "Foto saya sendiri, CC BY-SA 4.0"
+msgid "A name you give to several pictures is numbered: loaf_1, loaf_2 and so on."
+msgstr "Nama yang diberikan untuk beberapa gambar diberi nomor: roti_1, roti_2, dan seterusnya."
 
 msgid "It's sent to {domain}, which decides whether to take it. If newcomers are reviewed there, your first edits have to be approved before you can add pictures."
 msgstr "Gambar ini dikirim ke {domain}, yang memutuskan apakah menerimanya. Jika pendatang baru ditinjau di sana, beberapa suntingan pertama Anda harus disetujui dulu sebelum Anda bisa menambahkan gambar."
@@ -1705,6 +1702,33 @@ msgstr "Hanya penulisnya, moderator subwiki ini, dan admin server ini yang bisa 
 msgid "You edit anonymously, but this will show your name."
 msgstr "Anda menyunting secara anonim, tetapi yang ini akan menampilkan nama Anda."
 
+msgid "Empty if you made it yourself"
+msgstr "Kosongkan jika Anda sendiri yang membuatnya"
+
+msgid "Who made it, and its licence"
+msgstr "Siapa pembuatnya, dan lisensinya"
+
+msgid "Left empty, it's credited to you and shared under the subwiki's licence, {license}."
+msgstr "Jika dikosongkan, gambar ini dikreditkan kepada Anda dan dibagikan dengan lisensi subwiki, {license}."
+
+msgid "Made by Anonymous"
+msgstr "Dibuat oleh Anonymous"
+
+msgid "Then the credit says “Anonymous”, followed by what you wrote above, such as where it's from."
+msgstr "Kredit lalu bertuliskan “Anonymous”, diikuti apa yang Anda tulis di atas, misalnya asalnya."
+
+msgid "{domain} only takes pictures from people it can tell apart, so it will still say that you added it."
+msgstr "{domain} hanya menerima gambar dari orang yang bisa dibedakannya, jadi tetap akan tertulis bahwa Anda yang menambahkannya."
+
+msgid "It won't say who added it either. Only you, the subwiki's moderators and this server's admins can see that."
+msgstr "Juga tidak akan tertulis siapa yang menambahkannya. Hanya Anda, moderator subwiki, dan admin server ini yang bisa melihatnya."
+
+msgid "This subwiki doesn't take anonymous edits, so it will still say that you added it."
+msgstr "Subwiki ini tidak menerima suntingan anonim, jadi tetap akan tertulis bahwa Anda yang menambahkannya."
+
+msgid "Only whoever added it, this subwiki's moderators and this server's admins can see this"
+msgstr "Hanya yang menambahkannya, moderator subwiki ini, dan admin server ini yang bisa melihat ini"
+
 msgid "This version is from before the fork. It's copied from the original."
 msgstr "Versi ini dibuat sebelum fork. Versi ini disalin dari aslinya."
 
@@ -1755,6 +1779,12 @@ msgstr "Tayang"
 
 msgid "Withdrawn"
 msgstr "Ditarik kembali"
+
+msgid "Anonymous"
+msgstr "Anonim"
+
+msgid "someone"
+msgstr "seseorang"
 
 msgid "Anonymously, as you chose."
 msgstr "Secara anonim, sesuai pilihan Anda."
@@ -3026,10 +3056,6 @@ msgstr "Tidak ada yang bisa dilaporkan dari orang ini."
 msgid "You can't block yourself."
 msgstr "Anda tidak bisa memblokir diri sendiri."
 
-# ---- models.py
-msgid "Anonymous"
-msgstr "Anonim"
-
 # ---- network.py
 msgid "That range is too wide: at most /{n4}, or /{n6} for IPv6."
 msgstr "Rentang itu terlalu lebar: paling banyak /{n4}, atau /{n6} untuk IPv6."
@@ -3343,9 +3369,6 @@ msgstr "{title} sudah diimpor, beserta riwayat dan nama penulisnya."
 msgid "Changes to {page}, in {title}"
 msgstr "Perubahan pada {page}, di {title}"
 
-msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
-msgstr "Ditambahkan. Tulis [[File:{name}|Keterangan]] di halaman untuk menampilkannya."
-
 msgid "Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."
 msgstr "Sudah diganti, di setiap halaman yang menampilkannya. Peramban mungkin masih menampilkan yang lama selama beberapa menit."
 
@@ -3379,8 +3402,18 @@ msgstr "Terkirim. Admin server ini akan memeriksanya sebelum diimpor."
 msgid "There's no such picture."
 msgstr "Gambar itu tidak ada."
 
-msgid "{name} is on its way to {server}."
-msgstr "{name} sedang menuju {server}."
+msgid "Choose a picture to add."
+msgstr "Pilih gambar untuk ditambahkan."
+
+msgid "You can add up to {n} pictures at once."
+msgstr "Anda bisa menambahkan hingga {n} gambar sekaligus."
+
+msgid "{names} is on its way to {server}."
+msgid_plural "{names} are on its way to {server}."
+msgstr[0] "{names} sedang dikirim ke {server}."
+
+msgid "Not added: {problem}"
+msgstr "Tidak ditambahkan: {problem}"
 
 msgid "{server} can't be reached right now. Try again in a minute."
 msgstr "{server} sedang tidak bisa dihubungi. Coba lagi sebentar lagi."
@@ -3508,6 +3541,9 @@ msgstr "Sebutkan lisensi teks wiki itu. Biasanya tertulis di bagian bawah halama
 msgid "There's no such subwiki here"
 msgstr "Subwiki itu tidak ada di sini"
 
+msgid "Added. Put [[File:{name}|A caption]] in a page to show it."
+msgstr "Ditambahkan. Tulis [[File:{name}|Keterangan]] di halaman untuk menampilkannya."
+
 msgid "Saved. Someone else had changed the page meanwhile, so your changes were combined with theirs."
 msgstr "Tersimpan. Orang lain sudah mengubah halaman itu sementara ini, jadi perubahan Anda digabungkan dengan perubahannya."
 
@@ -3525,6 +3561,9 @@ msgstr "Coba lagi nanti."
 
 msgid "Log in, or try again later."
 msgstr "Masuklah, atau coba lagi nanti."
+
+msgid "Added {names}. Put [[File:{name}|A caption]] in a page to show one."
+msgstr "{names} ditambahkan. Tulis [[File:{name}|Keterangan]] di halaman untuk menampilkan salah satunya."
 
 msgid "That version's text couldn't be fetched: {why}."
 msgstr "Teks versi itu tidak bisa diambil: {why}."

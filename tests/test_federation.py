@@ -988,7 +988,6 @@ def test_32_adding_a_picture_from_elsewhere(servers, ann, bob, eve):
     w = ann.wiki("snaps")
     assert "None yet" in bob.get(f"/wiki/{w}/files")
     photo = picture()
-    assert send_picture(bob, f"/wiki/{w}/files", photo, credit="").status_code == 400
     assert send_picture(bob, f"/wiki/{w}/files", b"not a picture").status_code == 400
     assert send_picture(bob, f"/wiki/{w}/files", photo, name="My loaf").status_code == 303
     offer = settled_picture(bob, "accepted")

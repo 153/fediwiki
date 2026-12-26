@@ -396,6 +396,32 @@ def test_font_for_sjis_art(people):
     assert r.status_code == 200 and r.content[:4] == b"wOF2" and "font-src 'self'" in r.headers["content-security-policy"]
 
 
+def test_several_pictures_at_once(people):
+    ann = people("ann")
+    w = ann.wiki("snaps")
+
+    def send(*names, **data):
+        return ann.post(f"/wiki/{w}/files", files=[("picture", (n, picture(), "image/jpeg")) for n in names], **data)
+
+    def credit(name):
+        from fediwiki import wikis
+        with db() as s:
+            file = wikis.find_file(s, wikis.find(s, w), name)
+            return file.credit.replace(file.uploader.split("@")[0], "ann")
+    assert send("a.jpg", "b.jpg").status_code == 303
+    assert credit("a.jpg") == credit("b.jpg") == "ann (@ann@testserver), CC BY-SA 4.0"
+    send("c.jpg", "d.jpg", name="Loaf", anonymous="1")
+    assert credit("Loaf_1.jpg") == credit("Loaf_2.jpg") == "Anonymous, CC BY-SA 4.0"
+    send("e.jpg", credit="From an old forum", anonymous="1")
+    assert credit("e.jpg") == "Anonymous, From an old forum"
+    send("f.jpg", credit="Bob, CC0")
+    assert credit("f.jpg") == "Bob, CC0"
+    r = send("a.jpg", "g.jpg")                      # one of them is there already
+    html = ann.get(f"/wiki/{w}/files")
+    assert r.status_code == 303 and "g.jpg" in html and "Not added: a.jpg" in html
+    assert send(*[f"{n}.jpg" for n in range(21)]).status_code == 400
+
+
 def test_pictures_and_download(people):
     ann, bob = people("ann"), people("bob")
     w = ann.wiki("nine")
@@ -805,7 +831,7 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 14
+    assert SCHEMA_VERSION == 15
     with old.begin() as conn:
         for table in ("signups", "address_bans", "messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
@@ -817,7 +843,7 @@ def test_upgrading(tmp_path):
                                           "fork_number", "fork_title", "fork_wiki", "index_again")),
                                ("roles", ("until",)), ("revisions", ("hidden", "minor")), ("edits", ("flag", "minor", "anonymous")),
                                ("users", ("last_seen_at", "message_policy", "alerts_seen_at", "language", "last_address", "anonymous", "hides_name")), ("deliveries", ("message_id",)),
-                               ("imports", ("license",))):
+                               ("imports", ("license",)), ("files", ("added_by",))):
             for column in columns:
                 conn.exec_driver_sql(f"ALTER TABLE {table} DROP COLUMN {column}")
         conn.exec_driver_sql("INSERT INTO wikis (id, name, domain, local, ap_id, title, description, license, edit_policy, protocol, "

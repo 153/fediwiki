@@ -14,6 +14,15 @@
 {# For those who edit anonymously, beside what isn't. #}
 {% macro named(user) %}{% if user and user.hides_name %}<p class="hint spaced">You edit anonymously, but this will show your name.</p>{% endif %}{% endmacro %}
 
+{% macro credit_fields(wiki, value="") %}<label>Who made it, and its licence <input name="credit" maxlength="300" value="{{ value }}" placeholder="Empty if you made it yourself"></label>
+  <p class="hint">Left empty, it's credited to you and shared under the subwiki's licence, {{ wiki.license|license_name }}.</p>
+  <label class="choice"><input type="checkbox" name="anonymous" value="1"> Made by Anonymous</label>
+  <p class="hint">Then the credit says “Anonymous”, followed by what you wrote above, such as where it's from.
+  {% if not wiki.local %}{{ wiki.domain }} only takes pictures from people it can tell apart, so it will still say that you added it.{% elif wiki.anonymous_edits %}It won't say who added it either. Only you, the subwiki's moderators and this server's admins can see that.{% else %}This subwiki doesn't take anonymous edits, so it will still say that you added it.{% endif %}</p>{% endmacro %}
+
+{# Who added a picture. If it was anonymous, who it really was, where the reader may know: see anonymity.py. #}
+{% macro uploader(f) %}{{ tr('Anonymous') if f.added_by else f.uploader or tr('someone') }}{% if f.adder %} <span class="mark" title="Only whoever added it, this subwiki's moderators and this server's admins can see this">{{ person(f.adder) }}</span>{% endif %}{% endmacro %}
+
 {% macro put_back(user, wiki) %}{% if user.hides_name %} <span class="meta">{{ tr('Anonymously, as you chose.') if wiki.anonymous_edits else tr("This will show your name: this subwiki doesn't take anonymous edits.") }}</span>{% endif %}{% endmacro %}
 
 {% macro address(w) %}<span class="address copy">!{{ w.name }}<span class="at">@{{ w.domain }}</span></span>{% endmacro %}

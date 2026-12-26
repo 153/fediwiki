@@ -596,14 +596,43 @@ def read_picture(data: bytes, credit: str) -> tuple[bytes, str, str, str]:
     return *clean_image(data), credit
 
 
-def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str, commit: bool = True) -> File:
+def picture_credit(user: User, wiki: Wiki, credit: str, anonymous: bool = False) -> str:
+    """What a picture from this person says about who made it. Left empty, they made it themselves and share it under
+    the subwiki's licence. With `anonymous` the maker isn't named, and what they wrote, such as where it's from, follows."""
+    credit, license = clean_line(credit, 300), license_name(wiki.license)
+    if anonymous:
+        return clean_line(f"Anonymous, {credit or license}", 300)
+    return credit or clean_line(f"{user.display_name or user.username} (@{user.username}@{user.domain}), {license}", 300)
+
+
+def _added_as(db: Session, user: User, wiki: Wiki, anonymous: bool) -> tuple[str, int | None]:
+    """The uploader a picture names, and who it really was if that's someone else: as for edits, the server's anonymous
+    account, where the subwiki takes anonymous edits. Not for subwikis elsewhere: they take pictures at once, so they
+    don't take them from an account that can't be told apart from everyone else's."""
+    if anonymous and wiki.anonymous_edits and wiki.local:
+        from .accounts import anonymous as stand_in
+        return f"{stand_in(db).username}@{user.domain}", user.id
+    return f"{user.username}@{user.domain}", None
+
+
+def added_it(user: User | None, file: File | FileVersion) -> bool:
+    """Whether this person added it, named or not."""
+    if user is None:
+        return False
+    added_by = getattr(file, "added_by", None)              # a picture on another server doesn't say
+    return added_by == user.id if added_by else file.uploader == f"{user.username}@{user.domain}"
+
+
+def add_file(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str, commit: bool = True,
+             anonymous: bool = False) -> File:
     data, media_type, ext, credit = _take_picture(db, user, wiki, data, credit)
     name = file_name(name, ext)
     if find_file(db, wiki, name):
         raise ServiceError(tr("There's already a picture called {name}. Pick another name, or open that one to replace it.",
                               name=name))
+    uploader, added_by = _added_as(db, user, wiki, anonymous)
     file = File(wiki_id=wiki.id, name=name, media_type=media_type, data=data, size=len(data), credit=credit,
-                uploader=f"{user.username}@{user.domain}")
+                uploader=uploader, added_by=added_by)
     db.add(file)
     db.flush()
     if commit:
@@ -637,10 +666,11 @@ def can_replace(db: Session, user: User | None, wiki: Wiki, file: File) -> bool:
     """Whoever added it, and people with a role here. It may be on a locked page, so not just anyone."""
     if user is None or not wiki.local or user.suspended or is_banned(db, wiki, user):
         return False
-    return is_trusted(db, wiki, user) or (file.uploader == f"{user.username}@{user.domain}" and not needs_review(db, wiki, user))
+    return is_trusted(db, wiki, user) or (added_it(user, file) and not needs_review(db, wiki, user))
 
 
-def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str, commit: bool = True) -> None:
+def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, credit: str, commit: bool = True,
+                 anonymous: bool = False) -> None:
     """Put another picture in its place, on every page that shows it. The old one is kept."""
     if not can_replace(db, user, wiki, file):
         raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can replace it."), 403)
@@ -648,7 +678,7 @@ def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, c
     check_same_kind(file.name, file.media_type, media_type)
     if data == file.data:
         raise ServiceError(tr("That's the picture that's there already."))
-    _change_file(db, file, data, credit, f"{user.username}@{user.domain}")
+    _change_file(db, file, data, credit, *_added_as(db, user, wiki, anonymous))
     log(db, wiki, user, "replaced a picture", file.name)
     if commit:
         db.commit()
@@ -660,11 +690,12 @@ def check_same_kind(name: str, old: str, new: str) -> None:
         raise ServiceError(tr("{name} is a {kind} picture, so what replaces it has to be one too.", name=name, kind=kind))
 
 
-def _change_file(db: Session, file: File, data: bytes, credit: str, uploader: str) -> None:
+def _change_file(db: Session, file: File, data: bytes, credit: str, uploader: str, added_by: int | None) -> None:
     db.add(FileVersion(file_id=file.id, data=file.data, size=file.size, credit=file.credit, uploader=file.uploader,
-                       created_at=file.created_at))
+                       added_by=file.added_by, created_at=file.created_at))
     db.execute(delete(Thumb).where(Thumb.file_id == file.id))
-    file.data, file.size, file.credit, file.uploader, file.created_at = data, len(data), credit, uploader, utcnow()
+    file.data, file.size, file.credit, file.created_at = data, len(data), credit, utcnow()
+    file.uploader, file.added_by = uploader, added_by
     db.flush()
 
 
@@ -677,9 +708,9 @@ def put_back_file(db: Session, user: User, wiki: Wiki, version: FileVersion) -> 
     file = version.file
     if not can_replace(db, user, wiki, file):
         raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can do that."), 403)
-    data, credit, uploader = version.data, version.credit, version.uploader
+    data, credit, uploader, added_by = version.data, version.credit, version.uploader, version.added_by
     db.delete(version)
-    _change_file(db, file, data, credit, uploader)
+    _change_file(db, file, data, credit, uploader, added_by)
     log(db, wiki, user, "put back an older version of a picture", file.name)
     db.commit()
 

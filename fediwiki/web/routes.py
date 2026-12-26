@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from urllib.parse import quote
 
@@ -418,6 +419,7 @@ def picture(request: Request, name: str, filename: str, width: int = 0, version:
 def list_files(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     files = wikis.files(db, wiki) if wiki.local else _pictures_elsewhere(request, db, wiki, user)
+    anonymity.reveal_pictures(db, user, wiki, files or [])
     return render(request, "files.html", user, files=files, unreachable=files is None,
                   more=not wiki.local and len(files or []) >= remote.MAX_LISTED, offers=pictures.unsettled(db, user, wiki),
                   **wiki_context(db, wiki, user))
@@ -437,18 +439,45 @@ def _pictures_elsewhere(request: Request, db: Session, wiki: Wiki, user: User | 
     return remote.known_pictures(wiki)
 
 
+MAX_PICTURES = 20          # added at once
+
+
 @router.post("/wiki/{handle}/files", dependencies=FORM)
-def add_file(request: Request, handle: str, name: str = Form(""), credit: str = Form(""), picture: UploadFile = File(...),
-             user: User = Depends(require_user), db: Session = Depends(get_db)):
+def add_file(request: Request, handle: str, name: str = Form(""), credit: str = Form(""), anonymous: bool = Form(False),
+             picture: list[UploadFile] = File(...), user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """One picture or several, with the same credit. A name given for several is numbered."""
     wiki = find_wiki(request, db, handle, user)
-    data = picture.file.read(settings.upload_max_mb * 1_000_000 + 1)
-    if not wiki.local:
-        offer = pictures.offer(db, user, wiki, name or picture.filename or "", data, credit)
-        flash(request, tr("{name} is on its way to {server}.", name=offer.name, server=wiki.domain))
-        return go(f"/wiki/{wiki.handle}/files#yours")
-    file = wikis.add_file(db, user, wiki, name or picture.filename or "", data, credit)
-    flash(request, tr("Added. Put [[File:{name}|A caption]] in a page to show it.", name=file.name))
-    return go(f"/wiki/{wiki.handle}/files")
+    uploads = [p for p in picture if p.filename or p.size]
+    if not uploads:
+        raise ServiceError(tr("Choose a picture to add."))
+    if len(uploads) > MAX_PICTURES:
+        raise ServiceError(tr("You can add up to {n} pictures at once.", n=MAX_PICTURES))
+    credit = wikis.picture_credit(user, wiki, credit, anonymous)
+    stem = name.strip().rsplit(".", 1)[0] if re.search(r"\.(jpe?g|png|gif|webp)$", name.strip(), re.I) else name.strip()
+    added, problems = [], []
+    for n, upload in enumerate(uploads, 1):
+        data = upload.file.read(settings.upload_max_mb * 1_000_000 + 1)
+        called = (f"{stem}_{n}" if len(uploads) > 1 else stem) if stem else upload.filename or ""
+        try:
+            if wiki.local:
+                added.append(wikis.add_file(db, user, wiki, called, data, credit, anonymous=anonymous).name)
+            else:
+                added.append(pictures.offer(db, user, wiki, called, data, credit).name)
+        except ServiceError as e:
+            if len(uploads) == 1:
+                raise
+            db.rollback()
+            problems.append(f"{upload.filename or called}: {e.message}")
+    if not wiki.local and added:
+        flash(request, many("{names} is on its way to {server}.", "{names} are on its way to {server}.", len(added),
+                            names=joined(added), server=wiki.domain))
+    elif len(added) == 1:
+        flash(request, tr("Added. Put [[File:{name}|A caption]] in a page to show it.", name=added[0]))
+    elif added:
+        flash(request, tr("Added {names}. Put [[File:{name}|A caption]] in a page to show one.", names=joined(added), name=added[0]))
+    for problem in problems:
+        flash(request, tr("Not added: {problem}", problem=problem), "error")
+    return go(f"/wiki/{wiki.handle}/files" + ("#yours" if not wiki.local and added else ""))
 
 
 def _picture(db: Session, wiki: Wiki, name: str) -> Picture:
@@ -504,27 +533,29 @@ def one_file(request: Request, handle: str, name: str, user: User | None = Depen
     if wiki.local:
         file = _picture(db, wiki, name)
         versions, can_replace = wikis.file_versions(db, file), wikis.can_replace(db, user, wiki, file)
+        anonymity.reveal_pictures(db, user, wiki, [file, *versions])
     else:
         file = _picture_elsewhere(request, db, wiki, name, user)
         versions, can_replace = [], user is not None and bool(wiki.max_picture_bytes)        # its server knows who may
     return render(request, "file.html", user, file=file, versions=versions, can_replace=can_replace,
-                  mine=user is not None and file.uploader == f"{user.username}@{user.domain}",
+                  mine=wikis.added_it(user, file),
                   shown_on=pages.showing(db, wiki, file.name),
                   **wiki_context(db, wiki, user))
 
 
 @router.post("/wiki/{handle}/file/{name}", dependencies=FORM)
-def replace_file(request: Request, handle: str, name: str, credit: str = Form(""), picture: UploadFile = File(...),
-                 user: User = Depends(require_user), db: Session = Depends(get_db)):
+def replace_file(request: Request, handle: str, name: str, credit: str = Form(""), anonymous: bool = Form(False),
+                 picture: UploadFile = File(...), user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     data = picture.file.read(settings.upload_max_mb * 1_000_000 + 1)
+    credit = wikis.picture_credit(user, wiki, credit, anonymous)
     if not wiki.local:
         file = _picture_elsewhere(request, db, wiki, name, user)
         pictures.offer(db, user, wiki, "", data, credit, replaces=file.name)
         flash(request, tr("The new {name} is on its way to {server}.", name=file.name, server=wiki.domain))
         return go(f"/wiki/{wiki.handle}/files#yours")
     file = _picture(db, wiki, name)
-    wikis.replace_file(db, user, wiki, file, data, credit)
+    wikis.replace_file(db, user, wiki, file, data, credit, anonymous=anonymous)
     flash(request, tr("Replaced, on every page that shows it. Browsers may show the old one for a few minutes more."))
     return go(f"/wiki/{wiki.handle}/file/{quote(file.name)}")
 
