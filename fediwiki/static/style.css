@@ -168,7 +168,6 @@ footer.site a { color: inherit; }
 .side-menu img { max-width: 100%; height: auto; }
 .copy-note { margin: 0; font-size: .88rem; color: var(--faint); }
 .address { font-size: .9rem; color: var(--faint); overflow-wrap: anywhere; }
-.own-address { display: block; font-size: .9rem; overflow-wrap: anywhere; }
 .at { opacity: .8; }
 /* Without the script these are only text, so only the script's role makes them look clickable. */
 .copy[role=button] { position: relative; display: inline-block; max-width: 100%; cursor: pointer; }

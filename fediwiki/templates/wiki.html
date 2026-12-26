@@ -11,7 +11,6 @@
 {% block side %}
 <aside class="side" aria-label="{{ wiki.title }}">
   {{ address(wiki) }}
-  {% if own_address(wiki) %}<a class="own-address" href="{{ wiki_link(wiki) }}">{{ own_address(wiki) }}</a>{% endif %}
   {% if not wiki.local %}<p class="copy-note">A copy from <a href="{{ wiki.url }}" rel="noopener">{{ wiki.domain }}</a>, its home. You can read and edit it here.</p>{% endif %}
   <nav aria-label="This subwiki">
     <a href="{{ wiki.path }}">Front page</a>
