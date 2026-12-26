@@ -2542,6 +2542,12 @@ msgstr "### Mulai di sini&#10;- [[Tentang wiki ini]]&#10;- [[Resep]]"
 msgid "Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]]."
 msgstr "Tautan Anda sendiri untuk sisi setiap halaman, dalam teks wiki: judul dengan ###, dan daftar [[tautan]]."
 
+msgid "Custom CSS"
+msgstr "CSS khusus"
+
+msgid "Changes how every page of this subwiki looks, except this one. It can't load pictures, fonts or other files. Readers who chose high contrast don't get it."
+msgstr "Mengubah tampilan semua halaman subwiki ini, kecuali halaman ini. CSS tidak dapat memuat gambar, fon, atau berkas lain. Pembaca yang memilih kontras tinggi tidak mendapatkannya."
+
 msgid "name, or name@server"
 msgstr "nama, atau nama@server"
 
@@ -3604,6 +3610,12 @@ msgstr "Pilih salah satu warna."
 
 msgid "The menu is too long: at most {n} characters."
 msgstr "Menunya terlalu panjang: paling banyak {n} karakter."
+
+msgid "The CSS is too long: at most {n} characters."
+msgstr "CSS-nya terlalu panjang: paling banyak {n} karakter."
+
+msgid "The CSS can't load anything or have backslashes: leave out @import, url(), image() and \\."
+msgstr "CSS tidak boleh memuat apa pun atau berisi garis miring terbalik: hilangkan @import, url(), image(), dan \\."
 
 msgid "Pick how long it lasts."
 msgstr "Pilih berapa lama berlakunya."

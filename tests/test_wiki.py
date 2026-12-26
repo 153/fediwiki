@@ -811,6 +811,39 @@ def test_looks(people):
     assert re.search(r'class="wiki-badge"[^>]*>[A-Z]</a>', ann.get("/"))                    # without one, its first letter
 
 
+def test_custom_css(people):
+    from fediwiki import archive, wikis
+    from fediwiki.models import User
+    ann, bob = people("ann"), people("bob")
+    w = ann.wiki("styled")
+    ann.write(w, "Start", "x")
+    settings, look = f"/wiki/{w}/settings", f"/wiki/{w}/look"
+    sheet = f"/wiki/{w}/style.css"
+    assert sheet not in ann.get(f"/w/{w}") and ann.c.get(sheet).status_code == 404
+    css = "h1 > a::before { content: \"</style><b>\"; color: red }"
+    assert ann.post(look, page=settings, css=css).status_code == 303
+    link = re.search(r'<link rel="stylesheet" href="(' + re.escape(sheet) + r'\?v=\w+)">', bob.get(f"/w/{w}/Start"))[1]
+    r = bob.c.get(link)
+    assert r.headers["content-type"].startswith("text/css") and r.text == css + "\n"
+    assert sheet not in ann.get("/") and sheet not in ann.get(settings)          # only its pages, and never where it's changed
+    assert "&lt;/style&gt;" in ann.get(settings)
+    bob.c.cookies.set("theme", "contrast")
+    assert sheet not in bob.get(f"/w/{w}")
+    assert ann.c.get(f"/w/{w}", headers=AP).json()["css"] == css + "\n"
+    for bad in ("a { background: URL(//x.net) }", "@Import '//x.net';", "a { background: u\\72l(//x.net) }",
+                "a { background: -webkit-image-set('//x.net' 1x) }", "a { background: image('//x.net') }"):
+        assert ann.post(look, page=settings, css=bad).status_code == 400, bad
+        assert not wikis.safe_css(bad)
+    assert ann.post(look, page=settings, css="a" * 20_001).status_code == 413
+    assert bob.post(look, css="a {}").status_code == 403
+    assert ann.c.get(sheet).text == css + "\n"
+    with db() as s:
+        who = s.scalar(select(User).where(User.username == ann.name))
+        assert archive.restore(s, who, io.BytesIO(ann.c.get(f"/wiki/{w}/download").content), f"{w}2").css == css + "\n"
+    ann.post(look, page=settings)
+    assert sheet not in ann.get(f"/w/{w}") and ann.c.get(sheet).status_code == 404
+
+
 def test_upgrading(tmp_path):
     """A database from version 2 ends up like a new one."""
     from sqlalchemy import create_engine, inspect
@@ -831,13 +864,13 @@ def test_upgrading(tmp_path):
                     sorted((tuple(f["constrained_columns"]), f["referred_table"]) for f in i.get_foreign_keys(t)))
                 for t in i.get_table_names() if not t.startswith("page_index")}
     new, old = made("new.db"), made("old.db")
-    assert SCHEMA_VERSION == 15
+    assert SCHEMA_VERSION == 16
     with old.begin() as conn:
         for table in ("signups", "address_bans", "messages", "blocks", "reports", "picture_offers", "adoptions", "thumbs", "file_versions", "server_rules", "listings", "versions", "drafts", "alerts", "watches", "comments", "password_resets", "logos"):
             conn.exec_driver_sql(f"DROP TABLE {table}")
         conn.exec_driver_sql("DROP INDEX ix_pages_fork_of")
         conn.exec_driver_sql("DROP INDEX ix_pages_index_again")
-        for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "listed", "directory_url", "filters",
+        for table, columns in (("wikis", ("comment_policy", "logo_url", "accent", "menu", "css", "listed", "directory_url", "filters",
                                           "link_limit", "moved_to", "rename_policy", "max_picture_bytes", "language", "anonymous_edits")),
                                ("pages", ("comments_url", "talk_fetched_at", "locked_until", "fork_of", "fork_revision",
                                           "fork_number", "fork_title", "fork_wiki", "index_again")),

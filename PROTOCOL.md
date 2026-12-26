@@ -87,6 +87,7 @@ later examples leave out:
       "anonymous": "fw:anonymous",
       "accent": "fw:accent",
       "menu": "fw:menu",
+      "css": "fw:css",
       "hidden": "fw:hidden",
       "minor": "fw:minor",
       "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},
@@ -141,6 +142,7 @@ A `Group` actor, as in FEP-1b12, with:
   "anonymousEdits": true,
   "accent": "teal",
   "menu": {"content": "### Start here\n- [[Bread]]\n", "mediaType": "text/markdown"},
+  "css": "h1 { font-style: italic }\n",
   "icon": {"type": "Image", "mediaType": "image/png", "url": "https://a.net/logo/baking.png?v=5f0c"},
   "directory": "https://a.net/ap/directory"
 }
@@ -171,6 +173,9 @@ A `Group` actor, as in FEP-1b12, with:
   its logo. All are optional. `accent` is `red`, `orange`, `gold`, `green`, `teal`, `blue`, `violet`, `pink`
   or `grey`. It's a name and not a colour code, so that each server can pick a shade its readers can read.
   Receivers MUST ignore names they don't know.
+- `css` is an optional stylesheet for the subwiki's pages, at most 20,000 bytes. Class names differ between servers,
+  so it's a hint. Receivers MUST NOT use one that can load anything from an address (`url()`, `src()`, `image()`,
+  `image-set()`, `@import`, or any of them written with backslashes), since that could give away what's on a reader's page.
 - A server's other addresses are its own business. Only these properties say where things are.
 
 ### Page

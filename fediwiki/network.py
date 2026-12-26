@@ -89,7 +89,7 @@ def note_address(db: Session, user: User, address: str) -> None:
 # ---- visitors --------------------------------------------------------------------------------------
 
 _PAGES = ("/w/", "/wiki/", "/page/", "/rev/", "/u/", "/versions/", "/search", "/directory")
-_NOT_PAGES = ("/feed", "/download")
+_NOT_PAGES = ("/feed", "/download", "/style.css")
 
 
 def counts(method: str, path: str) -> bool:

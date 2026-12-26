@@ -58,6 +58,9 @@ We avoid "namespace": in MediaWiki that means a division inside one wiki (`Talk:
 - Each subwiki has a front page, logo, accent colour and sidebar menu. They show on every server it's read from.
   The colour is one of nine, each with a light and a dark shade that can be read in every theme. Readers who chose
   high contrast keep it.
+- A subwiki's moderators can add CSS of their own, which travels with it too. It can't load anything, so it can't tell
+  other servers about readers. It's left out for readers who chose high contrast, and on the subwiki's settings page, so
+  that CSS that hides everything can be taken out again.
 - If a subwiki's moderators have been away for 60 days, an active editor can ask an admin to take over.
 - Empty subwikis are left out of the directory.
 

@@ -52,6 +52,11 @@ PROTOCOL = 1
 ACCENTS = {"": "Each reader's own", "red": "Red", "orange": "Orange", "gold": "Gold", "green": "Green", "teal": "Teal",
            "blue": "Blue", "violet": "Violet", "pink": "Pink", "grey": "Grey"}      # the colours are in style.css
 MAX_MENU = 5000
+MAX_CSS = 20_000
+# What could load something from an address. With a selector like [value^=a], that would tell another server what's
+# on a reader's page, such as the token that protects their forms. No backslashes, since u\72l( is url( too.
+# Nor halves of characters, which can't be saved.
+_CSS_LOADS_RE = re.compile(r"[\\\ud800-\udfff]|@import|(?:url|src|image|image-set)\(", re.I)
 ROLES = {"moderator": "Moderator", "reviewer": "Trusted editor", "editor": "Approved editor", "banned": "Banned"}
 SERVER_RULES = {"hold": "always review their edits", "ban": "refuse their edits"}
 DURATIONS = {"": "until someone changes it", "1": "for a day", "7": "for a week", "30": "for a month", "90": "for three months",
@@ -190,7 +195,18 @@ def update(db: Session, user: User, wiki: Wiki, title: str, description: str, po
     outbound.wake()
 
 
-def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: bytes = b"", no_logo: bool = False) -> None:
+def safe_css(css: str) -> bool:
+    """Whether a stylesheet, from here or another server, can be shown to readers."""
+    return len(css.encode("utf-8", "replace")) <= MAX_CSS and not _CSS_LOADS_RE.search(css)
+
+
+def css_url(wiki: Wiki) -> str:
+    """Another address for each version, so browsers can keep it."""
+    return f"/wiki/{wiki.handle}/style.css?v={digest(wiki.css)[8:18]}" if wiki.css else ""
+
+
+def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: bytes = b"", no_logo: bool = False,
+             css: str = "") -> None:
     from .ap import outbound
     require_moderator(db, user, wiki)
     if accent not in ACCENTS:
@@ -198,6 +214,11 @@ def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: 
     menu = normalize_text(menu)
     if len(menu.encode()) > MAX_MENU:
         raise ServiceError(tr("The menu is too long: at most {n} characters.", n=MAX_MENU), 413)
+    css = normalize_text(css)
+    if len(css.encode()) > MAX_CSS:
+        raise ServiceError(tr("The CSS is too long: at most {n} characters.", n=MAX_CSS), 413)
+    if not safe_css(css):
+        raise ServiceError(tr("The CSS can't load anything or have backslashes: leave out @import, url(), image() and \\."))
     spam.check(db, user, menu, wiki.menu or "")
     if logo:
         if not settings.upload_max_mb:
@@ -209,7 +230,7 @@ def set_look(db: Session, user: User, wiki: Wiki, accent: str, menu: str, logo: 
         wiki.logo_url = None
         if (old := db.get(Logo, wiki.id)) is not None:
             db.delete(old)
-    wiki.accent, wiki.menu = accent, menu
+    wiki.accent, wiki.menu, wiki.css = accent, menu, css
     log(db, wiki, user, "changed how the subwiki looks")
     outbound.announce_wiki(db, wiki)
     db.commit()

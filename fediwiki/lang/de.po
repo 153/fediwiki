@@ -2559,6 +2559,12 @@ msgstr "### Für den Anfang&#10;- [[Über dieses Wiki]]&#10;- [[Rezepte]]"
 msgid "Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]]."
 msgstr "Eigene Links an der Seite jeder Seite, als Wikitext: eine Überschrift mit ### und eine Liste mit [[Links]]."
 
+msgid "Custom CSS"
+msgstr "Eigenes CSS"
+
+msgid "Changes how every page of this subwiki looks, except this one. It can't load pictures, fonts or other files. Readers who chose high contrast don't get it."
+msgstr "Ändert das Aussehen aller Seiten dieses Subwikis, außer dieser. Es kann keine Bilder, Schriften oder andere Dateien laden. Wer hohen Kontrast gewählt hat, bekommt es nicht."
+
 msgid "name, or name@server"
 msgstr "name oder name@server"
 
@@ -3643,6 +3649,12 @@ msgstr "Wähle eine der Farben."
 
 msgid "The menu is too long: at most {n} characters."
 msgstr "Das Menü ist zu lang: höchstens {n} Zeichen."
+
+msgid "The CSS is too long: at most {n} characters."
+msgstr "Das CSS ist zu lang: höchstens {n} Zeichen."
+
+msgid "The CSS can't load anything or have backslashes: leave out @import, url(), image() and \\."
+msgstr "Das CSS darf nichts laden und keine Backslashes enthalten: Lass @import, url(), image() und \\ weg."
 
 msgid "Pick how long it lasts."
 msgstr "Wähle aus, wie lange es gelten soll."

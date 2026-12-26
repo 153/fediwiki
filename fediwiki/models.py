@@ -89,6 +89,7 @@ class Wiki(Base):
     logo_url: Mapped[str | None]
     accent: Mapped[str] = mapped_column(default="")              # one of wikis.ACCENTS
     menu: Mapped[str] = mapped_column(Text, default="")          # wiki text for the sidebar
+    css: Mapped[str] = mapped_column(Text, default="")           # a stylesheet for its pages, as wikis.safe_css allows
     listed: Mapped[bool] = mapped_column(default=True)           # whether the directory may show it
     directory_url: Mapped[str | None]                            # for copies: where its server lists its subwikis
     filters: Mapped[str] = mapped_column(Text, default="")       # words that make an edit wait, one a line. For moderators' eyes

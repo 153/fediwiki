@@ -13,7 +13,7 @@ with the account they already have.
 - **Fork a page** when people disagree. The copy keeps its history and says where it came from, and changes can be
   compared and brought over in both directions.
 - **Find subwikis** in a directory of those on every server yours knows.
-- **Give a subwiki its own look:** a logo, a colour and a menu, which it keeps wherever it's read.
+- **Give a subwiki its own look:** a logo, a colour, a menu and CSS of your own, which it keeps wherever it's read.
 - **More than text:** infoboxes, navboxes, templates, galleries, pictures in any size and from any server, coloured code, formulas, and categories inside categories.
 - **Edit anonymously** if you'd rather. Other people and other servers see “Anonymous”; only the subwiki's moderators on your
   own server and your server's admins can see who it was.

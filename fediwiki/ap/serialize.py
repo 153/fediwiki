@@ -79,6 +79,7 @@ def wiki_actor(wiki: Wiki) -> dict:
         "anonymousEdits": wiki.anonymous_edits,
         "accent": wiki.accent or None,
         "menu": source_of(wiki.menu) if wiki.menu else None,
+        "css": wiki.css or None,
         "directory": f"{urls.base()}/ap/directory",
         "movedTo": wiki.moved_to,
         "icon": {"type": "Image", "mediaType": "image/png", "url": wiki.logo_url} if wiki.logo_url else None,

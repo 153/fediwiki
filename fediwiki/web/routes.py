@@ -80,7 +80,7 @@ def wiki_context(db: Session, wiki: Wiki, user: User | None, page: Page | None =
     ctx = {"wiki": wiki, "moderator": wikis.can_moderate(db, user, wiki), "moved": wikis.replacement(db, wiki),
            "follow": wikis.follow_of(db, wiki, user),
            "indexable": wiki.local and wikis.established(db, wiki),
-           "menu_html": pages.rendered(db, wiki, wiki.menu, category_lines=False).html if wiki.menu else ""}
+           "css_url": wikis.css_url(wiki), "menu_html": pages.rendered(db, wiki, wiki.menu, category_lines=False).html if wiki.menu else ""}
     if page is not None:
         ctx.update(watching=alerts.watching(db, user, page), talk_count=comments.count(db, page))
     return ctx
@@ -637,13 +637,22 @@ def save_wiki_settings(request: Request, handle: str, title: str = Form(""), des
 
 
 @router.post("/wiki/{handle}/look", dependencies=FORM)
-def save_look(request: Request, handle: str, accent: str = Form(""), menu: str = Form(""), no_logo: str = Form(""),
+def save_look(request: Request, handle: str, accent: str = Form(""), menu: str = Form(""), css: str = Form(""), no_logo: str = Form(""),
               logo: UploadFile | None = File(None), user: User = Depends(require_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
     data = b"" if logo is None else logo.file.read(settings.upload_max_mb * 1_000_000 + 1)
-    wikis.set_look(db, user, wiki, accent, menu, data, bool(no_logo))
+    wikis.set_look(db, user, wiki, accent, menu, data, bool(no_logo), css)
     flash(request, tr("Saved."))
     return go(f"/wiki/{wiki.handle}/settings#look")
+
+
+@router.get("/wiki/{handle}/style.css")
+def wiki_css(handle: str, db: Session = Depends(get_db)):
+    """Like the feed, it never asks another server."""
+    wiki = wikis.find(db, handle)
+    if wiki is None or wiki.deleted or not wiki.css or remote.is_blocked(db, wiki.domain):
+        raise HTTPException(404, tr("There's no such subwiki here."))
+    return Response(wiki.css, media_type="text/css", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/logo/{name}.png")

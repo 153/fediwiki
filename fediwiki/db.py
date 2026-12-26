@@ -19,7 +19,7 @@ from .config import settings
 
 log = logging.getLogger("fediwiki")
 
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 
 
 def _add_imports(conn) -> None:
@@ -251,11 +251,15 @@ def _add_anonymous_pictures(conn) -> None:
         conn.exec_driver_sql(sql)
 
 
+def _add_css(conn) -> None:
+    conn.exec_driver_sql("ALTER TABLE wikis ADD COLUMN css TEXT NOT NULL DEFAULT ''")
+
+
 MIGRATIONS: dict[int, Callable] = {2: _add_imports, 3: _add_talk_and_looks, 4: _find_category_lines,
                                    5: _add_forks_and_trust, 6: _add_tools, 7: _add_picture_offers,
                                    8: _add_messages, 9: _add_bell, 10: _add_import_license, 11: _add_templates, 12: _add_languages,
                                    13: _add_spam_defences, 14: _add_anonymity,
-                                   15: _add_anonymous_pictures}
+                                   15: _add_anonymous_pictures, 16: _add_css}
 
 
 class Base(DeclarativeBase):

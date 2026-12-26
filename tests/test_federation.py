@@ -682,11 +682,13 @@ def test_23_replies_from_other_software(ann, bob, eve):
 
 def test_looks_travel(ann, bob):
     w = ann.wiki("pretty")
-    r = ann.post("/wiki/pretty/look", accent="violet", menu="- [[Home]]")
+    r = ann.post("/wiki/pretty/look", accent="violet", menu="- [[Home]]", css="h1 { color: red }")
     assert r.status_code == 303, r.text
     ann.server.sql("UPDATE wikis SET language='de' WHERE name='pretty'")
     html = bob.get(f"/w/{w}")
     assert '<div class="text" lang="de">' in html and 'data-accent="violet"' in html and 'class="side-menu"' in html and f"/w/{w}" in html
+    link = re.search(r'<link rel="stylesheet" href="(/wiki/[^"]+)">', html)[1]
+    assert bob.get(link) == "h1 { color: red }\n"
 
 
 def editor_text(html):

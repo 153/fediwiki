@@ -1,6 +1,7 @@
 {% extends "wiki.html" %}
 {% from "macros.html" import token, when, person %}
 {% block title %}Subwiki settings · {{ wiki.title }}{% endblock %}
+{% block wiki_css %}{% endblock %}{# so CSS that hides everything can still be taken out #}
 {% block content %}
 <h1>Subwiki settings</h1>
 <form class="card" method="post" action="/wiki/{{ wiki.handle }}/settings">{{ token(csrf) }}
@@ -27,6 +28,8 @@
     {% for key, name in ACCENTS.items() %}<label class="choice"><input type="radio" name="accent" value="{{ key }}"{% if key == wiki.accent %} checked{% endif %}>{% if key %} <span class="swatch" data-accent="{{ key }}"></span>{% endif %} {{ name }}</label>{% endfor %}</fieldset>
   <label>Menu <textarea name="menu" rows="7" maxlength="5000" class="source" placeholder="### Start here&#10;- [[About this wiki]]&#10;- [[Recipes]]">{{ wiki.menu }}</textarea></label>
   <p class="hint">Links of your own for the side of every page, in wiki text: a heading with ###, and a list with [[links]].</p>
+  <label>Custom CSS <textarea name="css" rows="10" maxlength="20000" class="source" spellcheck="false" autocapitalize="off">{{ wiki.css }}</textarea></label>
+  <p class="hint">Changes how every page of this subwiki looks, except this one. It can't load pictures, fonts or other files. Readers who chose high contrast don't get it.</p>
   <button>Save</button></form>
 <h2 id="people">People</h2>
 <div class="scroll"><table class="list"><tbody>{% for r in roles %}<tr><td>{{ person(r.user) }}</td><td>{{ ROLES[r.role] }}{% if r.until %}, {{ tr('until {day}', day=r.until|day) }}{% endif %}{% if r.note %}<br><span class="meta">{{ r.note }}</span>{% endif %}</td><td>{{ when(r.created_at) }}</td>

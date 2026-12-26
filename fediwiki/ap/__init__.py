@@ -47,6 +47,7 @@ CONTEXT = [
         "anonymous": "fw:anonymous",
         "accent": "fw:accent",
         "menu": "fw:menu",
+        "css": "fw:css",
         "hidden": "fw:hidden",
         "minor": "fw:minor",
         "forkedFrom": {"@id": "fw:forkedFrom", "@type": "@id"},

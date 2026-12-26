@@ -261,6 +261,8 @@ def store_actor(db: Session, data: dict) -> User | Wiki:
         accent, menu, icon = text_of(data.get("accent")), _source({"source": data.get("menu")}) or "", data.get("icon")
         wiki.accent = accent if accent in wikis.ACCENTS else ""
         wiki.menu = menu if len(menu.encode("utf-8", "replace")) <= wikis.MAX_MENU else ""
+        css = text_of(data.get("css"))
+        wiki.css = css if wikis.safe_css(css) else ""
         wiki.logo_url = _same_host(data, icon.get("url")) if isinstance(icon, dict) else None
         wiki.public_key_pem, wiki.fetched_at, wiki.deleted = _pem(data), utcnow(), False
         db.flush()
