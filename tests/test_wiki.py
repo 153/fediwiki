@@ -1858,3 +1858,52 @@ def test_welcome(people, make_client):
     assert re.search(r"welcomed=1;.*Max-Age=34560000", r.headers["set-cookie"])
     assert text not in c.get("/").text and text in c.get("/about").text
     assert text in make_client().get("/").text                                      # others still see it
+
+
+def test_subwiki_subdomains(people, monkeypatch):
+    from fediwiki.config import settings
+    ann = people("ann")
+    w = ann.wiki("subdom")
+    ann.write(w, "Bread", "See [[Help]] and [[Loaf]].")
+    ann.write(w, "Help", "Not the site's help.")
+    here = {"host": f"{w}.testserver"}
+    assert ann.c.get("/", headers=here).status_code == 200 and "Help" not in ann.get("/help")  # off: just the site
+    assert "See" not in ann.c.get("/Bread", headers=here).text
+    monkeypatch.setattr(settings, "wiki_subdomains", True)
+    front = ann.c.get("/", headers=here)
+    assert front.status_code == 200 and "Welcome to" in front.text and 'href="http://testserver/"' in front.text
+    assert f'href="http://{w}.testserver/"' in ann.get(f"/w/{w}")            # its own address, shown in the sidebar
+    html = ann.c.get("/Bread", headers=here).text
+    assert "See" in html and 'href="/Help"' in html and 'href="/Loaf"' in html
+    assert "Not the site" in ann.c.get("/Help", headers=here).text
+    assert ann.c.get("/help", headers=here).status_code == 200                # the site's own addresses still work
+    assert "Not the site" not in ann.c.get("/help", headers=here).text
+    assert ann.c.get(f"/w/{w}/Bread", headers=here).status_code == 200
+    r = ann.c.get("/Bread", headers={"host": "nothere.testserver"})
+    assert r.status_code == 307 and r.headers["location"] == "http://testserver/Bread"
+    assert "See" in ann.get(f"/w/{w}/Bread")                                  # and the main address is as it was
+    from fediwiki.models import Wiki
+    from sqlalchemy import select
+    with db() as s:
+        assert s.scalar(select(Wiki.ap_id).where(Wiki.name == w)) == f"http://testserver/w/{w}"
+
+
+def test_subdomain_cookies(monkeypatch):
+    import asyncio
+    from fediwiki.config import settings
+    from fediwiki.web import subdomains
+    monkeypatch.setattr(settings, "base_url", "https://wiki.example.org")
+    assert subdomains.cookie_domain() is None
+    monkeypatch.setattr(settings, "wiki_subdomains", True)
+    assert subdomains.cookie_domain() == "wiki.example.org"
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+    start = {"type": "http.response.start", "status": 200,
+             "headers": [(b"set-cookie", b"fediwiki_session=abc; path=/"), (b"set-cookie", b"theme=moss")]}
+    asyncio.run(subdomains._sharing_cookies(send)(start))
+    cookies = [v for k, v in sent[0]["headers"]]
+    assert b"fediwiki_session=abc; path=/; Domain=wiki.example.org" in cookies
+    assert b"theme=moss; Domain=wiki.example.org" in cookies
+    assert any(c.startswith(b'fediwiki_session=""; Max-Age=0') for c in cookies)   # the old one, for this address only

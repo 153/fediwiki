@@ -25,6 +25,7 @@ from .web.account_routes import router as account_router
 from .web.message_routes import router as message_router
 from .web.deps import HERE, Language, LoginRequired, current_user, render, slow_guests
 from .web.routes import router as web_router
+from .web.subdomains import Subdomains
 
 log = logging.getLogger("fediwiki")
 
@@ -87,6 +88,8 @@ def create_app() -> FastAPI:
         }.items():
             response.headers.setdefault(name, value)
         return response
+
+    app.add_middleware(Subdomains)                           # outside the rest: it changes the address they see
 
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
     app.include_router(ap_router)

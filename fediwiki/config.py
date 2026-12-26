@@ -40,6 +40,7 @@ DEFAULTS: dict[str, Any] = {
     "db": "fediwiki.db",
     "secret": "",
     "proxy_headers": False,
+    "wiki_subdomains": False,     # each subwiki also at its own address, like philosophy.example.org
     "allow_private": False,       # federate with http:// and private addresses (testing only)
     "delivery": True,             # run the background worker
     "retry_base": 30.0,           # seconds before the first delivery retry
@@ -96,6 +97,7 @@ class Settings:
     db: str
     secret: str
     proxy_headers: bool
+    wiki_subdomains: bool
     allow_private: bool
     delivery: bool
     retry_base: float

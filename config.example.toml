@@ -24,4 +24,6 @@
 # db = "fediwiki.db"
 # secret = ""                    # set a long random one, or every restart logs everyone out
 # proxy_headers = false          # true behind a reverse proxy
+# wiki_subdomains = false        # true: each subwiki is also at its own address, like philosophy.example.org.
+#                                # Needs DNS and a certificate for *.your-domain. Ids for other servers don't change
 # allow_private = false          # true only for testing servers on one machine
