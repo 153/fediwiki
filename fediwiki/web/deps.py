@@ -14,7 +14,7 @@ from jinja2 import Environment
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
-from .subdomains import own_address
+from .subdomains import own_address, wiki_link
 from .. import __version__, adoption, bell, cleanup, comments, editing, lang, messages, network, pages, pictures, ratelimit, signups, urls, wikis
 from ..ap import wants_activitypub
 from ..config import settings
@@ -185,7 +185,7 @@ def written_in(wiki) -> Markup:
 FILTERS = dict(ago=ago, full_time=full_time, day=day, size=size, license_name=wikis.license_name, say=lang.say,
                lines=lambda text: Markup(lines_html(text)))
 GLOBALS = dict(tr=lang.tr, many=lang.many, WRITTEN=lang.WRITTEN, LANGUAGES=list(lang.catalogs().values()), static_url=static_url, settings=settings, version=__version__, home_url=pages.home_url,
-                             page_path=urls.page_path, own_address=own_address, title_path=urls.title_path, accepted_by=accepted_by,
+                             page_path=urls.page_path, own_address=own_address, wiki_link=wiki_link, title_path=urls.title_path, accepted_by=accepted_by,
                              REASONS=Table(editing.REASONS), POLICIES=Table(wikis.POLICIES),
                              COMMENT_REASONS=Table(comments.REASONS), TALK_POLICIES=Table(comments.POLICIES),
                MESSAGE_POLICIES=Table(messages.POLICIES), ACCENTS=Table(wikis.ACCENTS),

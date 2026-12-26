@@ -33,9 +33,16 @@ def cookie_domain() -> str | None:
 
 def own_address(wiki) -> str:
     """A subwiki's own host, like philosophy.example.org, or "" if it has none."""
-    if not settings.wiki_subdomains or wiki is None or not wiki.local or wiki.deleted:
+    if not settings.wiki_subdomains or wiki is None or not getattr(wiki, "local", False) or wiki.deleted \
+            or "_" in wiki.name:                     # not allowed in host names
         return ""
     return f"{wiki.name}.{urlsplit(settings.base_url).netloc}"
+
+
+def wiki_link(wiki) -> str:
+    """Where to link to a subwiki: its own address if it has one."""
+    host = own_address(wiki)
+    return f"{urlsplit(settings.base_url).scheme}://{host}/" if host else wiki.path
 
 
 def _name_in(host: str) -> str | None:

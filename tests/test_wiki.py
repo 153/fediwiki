@@ -1873,6 +1873,7 @@ def test_subwiki_subdomains(people, monkeypatch):
     front = ann.c.get("/", headers=here)
     assert front.status_code == 200 and "Welcome to" in front.text and 'href="http://testserver/"' in front.text
     assert f'href="http://{w}.testserver/"' in ann.get(f"/w/{w}")            # its own address, shown in the sidebar
+    assert f'href="http://{w}.testserver/"' in ann.get("/")                  # and linked from the front page
     html = ann.c.get("/Bread", headers=here).text
     assert "See" in html and 'href="/Help"' in html and 'href="/Loaf"' in html
     assert "Not the site" in ann.c.get("/Help", headers=here).text
