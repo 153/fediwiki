@@ -5,6 +5,7 @@
   --ink: light-dark(#1c2321, #e2e8e4); --faint: light-dark(#5c6863, #98a59f);
   --rule: light-dark(#d8ddd7, #313a37); --wash: light-dark(#e9eee9, #252d2a);
   --link: light-dark(#0a6352, #6fcfb6); --link-ink: light-dark(#ffffff, #07201a);
+  --wikilink: light-dark(#1d6b2c, #7fd68c); --outlink: light-dark(#1f55b8, #8ab4ff);   /* in a page: to its pages, and away */
   --missing: light-dark(#a8401c, #f0916c); --danger: light-dark(#a5301a, #f0846b);
   --gone: light-dark(#fbe3dc, #43231a); --gone-ink: light-dark(#8f2f12, #ffc4b0);
   --came: light-dark(#dcefe2, #17382a); --came-ink: light-dark(#12552f, #b0ecc9);
@@ -54,6 +55,7 @@
   --ink: light-dark(#000000, #ffffff); --faint: light-dark(#333333, #d6d6d6);
   --rule: light-dark(#595959, #9a9a9a); --wash: light-dark(#eeeeee, #262626);
   --link: light-dark(#0000b8, #ffff66); --link-ink: light-dark(#ffffff, #000000);
+  --wikilink: light-dark(#005a00, #66ff66); --outlink: light-dark(#0000b8, #99ccff);
 }
 /* A subwiki's own colour, over whichever theme its reader chose. Not over high contrast, which people choose in order
    to be able to read. */
@@ -253,6 +255,8 @@ math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; 
 mtd[columnalign=right] { text-align: right; } mtd[columnalign=left] { text-align: left; }
 .footnotes { font-size: .92rem; border-top: 1px solid var(--rule); margin-top: 2rem; }
 .footnotes-sep { display: none; }
+/* In page text, links to other pages are green and links away blue, whatever the theme. Menus keep the theme's colour. */
+.text a.wikilink:not(.new) { color: var(--wikilink); } .text a.external { color: var(--outlink); }
 a.new { color: var(--missing); text-decoration-style: dashed; }
 a.elsewhere::after { content: "\2197"; font: .7em var(--sans); vertical-align: super; margin-left: .1em; }
 a.external { text-decoration-style: dotted; }

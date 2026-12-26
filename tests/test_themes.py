@@ -46,7 +46,7 @@ def contrast(a, b):
 @pytest.mark.parametrize("theme", THEMES)
 def test_contrast(theme, mode):
     c = colours(theme, mode)
-    pairs = [(text, on) for text in ("ink", "faint", "link") for on in ("page", "sheet", "wash")]
+    pairs = [(text, on) for text in ("ink", "faint", "link", "wikilink", "outlink") for on in ("page", "sheet", "wash")]
     pairs += [(text, on) for text in ("missing", "danger") for on in ("page", "sheet")]
     pairs += [(f"hl-{part}", "wash") for part in ("key", "string", "number", "name")]
     pairs += [("link-ink", "link"), ("ink", "warn"), ("gone-ink", "gone"), ("came-ink", "came")]
