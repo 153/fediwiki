@@ -284,7 +284,7 @@ function setUpEditor(form) {
         insert(`[words](${chosen})`, s, t);
         text.setSelectionRange(s + 1, s + 6);
       } else {
-        insert(`[${chosen || tr("words")}](https://)`, s, t);
+        insert(`[${chosen || tr("words")}]()`, s, t);
         const end = text.selectionEnd - 1;
         text.setSelectionRange(end, end);
       }
@@ -371,6 +371,7 @@ function setUpEditor(form) {
     const pasted = e.clipboardData.getData("text/plain").trim();
     const m = pasted.match(/^https?:\/\/([^/\s]+)\/w\/([a-z0-9_.-]+)(?:@([^/\s]+))?\/([^?#\s]+)$/i);
     if (!m || text.selectionStart !== text.selectionEnd) return;
+    if (text.value.slice(0, text.selectionStart).endsWith("](")) return;    // the address of a [link](…) stays an address
     const [, host, name, home, path] = m;
     let title;
     try { title = decodeURIComponent(path).replace(/_/g, " "); } catch { return; }
