@@ -1,0 +1,22 @@
+{% extends "wiki.html" %}
+{% from "macros.html" import token, named %}
+{% block title %}Talk: {{ picture }} · {{ wiki.title }}{% endblock %}
+{% block content %}
+{% set tab = 'talk' %}{% include "file_tabs.html" %}
+<h1>Talk about “{{ picture }}”</h1>
+{% if not wiki.comment_policy %}<p class="notice">{{ wiki.domain }} doesn't have talk pages yet.</p>
+{% elif not wiki.local %}<p>Nobody has said anything about this picture yet. From another server, its talk page can only be started by describing it first.</p>
+<p><a class="button" href="/wiki/{{ wiki.handle }}/new?title=File:{{ picture|urlencode }}">Add a description</a></p>
+{% else %}
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+<p>Nobody has said anything about this picture yet.</p>
+{% if review %}<p class="notice">Your first few comments here wait for a moderator. After that they show at once.</p>{% endif %}
+{% if user %}{{ named(user) }}
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/file/{{ picture|urlencode }}/talk">{{ token(csrf) }}
+  <label>What it's about <input name="title" required maxlength="200" value="{{ title }}"></label>
+  <label>Comment <textarea name="source" rows="5" required maxlength="20000">{{ draft }}</textarea></label>
+  <p class="agree">You can use [[links]] and the rest of <a href="/help" target="_blank" rel="noopener">wiki text</a>. Comments are public, under <a href="{{ wiki.license }}" rel="noopener">{{ wiki.license|license_name }}</a>, and other servers keep copies.</p>
+  <button>Post</button></form>
+{% else %}<p><a href="/login?next={{ here|urlencode }}">Log in</a> to comment.</p>{% endif %}
+{% endif %}
+{% endblock %}

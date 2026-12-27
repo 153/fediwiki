@@ -1027,6 +1027,38 @@ def test_32_adding_a_picture_from_elsewhere(servers, ann, bob, eve):
     assert not ann.server.sql("SELECT f.* FROM files f JOIN wikis w ON w.id=f.wiki_id WHERE w.name='snaps2'")
 
 
+def test_a_pictures_page_from_elsewhere(ann, bob, eve):
+    w = ann.wiki("snaps5")
+    send_picture(ann, "/wiki/snaps5/files", picture("green"), name="Roll")
+    assert ann.post("/wiki/snaps5/file/Roll.png/talk", title="Hm", source="Which flour?").status_code == 303
+    send_picture(bob, f"/wiki/{w}/files", picture(), name="Bun")
+    settled_picture(bob, "accepted")
+    at = f"/wiki/{w}/file/Bun.png"
+    assert "Nobody has described" in bob.get(at) and "describing it first" in bob.get(f"{at}/talk")
+    bob.write(w, "File:Bun.png", "A round one.")
+    bob.settled("accepted")
+    assert "A round one." in ann.get("/wiki/snaps5/file/Bun.png") and "A round one." in bob.get(at)
+    bob.write(w, "File:None.png", "Nothing.")
+    assert bob.settled("refused")["reason"] == "not-permitted"
+
+    # Another credit, without a new picture.
+    before = ann.server.sql("SELECT * FROM files WHERE name='Bun.png'")[0]
+    assert bob.post(f"{at}/credit", credit="Bob, CC BY 4.0").status_code == 303
+    settled_picture(bob, "accepted")
+    after = ann.server.sql("SELECT * FROM files WHERE name='Bun.png'")[0]
+    assert after["credit"] == "Bob, CC BY 4.0" and after["data"] == before["data"] and after["created_at"] == before["created_at"]
+    assert not ann.server.sql("SELECT v.id FROM file_versions v WHERE v.file_id=?", after["id"])
+    assert "Bob, CC BY 4.0" in bob.get(at)
+    eve.post(f"{at}/credit", credit="Eve")
+    assert settled_picture(eve)["reason"] == "not-permitted"
+
+    # A talk page started at home, before there's a description, can be read elsewhere.
+    there = f"/wiki/{w}/file/Roll.png"
+    assert "Nobody has described" in bob.get(there)
+    page = re.search(r"/page/(\d+)/talk", bob.get(there))
+    assert "Which flour?" in bob.get(page[0])
+
+
 def test_32_a_picture_while_the_home_server_is_down(servers, ann, bob):
     w = ann.wiki("snaps3")
     bob.get(f"/wiki/{w}/files")

@@ -22,7 +22,7 @@ from .anonymity import NOT_HERE
 from .lang import tr, tr_in
 from .merge import Merged, has_markers, merge3, merge_title
 from .models import Alias, Edit, Page, Revision, User, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, is_template, normalize_text, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_category, is_picture, is_template, normalize_text, picture_of, title_key
 
 # Edits to subwikis here are settled strictly one at a time.
 LOCK = threading.RLock()
@@ -80,6 +80,8 @@ def propose(db: Session, author: User, wiki: Wiki, page: Page | None, title: str
                            "Keep the text you want from each, and take the marks out."))
     if len(source.encode()) > wiki.max_source_bytes:
         raise ServiceError(tr("The page is too long: at most {n} KB.", n=wiki.max_source_bytes // 1000), 413)
+    if lacks_picture(db, wiki, page, title):
+        raise ServiceError(tr(NO_PICTURE))
     if page is not None and base is None:
         raise ServiceError(tr("The version this edit started from is missing. Open the page and edit it again."))
     if base is not None and (problem := _wrong_kind(base.title, title)):
@@ -140,11 +142,45 @@ TEMPLATE_TITLE = ("A template's title starts with “Template:”, and other pag
                   "a new one with its text.")
 
 
+PICTURE_TITLE = "A page about a picture keeps its title, and other pages can't become one."
+NO_PICTURE = "There's no picture with this name."
+
+
 def _wrong_kind(old: str, new: str) -> str:
     """Why a page can't go from one title to the other. Empty if it can."""
     if (is_category(old) or is_category(new)) and title_key(old) != title_key(new):
         return CATEGORY_TITLE
+    if (is_picture(old) or is_picture(new)) and title_key(old) != title_key(new):
+        return PICTURE_TITLE
     return TEMPLATE_TITLE if is_template(old) != is_template(new) else ""
+
+
+def lacks_picture(db: Session, wiki: Wiki, page: Page | None, title: str) -> bool:
+    """Whether this would start a page about a picture that isn't there. Only known for subwikis here."""
+    return page is None and wiki.local and is_picture(title) and wikis.find_file(db, wiki, picture_of(title)) is None
+
+
+def open_picture_page(db: Session, user: User, wiki: Wiki, name: str) -> Page:
+    """An empty page about a picture nobody has described, so that people can talk about it. It isn't an edit that counts
+    towards being trusted: see wikis.accepted_edits. Doesn't commit."""
+    if user.suspended or user.deleted:
+        raise ServiceError(tr("This account is suspended."), 403)
+    wikis.check_not_moved(wiki)
+    with LOCK:
+        title = f"File:{name}"
+        if (page := pages.find(db, wiki, title)) is not None:
+            return page
+        edit = fork_edit(user, wiki, title, tr_in(wiki.language, "Started its talk page"))
+        edit.digest = digest("")
+        db.add(edit)
+        try:
+            db.flush()
+            _check(db, edit)
+            _apply(db, edit, wiki.ap_id)
+        except Refused as e:
+            db.rollback()
+            raise ServiceError(tr(e.note or REASONS[e.reason]), 403) from None
+        return edit.page
 
 
 def starts_template(db: Session, edit: Edit) -> bool:
@@ -258,6 +294,8 @@ def _check(db: Session, edit: Edit, again: bool = False) -> None:
         raise Refused("too-large")
     if edit.license != wiki.license:
         raise Refused("license-mismatch")
+    if not edit.page_ap_id and lacks_picture(db, wiki, None, edit.title):
+        raise Refused("not-permitted", note=NO_PICTURE)
     if edit.page_ap_id:
         # Read again: another request may have changed the page since this session first saw it.
         page = db.scalar(select(Page).where(Page.ap_id == edit.page_ap_id, Page.wiki_id == wiki.id)

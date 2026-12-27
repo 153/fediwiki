@@ -318,10 +318,12 @@ def moderators(db: Session, wiki: Wiki) -> list[User]:
 
 
 def accepted_edits(db: Session, wiki: Wiki, user: User) -> int:
-    """Also anonymous ones, if it's a subwiki here: those of the others don't know whose they are."""
+    """Also anonymous ones, if it's a subwiki here: those of the others don't know whose they are. Not the empty text a
+    picture's page starts with when someone talks about it."""
     from .anonymity import written_by
     return db.scalar(select(func.count()).select_from(Revision).join(Page, Revision.page_id == Page.id).where(
-        Page.wiki_id == wiki.id, written_by(user) if wiki.local else Revision.author_id == user.id, Revision.restored_from.is_(None))) or 0
+        Page.wiki_id == wiki.id, written_by(user) if wiki.local else Revision.author_id == user.id, Revision.restored_from.is_(None),
+        Revision.digest != digest(""))) or 0
 
 
 def is_trusted(db: Session, wiki: Wiki, user: User) -> bool:
@@ -611,10 +613,7 @@ def read_picture(data: bytes, credit: str) -> tuple[bytes, str, str, str]:
         raise ServiceError(tr("This server doesn't take pictures."), 403)
     if len(data) > settings.upload_max_mb * 1_000_000:
         raise ServiceError(tr("A picture can be at most {n} MB.", n=settings.upload_max_mb), 413)
-    credit = clean_line(credit, 300)
-    if not credit:
-        raise ServiceError(tr("Say who made the picture, and why it can be shared here."))
-    return *clean_image(data), credit
+    return *clean_image(data), new_credit(credit)
 
 
 def picture_credit(user: User, wiki: Wiki, credit: str, anonymous: bool = False) -> str:
@@ -699,10 +698,40 @@ def replace_file(db: Session, user: User, wiki: Wiki, file: File, data: bytes, c
     check_same_kind(file.name, file.media_type, media_type)
     if data == file.data:
         raise ServiceError(tr("That's the picture that's there already."))
-    _change_file(db, file, data, credit, *_added_as(db, user, wiki, anonymous))
-    log(db, wiki, user, "replaced a picture", file.name)
+    uploader, added_by = _added_as(db, user, wiki, anonymous)
+    _change_file(db, file, data, credit, uploader, added_by)
+    _log_picture(db, wiki, user, "replaced a picture", file.name, hidden=added_by is not None)
     if commit:
         db.commit()
+
+
+def _log_picture(db: Session, wiki: Wiki, user: User, action: str, detail: str, hidden: bool) -> None:
+    """`hidden`: the picture doesn't name them, so the public log mustn't either."""
+    from .accounts import anonymous
+    log(db, wiki, anonymous(db) if hidden else user, action, detail)
+
+
+def change_credit(db: Session, user: User, wiki: Wiki, file: File, credit: str, commit: bool = True) -> None:
+    """Say something else about who made a picture, and its licence. The log keeps what it said."""
+    if not can_replace(db, user, wiki, file):
+        raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can do that."), 403)
+    credit = new_credit(credit)
+    if credit == file.credit:
+        return
+    if user.local:
+        spam.check(db, user, credit, file.credit)
+    _log_picture(db, wiki, user, "changed a picture's credit", f"{file.name}, which said: {file.credit}", hidden=file.added_by == user.id)
+    file.credit = credit
+    db.flush()
+    if commit:
+        db.commit()
+
+
+def new_credit(credit: str) -> str:
+    credit = clean_line(credit, 300)
+    if not credit:
+        raise ServiceError(tr("Say who made the picture, and why it can be shared here."))
+    return credit
 
 
 def check_same_kind(name: str, old: str, new: str) -> None:
@@ -730,9 +759,10 @@ def put_back_file(db: Session, user: User, wiki: Wiki, version: FileVersion) -> 
     if not can_replace(db, user, wiki, file):
         raise ServiceError(tr("Only the person who added a picture, or someone with a role in this subwiki, can do that."), 403)
     data, credit, uploader, added_by = version.data, version.credit, version.uploader, version.added_by
+    hidden = user.id in (added_by, file.added_by)
     db.delete(version)
     _change_file(db, file, data, credit, uploader, added_by)
-    log(db, wiki, user, "put back an older version of a picture", file.name)
+    _log_picture(db, wiki, user, "put back an older version of a picture", file.name, hidden)
     db.commit()
 
 

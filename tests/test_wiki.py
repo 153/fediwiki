@@ -1286,6 +1286,59 @@ def test_replacing_pictures(people):
     ann.get(at, 404)
 
 
+def test_about_a_picture(people):
+    ann, bob, eve = people("ann"), people("bob"), people("eve")
+    w = ann.wiki("gallery")
+    send = lambda who, name: who.post(f"/wiki/{w}/files", files={"picture": (name, picture(), "image/jpeg")}, credit="Bob, CC0")
+    assert send(bob, "my_loaf.jpg").status_code == 303 and send(bob, "bun.jpg").status_code == 303
+    at = f"/wiki/{w}/file/my_loaf.jpg"
+    ann.write(w, "Bread", "[[File:my loaf.jpg]] and [[:File:bun.jpg]], [[:File:none.jpg|none]]")
+    html = ann.get(f"/w/{w}/Bread")
+    assert f'class="wikilink" href="/wiki/{w}/file/bun.jpg"' in html and f'class="wikilink new" href="/wiki/{w}/file/none.jpg"' in html
+
+    # A description is a page: it has a history, a talk page, and the picture above it.
+    assert "Nobody has described" in eve.get(at) and "title=File:my_loaf.jpg" in eve.get(at)
+    assert eve.write(w, "File:nothing.jpg", "x").status_code == 400
+    r = eve.write(w, "file:my loaf.jpg", "A **loaf** on a table.")
+    assert r.status_code == 303 and r.headers["location"].endswith(at)
+    html = bob.get(at)
+    assert "<strong>loaf</strong>" in html and "one-picture" in html and "Bob, CC0" in html and "Nobody has described" not in html
+    assert "Bread" in html and "Replace it" in html and "Fork this page" not in html
+    page = page_of(w, "File:my_loaf.jpg")
+    assert ann.c.get(f"/w/{w}/File:my_loaf.jpg").headers["location"].endswith(at)
+    ann.post(f"/page/{page.id}/rename", title="Other")
+    assert "keeps its title" in ann.get(at) and page_of(w, "Other") is None
+    assert "File:my_loaf.jpg" not in ann.get(f"/wiki/{w}/pages")
+    assert ann.c.get(f"{at}/talk").headers["location"] == f"/page/{page.id}/talk"
+
+    # Talking about one that has no description.
+    talk = f"/wiki/{w}/file/bun.jpg/talk"
+    assert "Nobody has said anything" in eve.get(talk)
+    assert eve.post(talk, title="Hm", source=" ").status_code == 400 and page_of(w, "File:bun.jpg") is None
+    assert eve.post(talk, title="Where", source="Where is this?").status_code == 303
+    empty = page_of(w, "File:bun.jpg")
+    assert "Where is this?" in bob.get(f"/page/{empty.id}/talk") and "Nobody has described" in bob.get(f"/wiki/{w}/file/bun.jpg")
+    from fediwiki import wikis
+    from fediwiki.models import User
+    with db() as s:
+        who = s.scalar(select(User).where(User.username == eve.name))
+        assert wikis.accepted_edits(s, wikis.find(s, w), who) == 1               # the description, not the empty page
+    assert bob.edit(empty.id, "A bun.", title="File:bun.jpg").status_code == 303
+    assert "A bun." in eve.get(f"/wiki/{w}/file/bun.jpg")
+
+    # Its credit and licence.
+    assert eve.post(f"{at}/credit", credit="Eve").status_code == 403
+    assert bob.post(f"{at}/credit", credit=" ").status_code == 400
+    assert bob.post(f"{at}/credit", credit="Bob, CC BY 4.0").status_code == 303
+    assert "Bob, CC BY 4.0" in eve.get(at) and "What it was before" not in eve.get(at)
+    assert "which said: Bob, CC0" in eve.get(f"/wiki/{w}/log")
+
+    # Both go with the picture.
+    assert ann.post(f"/wiki/{w}/files/delete", name="my_loaf.jpg").status_code == 303
+    ann.get(at, 404)
+    assert page_of(w, "File:my_loaf.jpg") is None or page_of(w, "File:my_loaf.jpg").deleted
+
+
 def test_minor_edits(people):
     ann = people("ann")
     w = ann.wiki("minor")

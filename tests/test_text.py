@@ -92,7 +92,7 @@ def test_headings_get_anchors():
     assert 'id="two_2"' in out.html
 
 
-@pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:", "Category:File:x", "File:x", "x" * 201])
+@pytest.mark.parametrize("bad", ["", "  ", "a[b", "a|b", "a#b", "!x", "a//b", "/a", "a/..", "..", "Category:", "Category:File:x", "File:", "File:a/b.jpg", "File:!x", "x" * 201])
 def test_bad_titles(bad):
     with pytest.raises(TitleError):
         clean_title(bad)
@@ -100,6 +100,7 @@ def test_bad_titles(bad):
 
 def test_titles_are_tidied():
     assert clean_title("  Rye_bread  (dark) ") == "Rye bread (dark)"
+    assert clean_title("file: my loaf.jpg") == clean_title("File:my_loaf.jpg") == "File:my_loaf.jpg"
 
 
 def test_text_is_normalized():

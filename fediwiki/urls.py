@@ -78,7 +78,13 @@ def category_path(handle: str, name: str) -> str:
     return f"/wiki/{handle}/category/{title_path(name)}"
 
 
+def picture_path(handle: str, name: str) -> str:
+    return f"/wiki/{handle}/file/{quote(name, safe='')}"
+
+
 def page_path(handle: str, title: str) -> str:
+    if title.startswith("File:"):                # and the one about a picture with the picture
+        return picture_path(handle, title[5:])
     if title.startswith("Category:"):            # the page about a category is shown with its list of pages
         return category_path(handle, title[9:])
     return f"/w/{handle}/{title_path(title)}"

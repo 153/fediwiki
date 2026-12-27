@@ -20,7 +20,7 @@ from .errors import ServiceError
 from .lang import many, tr, tr_in
 from .merge import Merged, merge3
 from .models import Alias, Edit, File, Page, Revision, User, Version, Wiki, utcnow
-from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_template, template_of, title_key
+from .wikitext import HOME, TitleError, clean_line, clean_title, digest, is_picture, is_template, template_of, title_key
 
 MAX_PICTURES = 30
 
@@ -148,6 +148,8 @@ def fork(db: Session, user: User, page: Page, wiki: Wiki, title: str) -> tuple[P
         title = clean_title(title)
     except TitleError as e:
         raise ServiceError(str(e)) from None
+    if is_picture(title) or is_picture(page.title):
+        raise ServiceError(tr("A page about a picture can't be forked. Fork a page that shows it: the picture comes along."))
     if is_template(title) != is_template(page.title):
         raise ServiceError(tr(editing.TEMPLATE_TITLE))
     if is_template(title) and not wikis.can_moderate(db, user, wiki):

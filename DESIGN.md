@@ -256,6 +256,9 @@ until a moderator approves or rejects them. This is in stage 1.
 - Moderators can remove a page's old addresses, which frees them for other pages.
 - People can add pictures from any Fediwiki server, under the same rules as on the subwiki's own.
 - Pictures can be replaced by whoever added them and by people with a role. What they were before is kept.
+  The same people can change a picture's credit and licence. The log says what it was.
+- Each picture can have a description and a talk page. They're a page titled “File:” and its name, so they work like any
+  other. A talk page started before there's a description makes an empty one.
 - Moderators can revert edits, and block or always hold a whole server.
 - Each subwiki has one content licence, CC BY-SA 4.0 by default, shown before editing and sent with
   every page.
@@ -432,6 +435,7 @@ else. Moving between servers can't be tried out properly without them.
 | Pictures | People can add them once they're past review. A newcomer's picture is refused, not held |
 | Warning that someone else is editing (12) | Only about people on the same server. Edits from elsewhere are combined as usual |
 | Offering to run an abandoned subwiki (8) | Takes an account on the subwiki's own server |
+| Talking about a picture nobody has described | Only from the subwiki's own server. From others, someone has to describe it first |
 | A replaced picture | Other servers show it from its home, so they show the new one within about ten minutes. Forks keep the one they copied |
 | Digests for Mastodon-style followers (7) | They get a plain boost of each new page, and no edits |
 

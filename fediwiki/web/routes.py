@@ -25,7 +25,7 @@ from ..lang import WRITTEN, Table, joined, many, say, tr, tr_in
 from ..merge import diff_rows
 from ..models import Comment, Draft, Edit, FileVersion, LogEntry, Logo, Page, PictureOffer, Revision, User, Version, Wiki, utcnow
 from ..models import File as Picture
-from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category, is_template,
+from ..wikitext import (HOME, Section, TitleError, category_of, clean_title, find_section, footnote_names, is_category, is_picture, is_template, picture_of,
                         normalize_text, template_of, title_key, with_definitions)
 from ..wikitext import render as render_text
 from .account_routes import FORM, go
@@ -247,6 +247,8 @@ def wiki_page(request: Request, handle: str, title: str, redirect: str = "", use
     kind, _, name = title.partition(":")
     if kind.strip().lower() == "category" and name.strip():          # where MediaWiki has them
         return RedirectResponse(urls.category_path(wiki.handle, name.strip()), status_code=302)
+    if is_picture(title.strip()) and name.strip():
+        return RedirectResponse(urls.picture_path(wiki.handle, picture_of(title.strip())), status_code=302)
     try:
         title = clean_title(title)
     except TitleError as e:
@@ -256,7 +258,8 @@ def wiki_page(request: Request, handle: str, title: str, redirect: str = "", use
 
 def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User | None, follow_redirect: bool = True,
               listing: dict | None = None):
-    """`listing`: for a page about a category, what's in it, which is shown below its text."""
+    """`listing`: for a page about a category, what's in it, which is shown below its text. For one about a picture, the
+    picture and what can be done with it."""
     page, unreachable = pages.find(db, wiki, title), False
     if not wiki.local and (page is None or remote.is_stale(db, page)):
         if page is None:
@@ -273,6 +276,8 @@ def show_page(request: Request, db: Session, wiki: Wiki, title: str, user: User 
             db.rollback()
             unreachable = True
     ctx = wiki_context(db, wiki, user)
+    if page is None and listing and listing.get("file"):       # its text has just been deleted
+        return render(request, "file.html", user, **listing, **ctx)
     if page is None:
         return render(request, "missing.html", user, status=502 if unreachable else 404, title=title,
                       unreachable=unreachable, close=pages.suggest(db, wiki, title[:20]),
@@ -317,7 +322,7 @@ def list_pages(request: Request, handle: str, user: User | None = Depends(curren
     wiki = find_wiki(request, db, handle, user)
     ctx = wiki_context(db, wiki, user)
     found = pages.all_pages(db, wiki)
-    return render(request, "pages.html", user, pages=[p for p in found if not is_category(p.title) and not is_template(p.title)],
+    return render(request, "pages.html", user, pages=[p for p in found if not (is_category(p.title) or is_template(p.title) or is_picture(p.title))],
                   templates=[p for p in found if is_template(p.title)],
                   unlinked=pages.unlinked(db, wiki) if wiki.local else [], categories=pages.categories(db, wiki),
                   wanted=pages.wanted(db, wiki) if wiki.local else [],
@@ -530,17 +535,94 @@ def dismiss_offer(offer_id: int, user: User = Depends(require_user), db: Session
 def one_file(request: Request, handle: str, name: str, user: User | None = Depends(current_user),
              db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)
+    about, title = _about_picture(request, db, wiki, name, user), f"File:{name}"
+    file, versions, can_replace = None, [], False
+    try:
+        if wiki.local:
+            file = _picture(db, wiki, name)
+            versions, can_replace = wikis.file_versions(db, file), wikis.can_replace(db, user, wiki, file)
+            anonymity.reveal_pictures(db, user, wiki, [file, *versions])
+        else:
+            file = _picture_elsewhere(request, db, wiki, name, user)
+            can_replace = user is not None and bool(wiki.max_picture_bytes)        # its server knows who may
+    except HTTPException:
+        if about is None:
+            raise
+    listing = {"picture": file.name if file else picture_of(about.title), "file": file, "versions": versions, "can_replace": can_replace,
+               "added": file is not None and wikis.added_it(user, file),
+               "shown_on": [p for p in pages.showing(db, wiki, name) if about is None or p.id != about.id]}
+    if about is not None:
+        return show_page(request, db, wiki, title, user, listing=listing)
+    return render(request, "file.html", user, **listing, **wiki_context(db, wiki, user))
+
+
+def _about_picture(request: Request, db: Session, wiki: Wiki, name: str, user: User | None) -> Page | None:
+    """The page with a picture's description, if someone has written it."""
+    try:
+        title = clean_title(f"File:{name}")
+    except TitleError:
+        return None
+    about = pages.find(db, wiki, title)
+    if about is None and not wiki.local and remote.reachable(wiki.domain) \
+            and ratelimit.category_checks.allow((wiki.id, title_key(title))):
+        _may_fetch(request, user)
+        try:
+            about = remote.look_up(db, wiki, title)
+        except remote.FetchError:
+            db.rollback()
+    return about
+
+
+@router.get("/wiki/{handle}/file/{name}/talk")
+def picture_talk(request: Request, handle: str, name: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    """Where a picture's talk page is, or how to start it."""
+    wiki = find_wiki(request, db, handle, user)
+    if (about := _about_picture(request, db, wiki, name, user)) is not None:
+        return go(f"/page/{about.id}/talk")
+    file = _picture(db, wiki, name) if wiki.local else _picture_elsewhere(request, db, wiki, name, user)
+    return _picture_talk(request, db, wiki, file.name, user)
+
+
+def _picture_talk(request: Request, db: Session, wiki: Wiki, picture: str, user: User | None, status: int = 200, **form):
+    return render(request, "file_talk.html", user, status=status, picture=picture, **{"error": "", "title": "", "draft": "", **form},
+                  review=user is not None and wiki.local and comments.needs_review(db, wiki, user), **wiki_context(db, wiki, user))
+
+
+@router.post("/wiki/{handle}/file/{name}/talk", dependencies=FORM)
+def start_picture_talk(request: Request, handle: str, name: str, source: str = Form(""), title: str = Form(""),
+                       user: User = Depends(require_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    if not wiki.local:                                       # only its own server can start the page
+        return go(f"/wiki/{wiki.handle}/file/{quote(name, safe='')}/talk")
+    name = _picture(db, wiki, name).name
+    try:
+        comment = comments.post(db, user, editing.open_picture_page(db, user, wiki, name), source, title)
+    except ServiceError as e:
+        db.rollback()
+        return _picture_talk(request, db, wiki, name, user, e.status, error=e.message, title=title, draft=source)
+    if comment.status == "held":
+        flash(request, tr("Sent. A moderator looks at people's first few comments here before others can see them."))
+    return go(comment.path)
+
+
+@router.post("/wiki/{handle}/file/{name}/credit", dependencies=FORM)
+def change_credit(request: Request, handle: str, name: str, credit: str = Form(""), user: User = Depends(require_user),
+                  db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
     if wiki.local:
         file = _picture(db, wiki, name)
-        versions, can_replace = wikis.file_versions(db, file), wikis.can_replace(db, user, wiki, file)
-        anonymity.reveal_pictures(db, user, wiki, [file, *versions])
-    else:
-        file = _picture_elsewhere(request, db, wiki, name, user)
-        versions, can_replace = [], user is not None and bool(wiki.max_picture_bytes)        # its server knows who may
-    return render(request, "file.html", user, file=file, versions=versions, can_replace=can_replace,
-                  mine=wikis.added_it(user, file),
-                  shown_on=pages.showing(db, wiki, file.name),
-                  **wiki_context(db, wiki, user))
+        wikis.change_credit(db, user, wiki, file, credit)
+        flash(request, tr("Saved."))
+        return go(urls.picture_path(wiki.handle, file.name))
+    file = _picture_elsewhere(request, db, wiki, name, user)
+    if wikis.new_credit(credit) != file.credit:
+        try:
+            data = remote.fetch_picture(db, wiki, file.name)
+        except remote.FetchError:
+            raise ServiceError(tr("{server} can't be reached right now. Try again in a minute.", server=wiki.domain), 502) from None
+        pictures.offer(db, user, wiki, "", data, credit, replaces=file.name, media_type=file.media_type)
+        flash(request, tr("The new credit is on its way to {server}.", server=wiki.domain))
+    return go(f"/wiki/{wiki.handle}/files#yours")
 
 
 @router.post("/wiki/{handle}/file/{name}", dependencies=FORM)
@@ -583,7 +665,10 @@ def delete_file(request: Request, handle: str, name: str = Form(""), user: User 
     file = wikis.find_file(db, wiki, name)
     if file is None:
         raise HTTPException(404, tr("There's no such picture."))
+    about = pages.find(db, wiki, f"File:{file.name}")
     wikis.delete_file(db, user, wiki, file)
+    if about is not None:
+        editing.set_deleted(db, user, about, True, tr_in(wiki.language, "The picture was deleted"))
     flash(request, tr("{name} is deleted.", name=name))
     return go(f"/wiki/{wiki.handle}/files")
 
@@ -831,7 +916,7 @@ def _editor(request: Request, db: Session, user: User, wiki: Wiki, page: Page | 
     hides = anonymous and wiki.anonymous_edits
     review = wikis.needs_review(db, wiki, user) if wiki.local else (
         wiki.edit_policy != "open" and wikis.accepted_edits(db, wiki, user) < settings.newcomer_edits)
-    keep_title = page is not None and page.title_key == title_key(HOME)
+    keep_title = page is not None and (page.title_key == title_key(HOME) or is_picture(page.title))
     if page is not None:
         if hides:
             presence.leave(page.id, user.id)

@@ -1,0 +1,8 @@
+{# For a picture nobody has written about yet. Once someone has, it has a page's own tabs. #}
+<div class="tabs">
+<nav aria-label="This page">
+  <a href="/wiki/{{ wiki.handle }}/file/{{ picture|urlencode }}"{% if tab == 'read' %} aria-current="page"{% endif %}>Read</a>
+  {% if wiki.comment_policy %}<a href="/wiki/{{ wiki.handle }}/file/{{ picture|urlencode }}/talk"{% if tab == 'talk' %} aria-current="page"{% endif %}>Talk</a>{% endif %}
+  <a href="/wiki/{{ wiki.handle }}/new?title=File:{{ picture|urlencode }}">Edit</a>
+</nav>
+</div>

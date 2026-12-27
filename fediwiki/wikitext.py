@@ -115,8 +115,11 @@ def clean_title(title: str | None) -> str:
         raise TitleError(tr("A title can't start with “!”, which marks another subwiki."))
     if any(part.strip() in ("", ".", "..") for part in title.split("/")):
         raise TitleError(tr("A title can't start or end with “/”, or have an empty part between two."))
-    if re.match(r"file:", title, re.I):
-        raise TitleError(tr("A title can't start with “File:”."))
+    if is_picture(title):                   # the page about a picture
+        name = picture_of(title)
+        if not name or name[0] in ":!" or "/" in name:
+            raise TitleError(tr("That can't be the name of a picture."))
+        title = f"File:{name}"
     if is_category(title):                  # the page about a category
         name = category_of(title)
         if not name or name.startswith("!") or re.match(r"(category|file):", name, re.I):
@@ -128,6 +131,16 @@ def clean_title(title: str | None) -> str:
             raise TitleError(tr("That can't be the name of a template."))
         title = f"Template:{name}"
     return title
+
+
+def is_picture(title: str) -> bool:
+    """Whether this is the title of a page about a picture."""
+    return title[:5].casefold() == "file:"
+
+
+def picture_of(title: str) -> str:
+    """The picture's name, as files are named: without spaces."""
+    return title[5:].strip().replace(" ", "_")
 
 
 def is_template(title: str) -> bool:
@@ -151,6 +164,8 @@ def category_of(title: str) -> str:
 def title_key(title: str) -> str:
     """Titles that differ only in capitals or underscores are the same page."""
     key = " ".join(unicodedata.normalize("NFC", title).replace("_", " ").split()).casefold()
+    if is_picture(key):                     # as in the links of pages that show it
+        return f"file:{picture_of(key)}"
     if is_template(key):
         return f"template:{template_of(key)}"
     return f"category:{category_of(key)}" if is_category(key) else key
@@ -303,6 +318,8 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
             caption, width, place = blocks.picture_options(label)
             token.meta = {"name": rest.strip(), "label": caption, "alt": caption, "width": width, "place": place}
     else:
+        if m1 := re.fullmatch(r":\s*(file:.+)", inner, re.I):              # a link to its page, as in MediaWiki
+            inner = m1[1]
         target = parse_target(inner, env["name"], env["domain"])
         if target is None:
             return False

@@ -8,7 +8,8 @@
 {% if abandoned and not moderator %}<p class="notice">Nobody is looking after this subwiki at the moment. <a href="/wiki/{{ wiki.handle }}/adopt">Would you like to run it?</a></p>{% endif %}
 {% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
-  <h1>{{ wiki.title if is_home else tr('Category: {category}', category=category) if category else page.title }}</h1>
+  <h1>{{ wiki.title if is_home else tr('Category: {category}', category=category) if category else picture or page.title }}</h1>
+  {% if picture %}{% include "file_top.html" %}{% if not page.revision.source %}<p>Nobody has described this picture yet. <a href="/page/{{ page.id }}/edit">Add a description</a></p>{% endif %}{% endif %}
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
@@ -21,6 +22,7 @@
   <div class="text"{{ written_in }}>{{ out.body|safe }}</div>
   {% else %}<div class="text"{{ written_in }}>{{ out.html|safe }}</div>{% endif %}
 </article>
+{% if picture %}<section class="category-pages">{% include "file_more.html" %}</section>{% endif %}
 {% if category %}<section class="category-pages">{% include "category_list.html" %}</section>{% endif %}
 {% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ many('Category', 'Categories', categories|length) }}</a>:
   <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
@@ -31,13 +33,13 @@
     {% else %}Last changed {{ when(page.updated_at) }}.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
     {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
-  <p><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a> · <a href="/page/{{ page.id }}/fork">Fork this page</a></p>
+  <p><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a>{% if not picture %} · <a href="/page/{{ page.id }}/fork">Fork this page</a>{% endif %}</p>
   {% if moderator %}
   <details class="mod"><summary>Moderate this page</summary>
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}
       {% if page.protected %}<button class="quiet small">Unlock page</button> It's locked: only moderators can edit it.{% else %}<button class="quiet small" name="on" value="1">Lock page</button>
       <select name="days" aria-label="How long">{% for key, text in DURATIONS.items() %}<option value="{{ key }}">{{ text }}</option>{% endfor %}</select> Then only moderators can edit it.{% endif %}</form>
-    {% if not is_home and not category %}<details class="rename"><summary class="button quiet small">Rename page</summary>
+    {% if not is_home and not category and not picture %}<details class="rename"><summary class="button quiet small">Rename page</summary>
       <form method="post" action="/page/{{ page.id }}/rename" class="card narrow">{{ token(csrf) }}
         <label>New title <input name="title" value="{{ page.title }}" required maxlength="200"></label>
         <label>Why? <input name="note" maxlength="300" placeholder="Shown in the log and the page's history"></label>

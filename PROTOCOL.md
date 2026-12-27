@@ -303,6 +303,9 @@ what it says.
   page's home server, wherever the page is read.
 - A page titled `Category:Bread` is the text about that category. The categories it's in are the ones this category is
   inside. It keeps its title, and no other page can take one like it: an edit that tries is refused (`not-permitted`).
+- A page titled `File:loaf.jpg` is the text about that picture, and its talk page is where people talk about it. It keeps
+  its title, and no other page can take one like it (`not-permitted`). Spaces in the name are underscores. A new one is
+  refused if the subwiki has no such picture. Its text can be empty, if someone started its talk page before anyone described it.
 - A page titled `Template:Bread` is a template: other pages of the same subwiki show its text where they say `{{Bread}}`
   or `{{Bread|topic=baking|230}}`.
   - Its blanks are written `{{{topic}}}`, `{{{1}}}`, or with a default `{{{topic|words}}}`. `{{PAGENAME}}` is the title
@@ -902,6 +905,7 @@ picture and sends the subwiki an `Offer` of it:
 - `pictureDigest` is `sha-256:` and the lowercase hex SHA-256 of the file. The receiver MUST check it.
 - `credit` says who made the picture and why it can be shared. It's required.
 - `replaces` is there if the picture takes the place of another: that one's address (`files` followed by its name).
+  If `pictureDigest` is that of the picture it replaces, only the credit changes. The same people may do that.
 - The home server applies the same rules as to its own people, before it fetches anything. It SHOULD save the
   picture again without the details hidden in it, whatever the author's server did.
 - The answer is an `Accept`, whose `result` is the `Image` as the subwiki now lists it, or a `Reject` with a `reason`.

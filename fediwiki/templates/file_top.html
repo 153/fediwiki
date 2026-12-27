@@ -1,0 +1,12 @@
+{# A picture, above what's written about it. #}
+{% from "macros.html" import token, when, uploader %}
+{% if file %}{% set address = ("/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url) ~ file.name|urlencode %}
+<p class="one-picture"><a href="{{ address }}"><img src="{{ address }}?width=800" alt="{{ file.credit }}"></a></p>
+<p>{{ file.credit }}<br><span class="meta">{% if wiki.local %}{{ file.size|size }}, {% endif %}{% if file.created_at %}added {{ when(file.created_at) }} by {{ uploader(file) }}{% else %}added by {{ uploader(file) }}{% endif %}</span></p>
+{% if can_replace %}<details class="credit"><summary class="button quiet small">Change credit or licence</summary>
+<form class="card" method="post" action="/wiki/{{ wiki.handle }}/file/{{ file.name|urlencode }}/credit">{{ token(csrf) }}
+  <label>Who made it, and its licence <input name="credit" required maxlength="300" value="{{ file.credit }}"></label>
+  <p class="hint">Only change the licence if whoever made the picture agreed to the new one. The log shows what it said before.</p>
+  {% if not wiki.local and not added %}<p class="hint">{{ wiki.domain }} only takes this from {{ file.uploader or tr('whoever added it') }} and people with a role in the subwiki.</p>{% endif %}
+  <button>Save</button></form></details>{% endif %}
+{% else %}<p class="notice">This picture isn't here any more.</p>{% endif %}

@@ -191,6 +191,9 @@ KEPT = (
     "removed as approved editor", "banned until someone changes it", "banned for a day", "banned for a week",
     "banned for a month", "banned for three months", "banned for a year", "banned", "unbanned", "deleted a picture", "replaced a picture",
     "put back an older version of a picture", "deleted an older version of a picture",
+    "changed a picture's credit",
+    # A picture's page, refused here or by another server.
+    "A page about a picture keeps its title, and other pages can't become one.", "There's no picture with this name.",
 )
 
 

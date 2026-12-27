@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from . import search
 from .config import settings
-from .models import Alias, Category, Link, Page, Revision, User, Wiki
-from .wikitext import (_REDIRECT_RE, HOME, Rendered, Target, category_of, file_key, is_category, is_template, parse_target,
+from .models import Alias, Category, File, Link, Page, Revision, User, Wiki
+from .wikitext import (_REDIRECT_RE, HOME, Rendered, Target, category_of, file_key, is_category, is_picture, is_template, parse_target,
                        render, title_key)
 
 
@@ -46,6 +46,8 @@ def missing(db: Session, targets: Iterable[Target]) -> set[Target]:
             Alias.wiki_id == wiki.id, Alias.title_key.in_(keys), Page.deleted.is_(False))))
         if any(is_category(k) for k in keys):               # a category needs no text to be worth a visit
             known |= {f"category:{k}" for k in db.scalars(select(Category.name_key).where(Category.wiki_id == wiki.id))}
+        if any(is_picture(k) for k in keys):
+            known |= {f"file:{file_key(name)}" for name in db.scalars(select(File.name).where(File.wiki_id == wiki.id))}
         out.update(t for t in group if t.key not in known)
     return out
 
@@ -221,7 +223,7 @@ def in_category(db: Session, wiki: Wiki, name: str) -> list[Page]:
 
 
 def unlinked(db: Session, wiki: Wiki, limit: int = 200) -> list[Page]:
-    """Pages that no other page or the menu links to. Not the front page, redirects or pages about categories."""
+    """Pages that no other page or the menu links to. Not the front page, redirects or pages about categories or pictures."""
     here = f"{wiki.name}@{wiki.domain}"
     linked: dict[str, set[int]] = {}
     for key, page_id in db.execute(select(Link.title_key, Link.page_id).join(Page, Link.page_id == Page.id)
@@ -235,7 +237,8 @@ def unlinked(db: Session, wiki: Wiki, limit: int = 200) -> list[Page]:
         keys.setdefault(page_id, []).append(key)
     out = []
     for page in all_pages(db, wiki):
-        if page.title_key == title_key(HOME) or is_category(page.title) or is_template(page.title):
+        if page.title_key == title_key(HOME) or is_category(page.title) or is_template(page.title) \
+                or is_picture(page.title):
             continue
         if any(linked.get(key, set()) - {page.id} for key in [page.title_key, *keys.get(page.id, [])]):
             continue
@@ -331,6 +334,7 @@ def suggest(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
     return list(db.scalars(
         select(Page.title).where(Page.wiki_id == wiki.id, Page.deleted.is_(False),
                                  ~Page.title_key.startswith("category:"),      # a link would put the page in it
+                                 ~Page.title_key.startswith("file:"),          # or show the picture
                                  or_(first, Page.title_key.like(f"% {key}%", escape="\\")))
         .order_by(first.desc(), func.length(Page.title)).limit(limit)))
 

@@ -1088,12 +1088,10 @@ msgid "Front page"
 msgstr "Halaman depan"
 
 # ---- file.html
-msgid "added {when} by {uploader}"
-msgstr "ditambahkan {when} oleh {uploader}"
+msgid "Nobody has described this picture yet. <a>Add a description</a>"
+msgstr "Belum ada yang mendeskripsikan gambar ini. <a>Tambahkan deskripsi</a>"
 
-msgid "added by {uploader}"
-msgstr "ditambahkan oleh {uploader}"
-
+# ---- file_more.html
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
 msgstr "Untuk menampilkannya di halaman: <code>[[File:{name}|Keterangan]]</code>, atau selebar 300 piksel di kanan: <code2>[[File:{name2}|300px|right|Keterangan]]</code2>"
 
@@ -1151,6 +1149,9 @@ msgstr ", beserta versi-versi lamanya"
 msgid "The pages above will show an empty place instead."
 msgstr "Halaman di atas akan menampilkan tempat kosong sebagai gantinya."
 
+msgid "What's written about it is deleted too."
+msgstr "Tulisan tentang gambar ini juga dihapus."
+
 msgid "Delete picture"
 msgstr "Hapus gambar"
 
@@ -1160,6 +1161,75 @@ msgstr "Semua gambar"
 msgid "whoever added it"
 msgstr "orang yang menambahkannya"
 
+# ---- file_tabs.html
+msgid "This page"
+msgstr "Halaman ini"
+
+msgid "Read"
+msgstr "Baca"
+
+msgid "Talk"
+msgstr "Diskusi"
+
+msgid "Edit"
+msgstr "Sunting"
+
+# ---- file_talk.html
+msgid "Talk: {picture}"
+msgstr "Diskusi: {picture}"
+
+msgid "Talk about “{picture}”"
+msgstr "Diskusi tentang “{picture}”"
+
+msgid "{domain} doesn't have talk pages yet."
+msgstr "{domain} belum punya halaman diskusi."
+
+msgid "Nobody has said anything about this picture yet. From another server, its talk page can only be started by describing it first."
+msgstr "Belum ada yang berkomentar tentang gambar ini. Dari server lain, halaman diskusinya hanya bisa dimulai dengan mendeskripsikannya dahulu."
+
+msgid "Add a description"
+msgstr "Tambahkan deskripsi"
+
+msgid "Nobody has said anything about this picture yet."
+msgstr "Belum ada yang berkomentar tentang gambar ini."
+
+msgid "Your first few comments here wait for a moderator. After that they show at once."
+msgstr "Beberapa komentar pertama Anda di sini menunggu moderator. Setelah itu komentar Anda langsung tampil."
+
+msgid "What it's about"
+msgstr "Tentang apa"
+
+msgid "Comment"
+msgstr "Komentar"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Anda bisa memakai [[tautan]] dan <a>teks wiki</a> lainnya. Komentar bersifat publik, di bawah {license}, dan server lain menyimpan salinannya."
+
+msgid "Post"
+msgstr "Kirim"
+
+msgid "<a>Log in</a> to comment."
+msgstr "<a>Masuk</a> untuk berkomentar."
+
+# ---- file_top.html
+msgid "added {when} by {uploader}"
+msgstr "ditambahkan {when} oleh {uploader}"
+
+msgid "added by {uploader}"
+msgstr "ditambahkan oleh {uploader}"
+
+msgid "Change credit or licence"
+msgstr "Ubah kredit atau lisensi"
+
+msgid "Who made it, and its licence"
+msgstr "Siapa pembuatnya, dan lisensinya"
+
+msgid "Only change the licence if whoever made the picture agreed to the new one. The log shows what it said before."
+msgstr "Ubah lisensi hanya jika pembuat gambar menyetujui yang baru. Log menampilkan isi sebelumnya."
+
+msgid "This picture isn't here any more."
+msgstr "Gambar ini sudah tidak ada di sini."
+
 # ---- files.html
 msgid "Pictures"
 msgstr "Gambar"
@@ -1167,8 +1237,8 @@ msgstr "Gambar"
 msgid "{domain} can't be reached right now, so its pictures can't be listed."
 msgstr "{domain} sedang tidak bisa dihubungi, jadi gambarnya tidak bisa didaftar."
 
-msgid "Open one to see the pages that show it, or to replace it."
-msgstr "Buka salah satu untuk melihat halaman yang menampilkannya, atau untuk menggantinya."
+msgid "Open one to describe it, talk about it, change its credit or replace it, and to see the pages that show it."
+msgstr "Buka salah satu untuk mendeskripsikannya, membahasnya, mengubah kreditnya, atau menggantinya, dan untuk melihat halaman yang menampilkannya."
 
 msgid "Yours, not there yet"
 msgstr "Milik Anda, belum sampai di sana"
@@ -1461,6 +1531,9 @@ msgstr "Category: Resep"
 msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
 msgstr "Di baris tersendiri: memasukkan halaman ke kategori. Baris itu tidak tampil dalam teks. Di bagian bawah halaman muncul kotak berisi kategorinya, dan masing-masing menuju daftar halamannya. <code>[[Category:Resep]]</code> juga bisa"
 
+msgid "Links to a picture's own page, without showing the picture"
+msgstr "Menautkan ke halaman gambar itu sendiri, tanpa menampilkan gambarnya"
+
 msgid "Links to a category, without putting the page in it"
 msgstr "Menautkan ke kategori, tanpa memasukkan halaman ke dalamnya"
 
@@ -1705,9 +1778,6 @@ msgstr "Anda menyunting secara anonim, tetapi yang ini akan menampilkan nama And
 msgid "Empty if you made it yourself"
 msgstr "Kosongkan jika Anda sendiri yang membuatnya"
 
-msgid "Who made it, and its licence"
-msgstr "Siapa pembuatnya, dan lisensinya"
-
 msgid "Left empty, it's credited to you and shared under the subwiki's licence, {license}."
 msgstr "Jika dikosongkan, gambar ini dikreditkan kepada Anda dan dibagikan dengan lisensi subwiki, {license}."
 
@@ -1848,9 +1918,6 @@ msgstr "Nama pendek"
 
 msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use letters, digits and _. It can't be changed later."
 msgstr "Dengan <code>roti</code>, orang menemukannya di <code2>!roti@{domain}</code2>. Gunakan huruf, angka, dan _. Ini tidak bisa diubah nanti."
-
-msgid "What it's about"
-msgstr "Tentang apa"
 
 msgid "Language it's written in"
 msgstr "Bahasa yang dipakai menulis"
@@ -2045,15 +2112,6 @@ msgid_plural "{n} pages link to it"
 msgstr[0] "{n} halaman menautkan ke sana"
 
 # ---- page_tabs.html
-msgid "This page"
-msgstr "Halaman ini"
-
-msgid "Read"
-msgstr "Baca"
-
-msgid "Talk"
-msgstr "Diskusi"
-
 msgid "Links here"
 msgstr "Pranala balik"
 
@@ -2071,9 +2129,6 @@ msgstr "Pantau halaman ini"
 
 msgid "Locked"
 msgstr "Dikunci"
-
-msgid "Edit"
-msgstr "Sunting"
 
 # ---- pages.html
 msgid "All pages"
@@ -2112,9 +2167,6 @@ msgstr "Di halaman diskusi"
 
 msgid "Feed of changes"
 msgstr "Umpan perubahan"
-
-msgid "Comment"
-msgstr "Komentar"
 
 msgid "about {title}"
 msgstr "tentang {title}"
@@ -2340,26 +2392,11 @@ msgstr "Hapus komentar ini"
 msgid "Talk about “{value}”"
 msgstr "Diskusi tentang “{value}”"
 
-msgid "{domain} doesn't have talk pages yet."
-msgstr "{domain} belum punya halaman diskusi."
-
 msgid "{domain} can't be reached right now, so the newest comments may be missing."
 msgstr "{domain} sedang tidak bisa dihubungi, jadi komentar terbaru mungkin belum ada."
 
-msgid "Your first few comments here wait for a moderator. After that they show at once."
-msgstr "Beberapa komentar pertama Anda di sini menunggu moderator. Setelah itu komentar Anda langsung tampil."
-
 msgid "Start a topic"
 msgstr "Mulai topik"
-
-msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
-msgstr "Anda bisa memakai [[tautan]] dan <a>teks wiki</a> lainnya. Komentar bersifat publik, di bawah {license}, dan server lain menyimpan salinannya."
-
-msgid "Post"
-msgstr "Kirim"
-
-msgid "<a>Log in</a> to comment."
-msgstr "<a>Masuk</a> untuk berkomentar."
 
 msgid "Join in from another app"
 msgstr "Ikut serta dari aplikasi lain"
@@ -2882,6 +2919,9 @@ msgstr "Versi awal suntingan ini tidak ada. Buka halamannya dan sunting lagi."
 msgid "{value} The title is back to what it was. Save again to keep the rest of your edit."
 msgstr "{value} Judulnya kembali seperti semula. Simpan lagi untuk mempertahankan sisa suntingan Anda."
 
+msgid "Started its talk page"
+msgstr "Memulai halaman diskusinya"
+
 msgid "That isn't your edit."
 msgstr "Itu bukan suntingan Anda."
 
@@ -2924,6 +2964,9 @@ msgstr "Tidak ada halaman untuk dibuatkan fork."
 
 msgid "The page is under {license_name}, so it can't become part of a subwiki under {license_name2}."
 msgstr "Halaman ini di bawah {license_name}, jadi tidak bisa menjadi bagian dari subwiki di bawah {license_name2}."
+
+msgid "A page about a picture can't be forked. Fork a page that shows it: the picture comes along."
+msgstr "Halaman tentang gambar tidak bisa di-fork. Fork halaman yang menampilkannya: gambarnya ikut serta."
 
 msgid "Only the subwiki's moderators can fork a template into it."
 msgstr "Hanya moderator subwiki yang bisa membuat fork templat ke dalamnya."
@@ -3424,6 +3467,12 @@ msgstr "Tidak ditambahkan: {problem}"
 msgid "{server} can't be reached right now. Try again in a minute."
 msgstr "{server} sedang tidak bisa dihubungi. Coba lagi sebentar lagi."
 
+msgid "Sent. A moderator looks at people's first few comments here before others can see them."
+msgstr "Terkirim. Di sini moderator memeriksa beberapa komentar pertama setiap orang sebelum orang lain bisa melihatnya."
+
+msgid "The new credit is on its way to {server}."
+msgstr "Kredit yang baru sedang dikirim ke {server}."
+
 msgid "The new {name} is on its way to {server}."
 msgstr "{name} yang baru sedang menuju {server}."
 
@@ -3435,6 +3484,9 @@ msgstr "Versi itu sudah kembali. Versi yang digantikannya disimpan di bawah."
 
 msgid "That version is deleted."
 msgstr "Versi itu sudah dihapus."
+
+msgid "The picture was deleted"
+msgstr "Gambarnya dihapus"
 
 msgid "This subwiki is on {server}, so only someone with an account there can run it."
 msgstr "Subwiki ini berada di {server}, jadi hanya orang yang punya akun di sana yang bisa mengelolanya."
@@ -3504,9 +3556,6 @@ msgstr "Disetujui: {title} sudah diperbarui."
 
 msgid "It couldn't be applied, and {name} has been told why: {why}"
 msgstr "Suntingan itu tidak bisa diterapkan, dan {name} sudah diberi tahu alasannya: {why}"
-
-msgid "Sent. A moderator looks at people's first few comments here before others can see them."
-msgstr "Terkirim. Di sini moderator memeriksa beberapa komentar pertama setiap orang sebelum orang lain bisa melihatnya."
 
 msgid "There's no such comment."
 msgstr "Komentar itu tidak ada."
@@ -3659,9 +3708,6 @@ msgstr "Server ini tidak menerima gambar."
 msgid "A picture can be at most {n} MB."
 msgstr "Gambar paling besar {n} MB."
 
-msgid "Say who made the picture, and why it can be shared here."
-msgstr "Sebutkan siapa yang membuat gambar itu, dan mengapa boleh dibagikan di sini."
-
 msgid "There's already a picture called {name}. Pick another name, or open that one to replace it."
 msgstr "Sudah ada gambar bernama {name}. Pilih nama lain, atau buka gambar itu untuk menggantinya."
 
@@ -3671,11 +3717,14 @@ msgstr "Hanya orang yang menambahkan gambar, atau orang yang punya peran di subw
 msgid "That's the picture that's there already."
 msgstr "Itu gambar yang sudah ada di sana."
 
-msgid "{name} is a {kind} picture, so what replaces it has to be one too."
-msgstr "{name} adalah gambar {kind}, jadi penggantinya juga harus sama."
-
 msgid "Only the person who added a picture, or someone with a role in this subwiki, can do that."
 msgstr "Hanya orang yang menambahkan gambar, atau orang yang punya peran di subwiki ini, yang bisa melakukan itu."
+
+msgid "Say who made the picture, and why it can be shared here."
+msgstr "Sebutkan siapa yang membuat gambar itu, dan mengapa boleh dibagikan di sini."
+
+msgid "{name} is a {kind} picture, so what replaces it has to be one too."
+msgstr "{name} adalah gambar {kind}, jadi penggantinya juga harus sama."
 
 msgid "About this wiki"
 msgstr "Tentang wiki ini"
@@ -3714,8 +3763,8 @@ msgstr "Judul tidak boleh diawali “!”, yang menandai subwiki lain."
 msgid "A title can't start or end with “/”, or have an empty part between two."
 msgstr "Judul tidak boleh diawali atau diakhiri “/”, atau punya bagian kosong di antara dua “/”."
 
-msgid "A title can't start with “File:”."
-msgstr "Judul tidak boleh diawali “File:”."
+msgid "That can't be the name of a picture."
+msgstr "Itu tidak bisa menjadi nama gambar."
 
 msgid "That can't be the name of a category."
 msgstr "Itu tidak bisa menjadi nama kategori."
@@ -4353,6 +4402,15 @@ msgstr "mengembalikan versi lama gambar"
 
 msgid "deleted an older version of a picture"
 msgstr "menghapus versi lama gambar"
+
+msgid "changed a picture's credit"
+msgstr "mengubah kredit gambar"
+
+msgid "A page about a picture keeps its title, and other pages can't become one."
+msgstr "Halaman tentang gambar mempertahankan judulnya, dan halaman lain tidak bisa menjadi halaman gambar."
+
+msgid "There's no picture with this name."
+msgstr "Tidak ada gambar dengan nama ini."
 
 # ---- lists, and the decimal point in numbers
 msgid "{first} and {last}"

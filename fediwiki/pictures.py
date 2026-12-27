@@ -50,8 +50,10 @@ def limit(wiki: Wiki) -> str:
 # ---- from people here, to subwikis elsewhere ------------------------------------------------------
 
 
-def offer(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str, replaces: str = "") -> PictureOffer:
-    """Send a picture. `replaces`: the name of the one whose place it takes."""
+def offer(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: str, replaces: str = "",
+          media_type: str = "") -> PictureOffer:
+    """Send a picture. `replaces`: the name of the one whose place it takes. `media_type`: it's that same one with another
+    credit, so it's sent as it is. Saved again, it would be a new picture."""
     from .ap import outbound
     if user.suspended or user.deleted:
         raise ServiceError(tr("This account is suspended."), 403)
@@ -62,7 +64,10 @@ def offer(db: Session, user: User, wiki: Wiki, name: str, data: bytes, credit: s
         PictureOffer.author_id == user.id, PictureOffer.wiki_id == wiki.id, PictureOffer.status == "sending")) or 0
     if waiting >= MAX_WAITING:
         raise ServiceError(tr("You have many pictures on their way there already. Wait until they've been answered."), 429)
-    data, media_type, ext, credit = wikis.read_picture(data, credit)
+    if media_type:
+        credit, ext = wikis.new_credit(credit), ""
+    else:
+        data, media_type, ext, credit = wikis.read_picture(data, credit)
     if len(data) > wiki.max_picture_bytes:
         raise ServiceError(tr("{server} takes pictures of up to {n} MB.",
                               server=wiki.domain, n=decimal(wiki.max_picture_bytes / 1_000_000)), 413)
@@ -203,6 +208,14 @@ def _settle(db: Session, row: PictureOffer) -> None:
     from .ap import outbound, remote
     if why := _why_not(db, row):
         return _refuse(db, row, *why)
+    file = _replaced(db, row) if row.replaces else None
+    if file is not None and picture_digest(file.data) == row.digest:        # the same picture, with another credit
+        try:
+            wikis.change_credit(db, row.author, row.wiki, file, row.credit, commit=False)
+        except ServiceError as e:
+            return _refuse(db, row, "invalid", e.message)
+        row.status = "accepted"
+        return outbound.answer_picture(db, row, file)
     try:
         data = remote.fetch_picture_at(db, row.url)
     except remote.FetchError as e:

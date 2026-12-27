@@ -5,7 +5,7 @@
 {% set folder = "/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url %}
 <h1>Pictures</h1>
 {% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now, so its pictures can't be listed.</p>
-{% else %}<p>Open one to see the pages that show it, or to replace it.</p>{% endif %}
+{% else %}<p>Open one to describe it, talk about it, change its credit or replace it, and to see the pages that show it.</p>{% endif %}
 {% if offers %}<h2 id="yours">Yours, not there yet</h2>
 <ul class="changes">{% for o in offers %}<li{% if o.status == 'sending' %} data-watch="/pictures/{{ o.id }}/status" data-status="sending"{% endif %}>
   <div><strong>{{ o.name }}</strong>{% if o.replaces %} <span class="mark">replacement</span>{% endif %}

@@ -224,7 +224,7 @@ def announce_page(db: Session, page: Page, created: bool = False) -> None:
     if not has_remote_followers(db, page.wiki):
         return
     _announce(db, page.wiki, page_activity(db, page, "Create" if created else "Update"))
-    if created and not is_template(page.title):       # nothing to read by itself
+    if created and not is_template(page.title) and page.revision.source:       # something to read by itself
         _announce(db, page.wiki, page.ap_id)      # Mastodon only understands this plainer form
 
 

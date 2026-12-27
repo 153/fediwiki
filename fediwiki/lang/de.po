@@ -1101,12 +1101,10 @@ msgid "Front page"
 msgstr "Hauptseite"
 
 # ---- file.html
-msgid "added {when} by {uploader}"
-msgstr "hinzugefügt {when} von {uploader}"
+msgid "Nobody has described this picture yet. <a>Add a description</a>"
+msgstr "Dieses Bild hat noch niemand beschrieben. <a>Beschreibung hinzufügen</a>"
 
-msgid "added by {uploader}"
-msgstr "hinzugefügt von {uploader}"
-
+# ---- file_more.html
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
 msgstr "So zeigst du es auf einer Seite: <code>[[File:{name}|Eine Bildunterschrift]]</code>, oder rechts und 300 Pixel breit: <code2>[[File:{name2}|300px|right|Eine Bildunterschrift]]</code2>"
 
@@ -1164,6 +1162,9 @@ msgstr ", mit seinen früheren Fassungen"
 msgid "The pages above will show an empty place instead."
 msgstr "Auf den Seiten oben bleibt an seiner Stelle eine Lücke."
 
+msgid "What's written about it is deleted too."
+msgstr "Was darüber geschrieben wurde, wird auch gelöscht."
+
 msgid "Delete picture"
 msgstr "Bild löschen"
 
@@ -1173,6 +1174,75 @@ msgstr "Alle Bilder"
 msgid "whoever added it"
 msgstr "der Person, die es hinzugefügt hat,"
 
+# ---- file_tabs.html
+msgid "This page"
+msgstr "Diese Seite"
+
+msgid "Read"
+msgstr "Lesen"
+
+msgid "Talk"
+msgstr "Diskussion"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+# ---- file_talk.html
+msgid "Talk: {picture}"
+msgstr "Diskussion: {picture}"
+
+msgid "Talk about “{picture}”"
+msgstr "Diskussion über „{picture}“"
+
+msgid "{domain} doesn't have talk pages yet."
+msgstr "{domain} hat noch keine Diskussionsseiten."
+
+msgid "Nobody has said anything about this picture yet. From another server, its talk page can only be started by describing it first."
+msgstr "Zu diesem Bild hat noch niemand etwas gesagt. Von einem anderen Server aus lässt sich seine Diskussion nur beginnen, indem du es zuerst beschreibst."
+
+msgid "Add a description"
+msgstr "Beschreibung hinzufügen"
+
+msgid "Nobody has said anything about this picture yet."
+msgstr "Zu diesem Bild hat noch niemand etwas gesagt."
+
+msgid "Your first few comments here wait for a moderator. After that they show at once."
+msgstr "Deine ersten Kommentare hier warten auf die Moderation. Danach erscheinen sie sofort."
+
+msgid "What it's about"
+msgstr "Worum es geht"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Du kannst [[Links]] und den übrigen <a>Wikitext</a> verwenden. Kommentare sind öffentlich, stehen unter {license}, und andere Server behalten Kopien."
+
+msgid "Post"
+msgstr "Veröffentlichen"
+
+msgid "<a>Log in</a> to comment."
+msgstr "<a>Melde dich an</a>, um zu kommentieren."
+
+# ---- file_top.html
+msgid "added {when} by {uploader}"
+msgstr "hinzugefügt {when} von {uploader}"
+
+msgid "added by {uploader}"
+msgstr "hinzugefügt von {uploader}"
+
+msgid "Change credit or licence"
+msgstr "Urheberangabe oder Lizenz ändern"
+
+msgid "Who made it, and its licence"
+msgstr "Von wem es ist, und seine Lizenz"
+
+msgid "Only change the licence if whoever made the picture agreed to the new one. The log shows what it said before."
+msgstr "Ändere die Lizenz nur, wenn der Urheber des Bildes der neuen zugestimmt hat. Das Protokoll zeigt, was vorher dastand."
+
+msgid "This picture isn't here any more."
+msgstr "Dieses Bild ist nicht mehr hier."
+
 # ---- files.html
 msgid "Pictures"
 msgstr "Bilder"
@@ -1180,8 +1250,8 @@ msgstr "Bilder"
 msgid "{domain} can't be reached right now, so its pictures can't be listed."
 msgstr "{domain} ist gerade nicht erreichbar, deshalb können seine Bilder nicht aufgelistet werden."
 
-msgid "Open one to see the pages that show it, or to replace it."
-msgstr "Öffne eins, um zu sehen, welche Seiten es zeigen, oder um es zu ersetzen."
+msgid "Open one to describe it, talk about it, change its credit or replace it, and to see the pages that show it."
+msgstr "Öffne eins, um es zu beschreiben, darüber zu diskutieren, seine Urheberangabe zu ändern oder es zu ersetzen, und um zu sehen, welche Seiten es zeigen."
 
 msgid "Yours, not there yet"
 msgstr "Deine, die noch nicht dort sind"
@@ -1474,6 +1544,9 @@ msgstr "Category: Rezepte"
 msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
 msgstr "In einer eigenen Zeile: steckt die Seite in eine Kategorie. Im Text erscheint die Zeile nicht. Die Seite bekommt unten einen Kasten mit ihren Kategorien, und jede führt zu einer Liste ihrer Seiten. <code>[[Category:Rezepte]]</code> geht auch"
 
+msgid "Links to a picture's own page, without showing the picture"
+msgstr "Verlinkt die eigene Seite eines Bildes, ohne das Bild zu zeigen"
+
 msgid "Links to a category, without putting the page in it"
 msgstr "Verlinkt eine Kategorie, ohne die Seite hineinzustecken"
 
@@ -1720,9 +1793,6 @@ msgstr "Du bearbeitest anonym, aber das hier wird deinen Namen zeigen."
 msgid "Empty if you made it yourself"
 msgstr "Leer, wenn es von dir ist"
 
-msgid "Who made it, and its licence"
-msgstr "Von wem es ist, und seine Lizenz"
-
 msgid "Left empty, it's credited to you and shared under the subwiki's licence, {license}."
 msgstr "Bleibt es leer, wirst du genannt, und es steht unter der Lizenz des Subwikis, {license}."
 
@@ -1863,9 +1933,6 @@ msgstr "Kurzname"
 
 msgid "If you put <code>baking</code>, people find it at <code2>!baking@{domain}</code2>. Use letters, digits and _. It can't be changed later."
 msgstr "Mit <code>backen</code> findet man es unter <code2>!backen@{domain}</code2>. Erlaubt sind Buchstaben ohne Umlaute, Ziffern und _. Das lässt sich später nicht ändern."
-
-msgid "What it's about"
-msgstr "Worum es geht"
 
 msgid "Language it's written in"
 msgstr "Sprache, in der es geschrieben ist"
@@ -2062,15 +2129,6 @@ msgstr[0] "{n} Seite verlinkt ihn"
 msgstr[1] "{n} Seiten verlinken ihn"
 
 # ---- page_tabs.html
-msgid "This page"
-msgstr "Diese Seite"
-
-msgid "Read"
-msgstr "Lesen"
-
-msgid "Talk"
-msgstr "Diskussion"
-
 msgid "Links here"
 msgstr "Links hierher"
 
@@ -2088,9 +2146,6 @@ msgstr "Diese Seite beobachten"
 
 msgid "Locked"
 msgstr "Geschützt"
-
-msgid "Edit"
-msgstr "Bearbeiten"
 
 # ---- pages.html
 msgid "All pages"
@@ -2129,9 +2184,6 @@ msgstr "Auf Diskussionsseiten"
 
 msgid "Feed of changes"
 msgstr "Feed der Änderungen"
-
-msgid "Comment"
-msgstr "Kommentar"
 
 msgid "about {title}"
 msgstr "zu {title}"
@@ -2357,26 +2409,11 @@ msgstr "Diesen Kommentar entfernen"
 msgid "Talk about “{value}”"
 msgstr "Diskussion über „{value}“"
 
-msgid "{domain} doesn't have talk pages yet."
-msgstr "{domain} hat noch keine Diskussionsseiten."
-
 msgid "{domain} can't be reached right now, so the newest comments may be missing."
 msgstr "{domain} ist gerade nicht erreichbar, deshalb fehlen vielleicht die neuesten Kommentare."
 
-msgid "Your first few comments here wait for a moderator. After that they show at once."
-msgstr "Deine ersten Kommentare hier warten auf die Moderation. Danach erscheinen sie sofort."
-
 msgid "Start a topic"
 msgstr "Thema beginnen"
-
-msgid "You can use [[links]] and the rest of <a>wiki text</a>. Comments are public, under {license}, and other servers keep copies."
-msgstr "Du kannst [[Links]] und den übrigen <a>Wikitext</a> verwenden. Kommentare sind öffentlich, stehen unter {license}, und andere Server behalten Kopien."
-
-msgid "Post"
-msgstr "Veröffentlichen"
-
-msgid "<a>Log in</a> to comment."
-msgstr "<a>Melde dich an</a>, um zu kommentieren."
 
 msgid "Join in from another app"
 msgstr "Mit einer anderen App mitreden"
@@ -2904,6 +2941,9 @@ msgstr "Die Version, von der diese Bearbeitung ausging, fehlt. Öffne die Seite 
 msgid "{value} The title is back to what it was. Save again to keep the rest of your edit."
 msgstr "{value} Der Titel ist wieder der alte. Speichere noch einmal, um den Rest deiner Bearbeitung zu behalten."
 
+msgid "Started its talk page"
+msgstr "Diskussion begonnen"
+
 msgid "That isn't your edit."
 msgstr "Das ist nicht deine Bearbeitung."
 
@@ -2946,6 +2986,9 @@ msgstr "Es gibt keine Seite zum Forken."
 
 msgid "The page is under {license_name}, so it can't become part of a subwiki under {license_name2}."
 msgstr "Die Seite steht unter {license_name}, deshalb kann sie nicht Teil eines Subwikis unter {license_name2} werden."
+
+msgid "A page about a picture can't be forked. Fork a page that shows it: the picture comes along."
+msgstr "Eine Seite über ein Bild kann nicht geforkt werden. Forke eine Seite, die es zeigt: Das Bild kommt mit."
 
 msgid "Only the subwiki's moderators can fork a template into it."
 msgstr "Eine Vorlage in dieses Subwiki forken kann nur seine Moderation."
@@ -3463,6 +3506,12 @@ msgstr "Nicht hinzugefügt: {problem}"
 msgid "{server} can't be reached right now. Try again in a minute."
 msgstr "{server} ist gerade nicht erreichbar. Versuch es in einer Minute noch einmal."
 
+msgid "Sent. A moderator looks at people's first few comments here before others can see them."
+msgstr "Abgeschickt. Die ersten Kommentare einer Person sieht sich hier die Moderation an, bevor andere sie sehen."
+
+msgid "The new credit is on its way to {server}."
+msgstr "Die neue Urheberangabe ist unterwegs zu {server}."
+
 msgid "The new {name} is on its way to {server}."
 msgstr "Das neue {name} ist unterwegs zu {server}."
 
@@ -3474,6 +3523,9 @@ msgstr "Jene Fassung ist wieder da. Die bisherige bleibt unten erhalten."
 
 msgid "That version is deleted."
 msgstr "Jene Fassung ist gelöscht."
+
+msgid "The picture was deleted"
+msgstr "Das Bild wurde gelöscht"
 
 msgid "This subwiki is on {server}, so only someone with an account there can run it."
 msgstr "Dieses Subwiki liegt auf {server}, deshalb kann es nur jemand mit einem Konto dort übernehmen."
@@ -3543,9 +3595,6 @@ msgstr "Freigegeben: {title} ist aktualisiert."
 
 msgid "It couldn't be applied, and {name} has been told why: {why}"
 msgstr "Sie ließ sich nicht anwenden, und {name} hat den Grund erfahren: {why}"
-
-msgid "Sent. A moderator looks at people's first few comments here before others can see them."
-msgstr "Abgeschickt. Die ersten Kommentare einer Person sieht sich hier die Moderation an, bevor andere sie sehen."
 
 msgid "There's no such comment."
 msgstr "Diesen Kommentar gibt es nicht."
@@ -3698,9 +3747,6 @@ msgstr "Dieser Server nimmt keine Bilder an."
 msgid "A picture can be at most {n} MB."
 msgstr "Ein Bild darf höchstens {n} MB haben."
 
-msgid "Say who made the picture, and why it can be shared here."
-msgstr "Sag, von wem das Bild ist und warum es hier geteilt werden darf."
-
 msgid "There's already a picture called {name}. Pick another name, or open that one to replace it."
 msgstr "Es gibt schon ein Bild namens {name}. Wähle einen anderen Namen, oder öffne jenes, um es zu ersetzen."
 
@@ -3710,11 +3756,14 @@ msgstr "Ersetzen kann ein Bild nur, wer es hinzugefügt hat oder eine Rolle in d
 msgid "That's the picture that's there already."
 msgstr "Dieses Bild ist schon da."
 
-msgid "{name} is a {kind} picture, so what replaces it has to be one too."
-msgstr "{name} ist ein {kind}-Bild, deshalb muss der Ersatz auch eins sein."
-
 msgid "Only the person who added a picture, or someone with a role in this subwiki, can do that."
 msgstr "Das kann nur, wer das Bild hinzugefügt hat oder eine Rolle in diesem Subwiki hat."
+
+msgid "Say who made the picture, and why it can be shared here."
+msgstr "Sag, von wem das Bild ist und warum es hier geteilt werden darf."
+
+msgid "{name} is a {kind} picture, so what replaces it has to be one too."
+msgstr "{name} ist ein {kind}-Bild, deshalb muss der Ersatz auch eins sein."
 
 msgid "About this wiki"
 msgstr "Über dieses Wiki"
@@ -3753,8 +3802,8 @@ msgstr "Ein Titel darf nicht mit „!“ anfangen, denn das steht für ein ander
 msgid "A title can't start or end with “/”, or have an empty part between two."
 msgstr "Ein Titel darf nicht mit „/“ anfangen oder enden und zwischen zweien nicht leer sein."
 
-msgid "A title can't start with “File:”."
-msgstr "Ein Titel darf nicht mit „File:“ anfangen."
+msgid "That can't be the name of a picture."
+msgstr "So kann ein Bild nicht heißen."
 
 msgid "That can't be the name of a category."
 msgstr "So kann eine Kategorie nicht heißen."
@@ -4392,6 +4441,15 @@ msgstr "hat eine frühere Fassung eines Bildes wiederhergestellt"
 
 msgid "deleted an older version of a picture"
 msgstr "hat eine frühere Fassung eines Bildes gelöscht"
+
+msgid "changed a picture's credit"
+msgstr "hat die Urheberangabe eines Bildes geändert"
+
+msgid "A page about a picture keeps its title, and other pages can't become one."
+msgstr "Eine Seite über ein Bild behält ihren Titel, und andere Seiten können keine werden."
+
+msgid "There's no picture with this name."
+msgstr "Es gibt kein Bild mit diesem Namen."
 
 # ---- lists, and the decimal point in numbers
 msgid "{first} and {last}"

@@ -271,6 +271,9 @@ def test_anonymous_pictures(four, make_client):  # noqa: F811
     assert send(bob, f"/wiki/{w}/file/hidden.jpg", "x.jpg", "blue", anonymous="1").status_code == 303    # still his to replace
     html = eve.get(f"/wiki/{w}/file/hidden.jpg")
     assert bob.name not in html and "What it was before" in html
+    assert bob.post(f"/wiki/{w}/file/hidden.jpg/credit", credit="Anonymous, CC0").status_code == 303
+    log = guest.get(f"/wiki/{w}/log").text                              # the log doesn't give it away either
+    assert "replaced a picture" in log and "changed a picture&#39;s credit" in log and bob.name not in log
     assert send(bob, f"/wiki/{w}/files", "named.jpg").status_code == 303
     assert f"by {bob.name}" in eve.get(f"/wiki/{w}/file/named.jpg").replace(f'<a class="person" href="/u/{bob.name}">', "by ")
 

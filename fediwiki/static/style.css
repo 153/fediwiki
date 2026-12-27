@@ -314,6 +314,7 @@ mark { background: var(--warn); color: inherit; }
 .letters { columns: 13rem; column-gap: 2rem; } .letters h2 { margin: 0 0 .2rem; font-size: 1.15rem; break-after: avoid; } .letters section { margin-bottom: 1.1rem; }
 .letters ul { margin: 0; padding-left: 1.2rem; } .letters li { break-inside: avoid; padding: .1rem 0; overflow-wrap: anywhere; }
 .category-pages { margin-top: 1.4rem; } .category-pages > h2 { margin-top: 0; }
+details.credit { margin: .8rem 0 1.2rem; }
 .one-picture img { max-width: 100%; max-height: 70vh; display: block; background: var(--wash); } blockquote.said { margin: .6rem 0; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--rule); padding-left: .9rem; }
 .columns { columns: 15rem; padding-left: 1.2rem; }
 .columns li { break-inside: avoid; padding: .1rem 0; }
