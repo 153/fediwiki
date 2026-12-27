@@ -34,14 +34,15 @@
 {%- if r.merged %} <span class="mark" title="Combined with changes someone else made at the same time">merged</span>{% endif %}
 {%- if r.minor %} <span class="mark" title="Its author says this is only a small change">minor</span>{% endif %}{% endmacro %}
 
-{% macro changes(revisions, show_wiki=true) %}
+{# `own`: links to a subwiki here go to its own address, if it has one. #}
+{% macro changes(revisions, show_wiki=true, own=false) %}
 <ul class="changes">
-{% for r in revisions %}
+{% for r in revisions %}{% set wiki = r.page.wiki %}
   <li>
-    <div><a class="what" href="{{ r.page.path }}">{{ r.page.title if r.hidden else r.title }}</a>{% if show_wiki %} <a class="in" href="{{ r.page.wiki.path }}">!{{ r.page.wiki.handle }}</a>{% endif %}
+    <div><a class="what" href="{{ wiki_link(wiki, r.page.path) if own else r.page.path }}">{{ r.page.title if r.hidden else r.title }}</a>{% if show_wiki %} <a class="in" href="{{ wiki_link(wiki) if own else wiki.path }}">!{{ wiki.handle }}</a>{% endif %}
       {% if r.number == 1 %}<span class="mark new">new</span>{% endif %}</div>
     <div class="meta">{{ credit(r) }}, {{ when(r.published_at) }}
-      {% if r.hidden %}<span class="mark">hidden</span>{% elif r.number > 1 %}(<a href="/page/{{ r.page_id }}/diff?new={{ r.number }}">changes</a>){% endif %}
+      {% if r.hidden %}<span class="mark">hidden</span>{% elif r.number > 1 %}{% set diff = "/page/" ~ r.page_id ~ "/diff?new=" ~ r.number %}(<a href="{{ wiki_link(wiki, diff) if own else diff }}">changes</a>){% endif %}
       {% if r.summary and not r.hidden %}<q class="summary">{{ r.summary }}</q>{% endif %}</div>
   </li>
 {% endfor %}

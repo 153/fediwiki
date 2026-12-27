@@ -18,6 +18,7 @@ from ..db import SessionLocal
 from ..models import Wiki
 
 SESSION_COOKIE = "fediwiki_session"
+_taken: set[str] = set()                        # first parts of the site's own addresses, found at the first request
 
 
 def root_host() -> str:
@@ -39,10 +40,20 @@ def own_address(wiki) -> str:
     return f"{wiki.name}.{urlsplit(settings.base_url).netloc}"
 
 
-def wiki_link(wiki) -> str:
-    """Where to link to a subwiki: its own address if it has one."""
-    host = own_address(wiki)
-    return f"{urlsplit(settings.base_url).scheme}://{host}/" if host else wiki.path
+def wiki_link(wiki, path: str = "") -> str:
+    """Where to link to a subwiki, or to a path of the site that's about it: at its own address if it has one."""
+    host, path = own_address(wiki), path or wiki.path
+    return f"{urlsplit(settings.base_url).scheme}://{host}{_short_location(path, wiki.name, _taken)}" if host else path
+
+
+def link_wikis(html: str, wikis) -> str:
+    """Rendered text with its links to these subwikis at their own addresses, where they have them."""
+    named = {w.name: w for w in wikis if own_address(w)}
+
+    def link(m: re.Match) -> str:
+        wiki = named.get(m[2])
+        return f'href="{wiki_link(wiki, m[1])}"' if wiki else m[0]
+    return re.sub(r'\bhref="(/(?:w|wiki)/([^/"?#]+)[^"]*)"', link, html) if named else html
 
 
 def _name_in(host: str) -> str | None:
@@ -76,24 +87,23 @@ class Subdomains:
 
     def __init__(self, app):
         self.app = app
-        self.taken: set[str] | None = None      # first parts of the site's own addresses
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or not settings.wiki_subdomains:
             return await self.app(scope, receive, send)
+        if not _taken:
+            _taken.update(_first_segments(scope.get("app") or self.app))
         headers = dict(scope["headers"])
         name = _name_in(headers.get(b"host", b"").decode("latin-1"))
         if name is None:
             return await self.app(scope, receive, _sharing_cookies(send))
         if not _is_subwiki(name):
             return await _redirect(send, settings.base_url + scope["path"] + _query(scope))
-        if self.taken is None:
-            self.taken = _first_segments(scope.get("app") or self.app)
         path = scope["path"]
-        if path == "/" or path.lstrip("/").split("/", 1)[0] not in self.taken:
+        if path == "/" or path.lstrip("/").split("/", 1)[0] not in _taken:
             path = f"/w/{name}" + ("" if path == "/" else path)
             scope = dict(scope, path=path, raw_path=path.encode())
-        await self.app(scope, receive, _shortening(_sharing_cookies(send), name, self.taken))
+        await self.app(scope, receive, _shortening(_sharing_cookies(send), name, _taken))
 
 
 def _query(scope) -> str:

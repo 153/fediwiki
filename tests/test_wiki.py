@@ -1971,6 +1971,24 @@ def test_subwiki_subdomains(people, monkeypatch):
     assert front.status_code == 200 and "Welcome to" in front.text and 'href="http://testserver/"' in front.text
     assert f'>{w}.testserver</a>' not in ann.get(f"/w/{w}")                  # its own address isn't repeated in the sidebar
     assert f'href="http://{w}.testserver/"' in ann.get("/")                  # but the front page links to it
+    # So do its lists of changes and the main subwiki's text, except to subwikis that can't have one.
+    ann.write(w, "search", "One whose address is the site's own.")
+    ann.edit(page_of(w, "Bread").id, "See [[Help]] and [[Loaf]] now.", title="Bread")
+    other = ann.wiki("sub_dom")
+    ann.write(other, "Rye", "x")
+    ann.edit(page_of(w, "Home").id, f"[[Bread]] [[!{other}/Rye]] [[Category:Grain]]", title="Home")
+    monkeypatch.setattr(settings, "main_wiki", w)
+    html, own = ann.get("/"), f"http://{w}.testserver"
+    text, lists = html.split('<div class="cols">')
+    assert f'href="{own}/Bread"' in text and f'href="{own}/wiki/{w}/category/Grain"' in text and f'href="/w/{other}/Rye"' in text
+    assert "In the subwikis you follow" in lists and lists.count(f'href="{own}/Bread"') >= 2 and f'href="{own}/">!{w}<' in lists
+    assert f'href="{own}/page/{page_of(w, "Bread").id}/diff?new=2"' in lists and f'href="/w/{other}/Rye"' in lists
+    assert f'href="{own}/w/{w}/search"' in lists                             # there, /search is the site's own
+    assert f'href="/w/{w}/' not in lists and f'href="/w/{w}/Bread"' in ann.get(f"/u/{ann.name}")
+    monkeypatch.setattr(settings, "wiki_subdomains", False)
+    assert own not in ann.get("/") and f'href="/w/{w}/Bread"' in ann.get("/")
+    monkeypatch.setattr(settings, "wiki_subdomains", True)
+
     html = ann.c.get("/Bread", headers=here).text
     assert "See" in html and 'href="/Help"' in html and 'href="/Loaf"' in html
     assert "Not the site" in ann.c.get("/Help", headers=here).text

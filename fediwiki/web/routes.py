@@ -31,6 +31,7 @@ from ..wikitext import render as render_text
 from .account_routes import FORM, go
 from .deps import address, current_user, flash, render, require_user, safe_path
 from .feeds import atom
+from .subdomains import link_wikis
 
 router = APIRouter()
 
@@ -110,11 +111,12 @@ def front(request: Request, user: User | None = Depends(current_user), db: Sessi
     follows = wikis.following(db, user) if user else []
     followed = [f.wiki_id for f in follows]
     known = db.scalars(select(Wiki).where(Wiki.local.is_(False), Wiki.deleted.is_(False)).order_by(Wiki.name).limit(50))
+    local = wikis.local_wikis(db)
     news, latest = pages.recent(db, followed, limit=15) if followed else [], pages.recent(db, limit=15)
     anonymity.reveal(db, user, [*news, *latest])
-    return render(request, "front.html", user, show_welcome=user is None and "welcomed" not in request.cookies, here_wikis=[w for w in wikis.local_wikis(db) if w.listed], counts=wikis.page_counts(db),
+    return render(request, "front.html", user, show_welcome=user is None and "welcomed" not in request.cookies, here_wikis=[w for w in local if w.listed], counts=wikis.page_counts(db),
                   known=[w for w in known if not remote.is_blocked(db, w.domain)], follows=follows, main=main, home=home,
-                  home_html=pages.rendered(db, main, home.revision.source, title=home.title).html if home else "",
+                  home_html=link_wikis(pages.rendered(db, main, home.revision.source, title=home.title).html, local) if home else "",
                   followed=news, revisions=latest)
 
 

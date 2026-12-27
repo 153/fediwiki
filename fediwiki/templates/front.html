@@ -20,8 +20,8 @@
   <p>To open a subwiki on another server, search for its address, like <code>!baking@example.org</code>.</p>
 </section>
 <section>
-  {% if followed %}<h2>In the subwikis you follow</h2>{{ changes(followed) }}{% endif %}
-  <h2>Recent changes here</h2>{% if revisions %}{{ changes(revisions) }}{% else %}<p>Nothing yet.</p>{% endif %}
+  {% if followed %}<h2>In the subwikis you follow</h2>{{ changes(followed, own=true) }}{% endif %}
+  <h2>Recent changes here</h2>{% if revisions %}{{ changes(revisions, own=true) }}{% else %}<p>Nothing yet.</p>{% endif %}
 </section>
 </div>
 {% endblock %}
