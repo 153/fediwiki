@@ -679,6 +679,18 @@ def test_talk(people, make_client):
     assert bob.post(talk, source="Back again.", title="Me").status_code == 403
 
 
+def test_random_page(people):
+    ann = people("ann")
+    w = ann.wiki("randomly")
+    at = lambda: ann.c.get(f"/wiki/{w}/random")
+    assert f'href="/wiki/{w}/random"' in ann.get(f"/w/{w}")
+    assert at().status_code == 302 and at().headers["location"] == f"/w/{w}/Home"           # there's nothing else yet
+    for title, text in (("Bread", "x"), ("Rye", "x"), ("Loaf", "#REDIRECT [[Bread]]"), ("Template:T", "x"), ("Category:C", "x")):
+        ann.write(w, title, text)
+    assert {at().headers["location"] for _ in range(60)} == {f"/w/{w}/Bread", f"/w/{w}/Rye"}
+    assert at().headers["cache-control"] == "no-store"
+
+
 def test_watching(people):
     ann, bob = people("ann"), people("bob")
     w = ann.wiki("watched")

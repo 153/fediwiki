@@ -2528,6 +2528,9 @@ msgstr "Salinan dari {domain}, tempat asalnya. Anda bisa membaca dan menyuntingn
 msgid "This subwiki"
 msgstr "Subwiki ini"
 
+msgid "Random page"
+msgstr "Halaman acak"
+
 msgid "Subwiki settings"
 msgstr "Pengaturan subwiki"
 

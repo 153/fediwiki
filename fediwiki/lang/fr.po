@@ -2546,6 +2546,9 @@ msgstr "Une copie venue de {domain}, où il vit. Vous pouvez le lire et le modif
 msgid "This subwiki"
 msgstr "Ce sous-wiki"
 
+msgid "Random page"
+msgstr "Page au hasard"
+
 msgid "Subwiki settings"
 msgstr "Réglages du sous-wiki"
 

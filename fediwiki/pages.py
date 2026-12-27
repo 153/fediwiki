@@ -327,6 +327,15 @@ def recent(db: Session, wiki_ids: list[int] | None = None, limit: int = 50, auth
     return list(db.scalars(query.order_by(Revision.published_at.desc(), Revision.id.desc()).limit(limit)))
 
 
+def random_page(db: Session, wiki: Wiki) -> Page | None:
+    """Something to read: no redirect, template, category or picture, and the front page only if there's nothing else."""
+    readable = (select(Page).join(Revision, Page.revision_id == Revision.id)
+                .where(Page.wiki_id == wiki.id, Page.deleted.is_(False), Revision.source.is_not(None),
+                       ~func.ltrim(Revision.source, " \t\r\n").ilike("#redirect%"),
+                       *(~Page.title_key.startswith(kind) for kind in ("template:", "category:", "file:"))))
+    return db.scalar(readable.order_by(Page.title_key == title_key(HOME), func.random()).limit(1))
+
+
 def suggest(db: Session, wiki: Wiki, text: str, limit: int = 10) -> list[str]:
     """Titles with a word starting like this, for completing links."""
     key = title_key(text).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

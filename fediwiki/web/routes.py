@@ -319,6 +319,13 @@ def _usage(page: Page) -> str:
     return "{{" + "|".join([template_of(page.title), *(n if n.isdigit() else f"{n}=" for n in names)]) + "}}"
 
 
+@router.get("/wiki/{handle}/random")
+def random_page(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
+    wiki = find_wiki(request, db, handle, user)
+    page = pages.random_page(db, wiki)
+    return RedirectResponse(page.path if page else wiki.path, status_code=302, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/wiki/{handle}/pages")
 def list_pages(request: Request, handle: str, user: User | None = Depends(current_user), db: Session = Depends(get_db)):
     wiki = find_wiki(request, db, handle, user)

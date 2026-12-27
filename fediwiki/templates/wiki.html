@@ -16,6 +16,7 @@
     <a href="{{ wiki.path }}">Front page</a>
     <a href="/wiki/{{ wiki.handle }}/pages">All pages</a>
     <a href="/wiki/{{ wiki.handle }}/recent">Recent changes</a>
+    <a href="/wiki/{{ wiki.handle }}/random" rel="nofollow">Random page</a>
     {% if wiki.files_url %}<a href="/wiki/{{ wiki.handle }}/files">Pictures</a>{% endif %}
     {% if moderator %}<a href="/wiki/{{ wiki.handle }}/settings">Subwiki settings</a>{% endif %}
   </nav>
