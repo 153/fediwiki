@@ -1546,11 +1546,14 @@ msgstr "Pages"
 msgid "Category: Recipes"
 msgstr "Category: Recettes"
 
-msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
-msgstr "Sur une ligne à part : place la page dans une catégorie. La ligne n'apparaît pas dans le texte. La page reçoit en bas un encadré avec ses catégories, et chacune mène à la liste de ses pages. <code>[[Category:Recettes]]</code> marche aussi"
+msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages."
+msgstr "Sur une ligne à part : place la page dans une catégorie. La ligne n'apparaît pas dans le texte. La page reçoit en bas un encadré avec ses catégories, et chacune mène à la liste de ses pages."
 
 msgid "Links to a picture's own page, without showing the picture"
 msgstr "Un lien vers la page d'une image, sans montrer l'image"
+
+msgid "Links to a category, and puts the page in it"
+msgstr "Mène à une catégorie et y place la page"
 
 msgid "Links to a category, without putting the page in it"
 msgstr "Mène à une catégorie, sans y placer la page"

@@ -27,8 +27,11 @@ def test_link_markup():
     assert '>Bread</a>' in out.html and '>this</a>' in out.html
     assert "<code>[[Not a link]]</code>" in out.html
     assert [t.title for t in out.links] == ["Bread", "bread"]
-    assert out.categories == ["Basics"]
-    assert "Category" not in out.html
+    assert out.categories == ["Basics"]                             # it's in it, and links to it
+    assert '<a class="wikilink" href="/wiki/baking@a.net/category/Basics">Category:Basics</a>' in out.html
+    out = render("Not a [[category:first_draft]], a [[Category:Draft|*real* one]] or [[:Category:Old]].", "baking", "a.net")
+    assert out.categories == ["first draft", "Draft"]
+    assert ">Category:first draft</a>, a " in out.html and "<em>real</em> one</a>" in out.html and ">Category:Old</a>." in out.html
 
 
 @pytest.mark.parametrize("source, struck", [
@@ -269,7 +272,7 @@ def test_contents_come_after_the_opening_text():
     ("> quote\nCategory: History", ["History"], "quote"),                              # a quotation,
     ("| a |\n|---|\n| b |\nCategory: History", ["History"], "b"),                      # a table
     ("Note[^1]\n\n[^1]: From here\nCategory: History", ["History"], "From here"),      # or a footnote
-    ("Category: history\nCategory: History\n[[Category:HISTORY]]", ["history"], ""),
+    ("Category: history\nCategory: History\ncategory:HISTORY", ["history"], ""),
     ("    Category: History", [], "Category: History"),
     ("- Category: History", [], "Category: History"),
     ("> Category: History", [], "Category: History"),
@@ -415,7 +418,7 @@ def test_line_breaks():
     """Enter starts a new line, but not beside a picture or a line with only categories."""
     assert "one<br>\ntwo" in html("one\ntwo") and "one<br>\ntwo" in html("one  \ntwo") and "<br>" not in html("one\n\ntwo")
     assert html("**one\ntwo**\nthree").count("<br>") == 2 and "<br>" in html("- one\n  two")
-    for text in ("[[File:a.jpg|right|A]]\nText", "Text\n[[File:a.jpg|A]]", "Text\n[[Category:A]]\n[[Category:B]]", "```\none\ntwo\n```"):
+    for text in ("[[File:a.jpg|right|A]]\nText", "Text\n[[File:a.jpg|A]]", "Text\nCategory: A\nCategory: B", "```\none\ntwo\n```"):
         assert "<br>" not in html(text), text
 
 

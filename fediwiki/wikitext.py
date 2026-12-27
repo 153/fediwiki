@@ -302,14 +302,16 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
     inner, _, label = m.group(1).partition("|")
     inner, label = inner.strip(), label.strip()
     kind, _, rest = inner.partition(":")
-    if kind.casefold() == "category" and rest.strip():
+    if m1 := re.fullmatch(r"(:?)\s*category:\s*([^#]+)", inner, re.I):
+        # A link to it. Without the colon it also puts the page in it, as in MediaWiki, but there it wouldn't show.
+        name = clean_line(m1[2].replace("_", " "), MAX_TITLE)
+        if not name:
+            return False
         if not silent:
-            add_category(env, rest)
-    elif m1 := re.fullmatch(r":\s*category:\s*([^#]+)", inner, re.I):     # a link to it, as in MediaWiki
-        if not silent:
+            if not m1[1]:
+                add_category(env, name)
             token = state.push("categorylink", "", 0)
-            name = clean_line(m1[1].replace("_", " "), MAX_TITLE)
-            token.meta = {"name": name, "label": label or f"Category: {name}"}
+            token.meta = {"name": name, "label": label or f"Category:{name}"}
             if label:
                 _with_label(state, token, label)
     elif kind.casefold() == "file" and rest.strip():
@@ -457,7 +459,7 @@ def _render_heading_close(renderer, tokens, idx, options, env) -> str:
 
 def _render_softbreak(renderer, tokens, idx, options, env) -> str:
     """A new line in the text is one on the page, which CommonMark leaves to each program. Not beside a picture, which is a
-    block of its own, or where there'd be nothing on the line, as with one that only has [[Category:Bread]]."""
+    block of its own, or where there'd be nothing on the line, as with a template that says nothing."""
     def beside(step: int) -> str:
         i = idx + step
         while 0 <= i < len(tokens) and (tokens[i].type in ("template_open", "template_close")

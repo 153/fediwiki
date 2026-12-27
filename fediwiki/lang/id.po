@@ -1532,11 +1532,14 @@ msgstr "Halaman"
 msgid "Category: Recipes"
 msgstr "Category: Resep"
 
-msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
-msgstr "Di baris tersendiri: memasukkan halaman ke kategori. Baris itu tidak tampil dalam teks. Di bagian bawah halaman muncul kotak berisi kategorinya, dan masing-masing menuju daftar halamannya. <code>[[Category:Resep]]</code> juga bisa"
+msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages."
+msgstr "Di baris tersendiri: memasukkan halaman ke kategori. Baris itu tidak tampil dalam teks. Di bagian bawah halaman muncul kotak berisi kategorinya, dan masing-masing menuju daftar halamannya."
 
 msgid "Links to a picture's own page, without showing the picture"
 msgstr "Menautkan ke halaman gambar itu sendiri, tanpa menampilkan gambarnya"
+
+msgid "Links to a category, and puts the page in it"
+msgstr "Menautkan ke kategori, dan memasukkan halaman ke dalamnya"
 
 msgid "Links to a category, without putting the page in it"
 msgstr "Menautkan ke kategori, tanpa memasukkan halaman ke dalamnya"

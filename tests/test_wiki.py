@@ -312,7 +312,7 @@ def test_categories(people):
     box = re.search(r'<nav class="categories".*?</nav>', html, re.S)[0]
     assert "Categories" in box and f'href="/wiki/{w}/category/Sweet_things">Sweet things</a>' in box and ">French<" in box
     assert "Category: French" not in html
-    assert f'href="/wiki/{w}/category/French">Category: French</a>' in ann.get(f"/w/{w}/eel")
+    assert f'href="/wiki/{w}/category/French">Category:French</a>' in ann.get(f"/w/{w}/eel")
     assert 'class="categories"' not in ann.get(f"/w/{w}/Talk")
     html = ann.get(f"/wiki/{w}/category/sweet_things")
     assert "<h1>Category: Sweet things</h1>" in html and "4 pages are" in html

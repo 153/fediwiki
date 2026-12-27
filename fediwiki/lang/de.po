@@ -1546,11 +1546,14 @@ msgstr "Seiten"
 msgid "Category: Recipes"
 msgstr "Category: Rezepte"
 
-msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages. <code>[[Category:Recipes]]</code> works too"
-msgstr "In einer eigenen Zeile: steckt die Seite in eine Kategorie. Im Text erscheint die Zeile nicht. Die Seite bekommt unten einen Kasten mit ihren Kategorien, und jede führt zu einer Liste ihrer Seiten. <code>[[Category:Rezepte]]</code> geht auch"
+msgid "On a line of its own: puts the page in a category. The line doesn't show in the text. The page gets a box at the bottom with its categories, and each leads to a list of its pages."
+msgstr "In einer eigenen Zeile: steckt die Seite in eine Kategorie. Im Text erscheint die Zeile nicht. Die Seite bekommt unten einen Kasten mit ihren Kategorien, und jede führt zu einer Liste ihrer Seiten."
 
 msgid "Links to a picture's own page, without showing the picture"
 msgstr "Verlinkt die eigene Seite eines Bildes, ohne das Bild zu zeigen"
+
+msgid "Links to a category, and puts the page in it"
+msgstr "Verlinkt eine Kategorie und steckt die Seite hinein"
 
 msgid "Links to a category, without putting the page in it"
 msgstr "Verlinkt eine Kategorie, ohne die Seite hineinzustecken"
