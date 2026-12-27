@@ -303,6 +303,7 @@ def test_gallery_and_sizes():
     assert out.files == ["a.jpg", "b_c.png", "d.jpg", "e.jpg"] and out.html.count("<li>") == 2
     assert 'class="figure left"' in out.html and 'width="300"' in out.html and '"/f/d.jpg?width=600"' in out.html
     assert ">A caption<" in out.html and "300px" not in out.html
+    assert 'href="/wiki/w@a.net/file/b_c.png"' in out.html          # to its page, and site.js shows it large first
 
 
 def test_coloured_code():

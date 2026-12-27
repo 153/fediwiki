@@ -3826,6 +3826,12 @@ msgid "Edit this section"
 msgstr "Modifier cette section"
 
 # ---- site.js
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Open the picture's page"
+msgstr "Ouvrir la page de l'image"
+
 msgid "Address copied"
 msgstr "Adresse copiée"
 

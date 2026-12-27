@@ -35,6 +35,55 @@ for (const menu of document.querySelectorAll("details.menu")) {
   });
 }
 
+// A picture in a page: a click shows it large, over the darkened page, and a click on that opens the picture's page.
+// Anywhere else, or Escape, closes it. One from another site has no page here, so there a second click closes it too.
+let lightbox = null;
+function showLarge(img, link) {
+  if (!lightbox) {
+    lightbox = document.createElement("dialog");
+    lightbox.className = "lightbox";
+    lightbox.addEventListener("click", (e) => { if (!e.target.closest("a")) lightbox.close(); });
+    addEventListener("pagehide", () => lightbox.close());          // or it's still open after going back
+    document.body.append(lightbox);
+  }
+  const large = document.createElement("img"), close = document.createElement("button");
+  large.src = link ? img.src.replace(/\?width=\d+$/, "?width=1600") : img.src;
+  large.alt = img.alt;
+  close.type = "button";
+  close.textContent = "×";
+  close.title = tr("Close");
+  close.setAttribute("aria-label", close.title);
+  let shown = large;
+  if (link) {
+    shown = document.createElement("a");
+    shown.href = link.href;
+    shown.target = link.target;                                     // a new tab, from the editor's preview
+    shown.rel = "noopener";
+    shown.title = tr("Open the picture's page");
+    shown.append(large);
+  }
+  lightbox.replaceChildren(shown, close);
+  const around = img.closest(".gallery li, .infobox .picture") || img.closest(".figure");
+  const caption = around?.querySelector(".caption")?.textContent.trim();
+  if (caption) {
+    const p = document.createElement("p");
+    p.textContent = caption;
+    shown.after(p);
+  }
+  lightbox.setAttribute("aria-label", caption || img.alt);
+  lightbox.showModal();
+  if (link) shown.focus();
+}
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const link = e.target.closest(".text .figure > a");
+  const img = link ? link.querySelector("img") : e.target.closest(".text img.external");
+  if (!img || (!link && img.closest("a"))) return;                  // a picture that's a link to somewhere else
+  if (img.complete && !img.naturalWidth) return;                    // one that couldn't be loaded
+  e.preventDefault();
+  showLarge(img, link);
+});
+
 // The envelope and bell, on a page that stays open.
 const signs = document.querySelectorAll("[data-count]");
 if (signs.length) {

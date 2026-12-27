@@ -3786,6 +3786,12 @@ msgid "Edit this section"
 msgstr "Sunting bagian ini"
 
 # ---- site.js
+msgid "Close"
+msgstr "Tutup"
+
+msgid "Open the picture's page"
+msgstr "Buka halaman gambar"
+
 msgid "Address copied"
 msgstr "Alamat disalin"
 

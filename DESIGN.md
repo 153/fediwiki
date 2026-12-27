@@ -257,6 +257,8 @@ until a moderator approves or rejects them. This is in stage 1.
 - People can add pictures from any Fediwiki server, under the same rules as on the subwiki's own.
 - Pictures can be replaced by whoever added them and by people with a role. What they were before is kept.
   The same people can change a picture's credit and licence. The log says what it was.
+- Clicking a picture in a page shows it large over the darkened page, and clicking that opens the picture's own page. Without
+  the script, the first click goes there.
 - Each picture can have a description and a talk page. They're a page titled “File:” and its name, so they work like any
   other: a category line in the description puts the picture in that category, which shows it there. A talk page started before there's a description makes an empty one.
 - Moderators can revert edits, and block or always hold a whole server.

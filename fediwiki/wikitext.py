@@ -408,6 +408,7 @@ def _render_templatelink(renderer, tokens, idx, options, env) -> str:
 
 
 def _render_file(renderer, tokens, idx, options, env) -> str:
+    """It links to the picture's page. With the script, a click shows it large first: see site.js."""
     meta = tokens[idx].meta
     env["shown_files"].append(meta["name"].replace(" ", "_"))
     src = html.escape(env["files"] + quote(meta["name"].replace(" ", "_")))
@@ -415,7 +416,7 @@ def _render_file(renderer, tokens, idx, options, env) -> str:
     caption = f'<span class="caption">{label}</span>' if label else ""
     size = f' width="{width}"' if width else ""
     # Screens with small dots need twice as many. The server sends the nearest size it makes.
-    return (f'<span class="figure{" " + meta["place"] if meta["place"] else ""}"><a href="{src}">'
+    return (f'<span class="figure{" " + meta["place"] if meta["place"] else ""}"><a href="{html.escape(env["picture"](meta["name"]))}">'
             f'<img src="{src}?width={width * 2 or 1600}" alt="{html.escape(meta["alt"] or meta["name"])}"{size} '
             f'loading="lazy"></a>{caption}</span>')
 
@@ -551,11 +552,15 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
     def href(target: Target) -> str:
         return (urls.base() if absolute else "") + target.path()
 
+    handle = name if domain == settings.domain else f"{name}@{domain}"
+
     def category(title: str) -> str:
-        handle = name if domain == settings.domain else f"{name}@{domain}"
         return (urls.base() if absolute else "") + urls.category_path(handle, title)
 
-    env: dict = {"absolute": absolute, "title": title, "category": category, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
+    def picture(file: str) -> str:
+        return (urls.base() if absolute else "") + urls.picture_path(handle, file.replace(" ", "_"))
+
+    env: dict = {"absolute": absolute, "title": title, "category": category, "picture": picture, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
                  "categories": out.categories, "href": href, "missing": set(), "edit": edit,
                  "shown_files": out.files, "self": title_key(title) if title else ""}
     if template is not None:
