@@ -868,6 +868,9 @@ msgstr "en dessous du texte"
 msgid "Show preview"
 msgstr "Afficher l'aperçu"
 
+msgid "Formatting help"
+msgstr "Aide à la mise en forme"
+
 msgid "Formatting"
 msgstr "Mise en forme"
 

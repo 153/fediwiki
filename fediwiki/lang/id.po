@@ -854,6 +854,9 @@ msgstr "di bawah teks"
 msgid "Show preview"
 msgstr "Tampilkan pratinjau"
 
+msgid "Formatting help"
+msgstr "Bantuan pemformatan"
+
 msgid "Formatting"
 msgstr "Pemformatan"
 
