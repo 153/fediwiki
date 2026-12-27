@@ -4,4 +4,8 @@
 {% if letters %}<p>{{ many('One page is in this category.', '{n} pages are in this category.', count) }}</p>
 <div class="letters">{% for letter, pages in letters %}<section><h2>{{ letter }}</h2>
 <ul>{% for p in pages %}<li><a href="{{ p.path }}">{{ p.title }}</a></li>{% endfor %}</ul></section>{% endfor %}</div>
-{% elif not within %}<p>No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {{ category }}</code></p>{% endif %}
+{% endif %}
+{% if pictures %}{% set folder = "/files/" ~ wiki.name ~ "/" if wiki.local else wiki.files_url %}
+<h2>{{ many('Picture in this category', 'Pictures in this category', pictures|length) }}</h2>
+<ul class="pictures">{% for name in pictures %}<li><a href="/wiki/{{ wiki.handle }}/file/{{ name|urlencode }}"><img src="{{ folder }}{{ name|urlencode }}?width=400" alt="" loading="lazy">{{ name }}</a></li>{% endfor %}</ul>{% endif %}
+{% if not letters and not within and not pictures %}<p>No pages are in this category. To add one, put this on a line of its own in the page: <code>Category: {{ category }}</code></p>{% endif %}

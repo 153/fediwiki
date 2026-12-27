@@ -483,6 +483,10 @@ msgid "One page is in this category."
 msgid_plural "{n} pages are in this category."
 msgstr[0] "Ada {n} halaman dalam kategori ini."
 
+msgid "Picture in this category"
+msgid_plural "Pictures in this category"
+msgstr[0] "Gambar dalam kategori ini"
+
 # ---- cleanup.html
 msgid "Clean up after {label}"
 msgstr "Bersihkan jejak {label}"
@@ -1088,8 +1092,8 @@ msgid "Front page"
 msgstr "Halaman depan"
 
 # ---- file.html
-msgid "Nobody has described this picture yet. <a>Add a description</a>"
-msgstr "Belum ada yang mendeskripsikan gambar ini. <a>Tambahkan deskripsi</a>"
+msgid "Nobody has described this picture yet. <a>Add a description or categories</a>"
+msgstr "Belum ada yang mendeskripsikan gambar ini. <a>Tambahkan deskripsi atau kategori</a>"
 
 # ---- file_more.html
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
@@ -1545,6 +1549,9 @@ msgstr "Untuk mengubah nama halaman, sunting judulnya. Moderator juga bisa memak
 
 msgid "A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another."
 msgstr "Kategori bisa punya teks sendiri: buka kategorinya dan pilih “Tulis tentang kategori ini”. Baris seperti <code>Category: Makanan</code> dalam teks itu memasukkan seluruh kategori ke kategori lain."
+
+msgid "Pictures can be in categories too: open the picture, choose “Edit”, and put the same kind of line in its description. The category shows them as small pictures."
+msgstr "Gambar juga bisa masuk kategori: buka gambarnya, pilih “Sunting”, dan tulis baris seperti itu dalam deskripsinya. Kategori menampilkannya sebagai gambar kecil."
 
 msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
 msgstr "“Semua halaman” juga mencantumkan halaman yang tidak ditautkan dari mana pun, dan tautan ke halaman yang belum ditulis siapa pun."

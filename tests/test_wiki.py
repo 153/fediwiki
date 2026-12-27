@@ -1311,6 +1311,17 @@ def test_about_a_picture(people):
     assert "File:my_loaf.jpg" not in ann.get(f"/wiki/{w}/pages")
     assert ann.c.get(f"{at}/talk").headers["location"] == f"/page/{page.id}/talk"
 
+    # A category line in it puts the picture in a category, which shows it.
+    category = f"/wiki/{w}/category/Baked"
+    assert "Nobody has" not in html and "No pages are" in ann.get(category)
+    assert ann.edit(page.id, "A **loaf**.\n\nCategory: Baked", title=page.title).status_code == 303
+    html = ann.get(category)
+    assert f'src="/files/{w}/my_loaf.jpg?width=400"' in html and f'href="{at}"' in html and "Picture in this category" in html
+    assert "No pages are" not in html and "page is in" not in html and "File:my_loaf.jpg" not in html
+    assert f'href="{category}">Baked</a>' in ann.get(at)
+    ann.write(w, "Category:Baked", "From the oven.")
+    assert "From the oven." in ann.get(category) and "my_loaf.jpg?width=400" in ann.get(category)
+
     # Talking about one that has no description.
     talk = f"/wiki/{w}/file/bun.jpg/talk"
     assert "Nobody has said anything" in eve.get(talk)
@@ -1954,7 +1965,7 @@ def test_subwiki_subdomains(people, monkeypatch):
     ann.write(w, "Help", "Not the site's help.")
     here = {"host": f"{w}.testserver"}
     assert ann.c.get("/", headers=here).status_code == 200 and "Help" not in ann.get("/help")  # off: just the site
-    assert "See" not in ann.c.get("/Bread", headers=here).text
+    assert "See <a" not in ann.c.get("/Bread", headers=here).text
     monkeypatch.setattr(settings, "wiki_subdomains", True)
     front = ann.c.get("/", headers=here)
     assert front.status_code == 200 and "Welcome to" in front.text and 'href="http://testserver/"' in front.text

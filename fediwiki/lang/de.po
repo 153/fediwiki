@@ -490,6 +490,11 @@ msgid_plural "{n} pages are in this category."
 msgstr[0] "In dieser Kategorie ist eine Seite."
 msgstr[1] "In dieser Kategorie sind {n} Seiten."
 
+msgid "Picture in this category"
+msgid_plural "Pictures in this category"
+msgstr[0] "Bild in dieser Kategorie"
+msgstr[1] "Bilder in dieser Kategorie"
+
 # ---- cleanup.html
 msgid "Clean up after {label}"
 msgstr "Hinter {label} aufräumen"
@@ -1101,8 +1106,8 @@ msgid "Front page"
 msgstr "Hauptseite"
 
 # ---- file.html
-msgid "Nobody has described this picture yet. <a>Add a description</a>"
-msgstr "Dieses Bild hat noch niemand beschrieben. <a>Beschreibung hinzufügen</a>"
+msgid "Nobody has described this picture yet. <a>Add a description or categories</a>"
+msgstr "Dieses Bild hat noch niemand beschrieben. <a>Beschreibung oder Kategorien hinzufügen</a>"
 
 # ---- file_more.html
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
@@ -1558,6 +1563,9 @@ msgstr "Um eine Seite umzubenennen, ändere beim Bearbeiten ihren Titel. Die Mod
 
 msgid "A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another."
 msgstr "Eine Kategorie kann einen eigenen Text haben: Öffne sie und wähle „Über diese Kategorie schreiben“. Eine Zeile wie <code>Category: Essen</code> in diesem Text steckt die ganze Kategorie in eine andere."
+
+msgid "Pictures can be in categories too: open the picture, choose “Edit”, and put the same kind of line in its description. The category shows them as small pictures."
+msgstr "Auch Bilder können in Kategorien stehen: Öffne das Bild, wähle „Bearbeiten“ und schreibe eine solche Zeile in seine Beschreibung. Die Kategorie zeigt sie als kleine Bilder."
 
 msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
 msgstr "Unter „Alle Seiten“ stehen auch Seiten, auf die nichts verlinkt, und Links auf Seiten, die noch niemand geschrieben hat."

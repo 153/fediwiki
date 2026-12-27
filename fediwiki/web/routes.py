@@ -346,9 +346,12 @@ def category(request: Request, handle: str, name: str, user: User | None = Depen
         except remote.FetchError:
             db.rollback()
     found = pages.in_category(db, wiki, name)
-    inside = [p for p in found if not is_category(p.title)]
+    there = {f.name.lower() for f in wikis.files(db, wiki)} if wiki.local else None      # elsewhere, only its server knows
+    shown = [p for p in found if is_picture(p.title) and (there is None or picture_of(p.title).lower() in there)]
+    inside = [p for p in found if not is_category(p.title) and p not in shown]
     listing = {"category": category_of(about.title) if about else pages.category_name(db, wiki, name), "count": len(inside),
-               "letters": pages.by_letter(inside), "within": [category_of(p.title) for p in found if is_category(p.title)]}
+               "letters": pages.by_letter(inside), "within": [category_of(p.title) for p in found if is_category(p.title)],
+               "pictures": [picture_of(p.title) for p in shown]}
     if about is not None:
         return show_page(request, db, wiki, title, user, listing=listing)
     return render(request, "category.html", user, **listing, **wiki_context(db, wiki, user))

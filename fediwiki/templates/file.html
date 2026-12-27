@@ -4,6 +4,6 @@
 {% set tab = 'read' %}{% include "file_tabs.html" %}
 <h1>{{ file.name }}</h1>
 {% include "file_top.html" %}
-<p>Nobody has described this picture yet. <a href="/wiki/{{ wiki.handle }}/new?title=File:{{ file.name|urlencode }}">Add a description</a></p>
+<p>Nobody has described this picture yet. <a href="/wiki/{{ wiki.handle }}/new?title=File:{{ file.name|urlencode }}">Add a description or categories</a></p>
 {% include "file_more.html" %}
 {% endblock %}

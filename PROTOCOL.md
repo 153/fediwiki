@@ -305,7 +305,7 @@ what it says.
   inside. It keeps its title, and no other page can take one like it: an edit that tries is refused (`not-permitted`).
 - A page titled `File:loaf.jpg` is the text about that picture, and its talk page is where people talk about it. It keeps
   its title, and no other page can take one like it (`not-permitted`). Spaces in the name are underscores. A new one is
-  refused if the subwiki has no such picture. Its text can be empty, if someone started its talk page before anyone described it.
+  refused if the subwiki has no such picture. Its `Category:` lines put the picture in those categories. Its text can be empty, if someone started its talk page before anyone described it.
 - A page titled `Template:Bread` is a template: other pages of the same subwiki show its text where they say `{{Bread}}`
   or `{{Bread|topic=baking|230}}`.
   - Its blanks are written `{{{topic}}}`, `{{{1}}}`, or with a default `{{{topic|words}}}`. `{{PAGENAME}}` is the title

@@ -9,7 +9,7 @@
 {% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
   <h1>{{ wiki.title if is_home else tr('Category: {category}', category=category) if category else picture or page.title }}</h1>
-  {% if picture %}{% include "file_top.html" %}{% if not page.revision.source %}<p>Nobody has described this picture yet. <a href="/page/{{ page.id }}/edit">Add a description</a></p>{% endif %}{% endif %}
+  {% if picture %}{% include "file_top.html" %}{% if not page.revision.source %}<p>Nobody has described this picture yet. <a href="/page/{{ page.id }}/edit">Add a description or categories</a></p>{% endif %}{% endif %}
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
@@ -22,10 +22,10 @@
   <div class="text"{{ written_in }}>{{ out.body|safe }}</div>
   {% else %}<div class="text"{{ written_in }}>{{ out.html|safe }}</div>{% endif %}
 </article>
-{% if picture %}<section class="category-pages">{% include "file_more.html" %}</section>{% endif %}
 {% if category %}<section class="category-pages">{% include "category_list.html" %}</section>{% endif %}
 {% if categories %}<nav class="categories" aria-label="Categories"><a href="/wiki/{{ wiki.handle }}/pages#categories">{{ many('Category', 'Categories', categories|length) }}</a>:
   <ul>{% for c in categories %}<li><a href="/wiki/{{ wiki.handle }}/category/{{ title_path(c) }}">{{ c }}</a></li>{% endfor %}</ul></nav>{% endif %}
+{% if picture %}<section class="category-pages">{% include "file_more.html" %}</section>{% endif %}
 <footer class="page-foot">
   <p>{% set names %}{% for u, n in writers %}{{ person(u) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}{% if writers|length == 6 %}Written by {{ names }} <a href="/page/{{ page.id }}/history">and others</a>.{% else %}Written by {{ names }}.{% endif %}
     {% if page.protected %}Last changed {{ when(page.updated_at) }}.

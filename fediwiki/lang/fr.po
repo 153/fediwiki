@@ -490,6 +490,11 @@ msgid_plural "{n} pages are in this category."
 msgstr[0] "Une page est dans cette catégorie."
 msgstr[1] "{n} pages sont dans cette catégorie."
 
+msgid "Picture in this category"
+msgid_plural "Pictures in this category"
+msgstr[0] "Image dans cette catégorie"
+msgstr[1] "Images dans cette catégorie"
+
 # ---- cleanup.html
 msgid "Clean up after {label}"
 msgstr "Nettoyer après {label}"
@@ -1101,8 +1106,8 @@ msgid "Front page"
 msgstr "Accueil"
 
 # ---- file.html
-msgid "Nobody has described this picture yet. <a>Add a description</a>"
-msgstr "Personne n'a encore décrit cette image. <a>Ajouter une description</a>"
+msgid "Nobody has described this picture yet. <a>Add a description or categories</a>"
+msgstr "Personne n'a encore décrit cette image. <a>Ajouter une description ou des catégories</a>"
 
 # ---- file_more.html
 msgid "To show it in a page: <code>[[File:{name}|A caption]]</code>, or 300 dots wide at the right: <code2>[[File:{name2}|300px|right|A caption]]</code2>"
@@ -1558,6 +1563,9 @@ msgstr "Pour renommer une page, modifiez son titre. La modération peut aussi ut
 
 msgid "A category can have a text of its own: open the category and choose “Write about this category”. A line like <code>Category: Food</code> in that text puts the whole category inside another."
 msgstr "Une catégorie peut avoir son propre texte : ouvrez-la et choisissez « Écrire sur cette catégorie ». Une ligne comme <code>Category: Cuisine</code> dans ce texte place toute la catégorie dans une autre."
+
+msgid "Pictures can be in categories too: open the picture, choose “Edit”, and put the same kind of line in its description. The category shows them as small pictures."
+msgstr "Les images aussi peuvent être dans des catégories : ouvrez l'image, choisissez « Modifier » et mettez une ligne de ce genre dans sa description. La catégorie les montre en petit."
 
 msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
 msgstr "« Toutes les pages » liste aussi les pages vers lesquelles rien ne mène, et les liens vers des pages que personne n'a encore écrites."

@@ -1041,6 +1041,13 @@ def test_a_pictures_page_from_elsewhere(ann, bob, eve):
     bob.write(w, "File:None.png", "Nothing.")
     assert bob.settled("refused")["reason"] == "not-permitted"
 
+    copy = bob.server.sql("SELECT * FROM pages WHERE title='File:Bun.png'")[0]
+    bob.post(f"/page/{copy['id']}/edit", base=copy["revision_id"], title=copy["title"], source="A round one.\n\nCategory: Buns")
+    bob.settled("accepted")
+    assert "/files/snaps5/Bun.png?width=400" in ann.get("/wiki/snaps5/category/Buns")
+    bob.get(at)
+    wait_for(lambda: f"{ann.server.base}/files/snaps5/Bun.png?width=400" in bob.get(f"/wiki/{w}/category/Buns"), "the category")
+
     # Another credit, without a new picture.
     before = ann.server.sql("SELECT * FROM files WHERE name='Bun.png'")[0]
     assert bob.post(f"{at}/credit", credit="Bob, CC BY 4.0").status_code == 303
