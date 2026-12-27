@@ -242,8 +242,12 @@ def announce_revision(db: Session, revision: Revision) -> None:
 
 
 def announce_comment(db: Session, comment: Comment) -> None:
-    if has_remote_followers(db, comment.page.wiki):
-        _announce(db, comment.page.wiki, _create_comment(db, comment))
+    """Also to the servers of people it mentions, which may not follow the subwiki. Its author's hears in the answer."""
+    from ..comments import mentioned
+    also = [who.shared_inbox or who.inbox for who in mentioned(db, comment)
+            if not who.local and who.domain != comment.author.domain]
+    if also or has_remote_followers(db, comment.page.wiki):
+        _announce(db, comment.page.wiki, _create_comment(db, comment), also)
 
 
 def announce_comment_removal(db: Session, comment: Comment) -> None:

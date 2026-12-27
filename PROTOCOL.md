@@ -776,6 +776,12 @@ Mastodon and others ignore activities inside an `Announce`. So when a comment in
 author's server SHOULD also send the `Create` itself to the people who wrote them. They're added to the `Note`'s
 `cc`, and to its `tag` as a `Mention` each. If the comment is removed, the same people are sent a `Delete`.
 
+**Mentions.** `@ann@a.net` in a comment's text means that person, and `@ann` the one of that name on the server of the
+comment's author, wherever it's read. The `Note` SHOULD name them in its `cc` and `tag`, as above. The subwiki's server SHOULD
+also send the `Announce` to their servers, even if those don't follow the subwiki. A server that gets one that mentions
+someone of its own, about a page it has no copy of, MAY fetch the page. It tells the person once the comment is shown. How many
+people one comment can alert is up to each server; Fediwiki stops at 10.
+
 **Who wrote it.** Servers with copies check a comment as they do a revision: they fetch it from its author's
 server and confirm the author, what it replies to, and, for comments made with wiki software, the text.
 

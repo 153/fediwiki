@@ -211,6 +211,8 @@ Rules:
 - Talk stays open on a locked page, since that's where to ask for a change to it.
 - Comments can be removed by their author or a moderator, but not changed. Removing one erases its text and
   keeps its place, for the sake of the replies.
+- A comment can mention people, as `@ann` or `@ann@example.org`, which rings their bell. It works between Fediwiki servers. People
+  on other software aren't told, and neither is anyone who has blocked the writer.
 - Replies from other software are only taken if they were addressed to the public.
 
 ### Messages

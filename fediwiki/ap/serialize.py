@@ -9,7 +9,7 @@ from urllib.parse import quote
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import pages, urls
+from .. import comments, pages, urls
 from ..accounts import wikibot
 from ..config import settings
 from ..lang import using
@@ -229,6 +229,7 @@ def people_outside(db: Session, comment: Comment) -> list[User]:
 
 def note_object(db: Session, comment: Comment) -> dict:
     page, wiki, people = comment.page, comment.page.wiki, people_outside(db, comment)
+    people += [who for who in comments.mentioned(db, comment) if who not in people]
     obj = {
         "id": comment.ap_id,
         "type": "Note",
@@ -240,7 +241,7 @@ def note_object(db: Session, comment: Comment) -> dict:
         "cc": [wiki.followers_url, *(p.ap_id for p in people)],
         "tag": [{"type": "Mention", "href": p.ap_id, "name": f"@{p.username}@{p.domain}"} for p in people] or None,
         "name": comment.title or None,
-        "content": pages.rendered(db, wiki, comment.source, absolute=True, category_lines=False).html,
+        "content": comments.rendered(db, comment, absolute=True).html,
         "mediaType": "text/html",
         "source": source_of(comment.source),
         "license": comment.license or None,

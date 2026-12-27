@@ -590,6 +590,24 @@ def test_19_to_22_talk(servers, ann, bob, eve):
     assert page_id and wiki_id
 
 
+def test_mentions_between_servers(ann, bob, eve):
+    """Eve's server doesn't follow the subwiki or have the page, but she's told."""
+    w = ann.wiki("naming")
+    ann.write("naming", "Crust", "x")
+    bob.get(f"/w/{w}/Crust")
+    names = [p.id.rsplit("/", 1)[1] for p in (ann, bob, eve)]
+    a, b, e = (f"{name}@{p.server.base.split('//')[1]}" for name, p in zip(names, (ann, bob, eve)))
+    eve.post(f"/messages/{a}", text="So we know each other")
+    wait_for(lambda: ann.server.sql("SELECT 1 FROM users WHERE ap_id=?", eve.id), "Ann's server to know Eve")
+    comment(bob, w, "Crust", f"@{names[1]} is me. @{a} and @{e}, what do you think?", title="Dark?")
+    wait_for(lambda: "mentioned you in" in ann.get("/alerts"), "Ann's alert")
+    wait_for(lambda: "mentioned you in" in eve.get("/alerts"), "Eve's alert")
+    assert eve.page(w, "Crust") and "Dark?" in eve.get("/alerts")
+    html = eve.get(f"/page/{eve.page(w, 'Crust')['id']}/talk")
+    assert f'href="/u/{b}"' in html and f'href="/u/{names[2]}"' in html         # the same people as where it was written
+    assert "mentioned you" not in bob.get("/alerts")
+
+
 def test_20_talk_review(ann, bob):
     w = ann.wiki("shy", "reviewNewcomers")
     ann.write("shy", "Manners", "x")

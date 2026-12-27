@@ -331,14 +331,17 @@ msgstr "{fresh} neu"
 msgid "Pages and subwikis"
 msgstr "Seiten und Subwikis"
 
-msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top."
-msgstr "Noch nichts. Hier erfährst du von Änderungen und Kommentaren auf Seiten, die du beobachtest, und von Antworten in Themen, bei denen du mitgeredet hast. Zum Beobachten einer Seite klickst du oben auf den Stern."
+msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, replies in topics you've taken part in, and comments that mention you. To watch a page, use the star at its top."
+msgstr "Noch nichts. Hier erfährst du von Änderungen und Kommentaren auf Seiten, die du beobachtest, von Antworten in Themen, bei denen du mitgeredet hast, und von Kommentaren, die dich erwähnen. Zum Beobachten einer Seite klickst du oben auf den Stern."
 
 msgid "{person} changed {title}"
 msgstr "{person} hat {title} geändert"
 
 msgid "{person} replied in {value} about {title}"
 msgstr "{person} hat zu {title} geantwortet: {value}"
+
+msgid "{person} mentioned you in {value} about {title}"
+msgstr "{person} hat dich in {value} zu {title} erwähnt"
 
 msgid "{person} offered to run {title}, because you hadn't been here for a while"
 msgstr "{person} möchte {title} übernehmen, weil du eine Weile nicht hier warst"
@@ -1603,6 +1606,9 @@ msgstr "Jede Seite hat einen Reiter <strong>Diskussion</strong> für Fragen und 
 msgid "To hear about a page, <strong>watch</strong> it with the star at its top. You then hear about changes and comments. You also hear about replies in topics you've taken part in."
 msgstr "Um von einer Seite zu hören, <strong>beobachte</strong> sie mit dem Stern oben. Dann erfährst du von Änderungen und Kommentaren. Du erfährst auch von Antworten in Themen, bei denen du mitgeredet hast."
 
+msgid "To alert someone, <b>mention</b> them in a comment: write <code>@ann</code> for someone on your own server, or <code2>@ann@example.org</code2> for someone on another Fediwiki server. If the name becomes a link, it worked. One comment can alert up to 10 people, and never those who have blocked you."
+msgstr "Um jemanden zu benachrichtigen, <b>erwähne</b> die Person in einem Kommentar: Schreibe <code>@ann</code> für jemanden auf deinem eigenen Server oder <code2>@ann@example.org</code2> für jemanden auf einem anderen Fediwiki-Server. Wird der Name zu einem Link, hat es geklappt. Ein Kommentar kann bis zu 10 Leute benachrichtigen, aber nie jemanden, der dich blockiert hat."
+
 msgid "The <strong>bell</strong> at the top shows how many of these are new. For moderators and admins it also counts edits to review and reports. The <strong2>envelope</strong2> beside it counts new private messages."
 msgstr "Die <strong>Glocke</strong> oben zeigt, wie viele davon neu sind. Für Moderation und Admins zählt sie auch Bearbeitungen, die zu prüfen sind, und Meldungen. Der <strong2>Umschlag</strong2> daneben zählt neue private Nachrichten."
 
@@ -2425,6 +2431,9 @@ msgstr "{domain} ist gerade nicht erreichbar, deshalb fehlen vielleicht die neue
 
 msgid "Start a topic"
 msgstr "Thema beginnen"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. To alert someone, write @ and their name, like <code>@ann</code> or <code2>@ann@example.org</code2>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Du kannst [[Links]] und den übrigen <a>Wikitext</a> verwenden. Um jemanden zu benachrichtigen, schreibe @ und den Namen, etwa <code>@ann</code> oder <code2>@ann@example.org</code2>. Kommentare sind öffentlich, stehen unter {license}, und andere Server behalten Kopien."
 
 msgid "Join in from another app"
 msgstr "Mit einer anderen App mitreden"

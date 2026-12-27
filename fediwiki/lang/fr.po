@@ -331,14 +331,17 @@ msgstr "{fresh} nouveau(x)"
 msgid "Pages and subwikis"
 msgstr "Pages et sous-wikis"
 
-msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top."
-msgstr "Rien pour l'instant. Vous verrez ici les changements et commentaires des pages que vous surveillez, et les réponses dans les sujets auxquels vous avez participé. Pour surveiller une page, utilisez l'étoile en haut."
+msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, replies in topics you've taken part in, and comments that mention you. To watch a page, use the star at its top."
+msgstr "Rien pour l'instant. Vous verrez ici les changements et commentaires des pages que vous surveillez, les réponses dans les sujets auxquels vous avez participé et les commentaires qui vous mentionnent. Pour surveiller une page, utilisez l'étoile en haut."
 
 msgid "{person} changed {title}"
 msgstr "{person} a modifié {title}"
 
 msgid "{person} replied in {value} about {title}"
 msgstr "{person} a répondu au sujet de {title} : {value}"
+
+msgid "{person} mentioned you in {value} about {title}"
+msgstr "{person} vous a mentionné dans {value} au sujet de {title}"
 
 msgid "{person} offered to run {title}, because you hadn't been here for a while"
 msgstr "{person} a proposé de reprendre {title}, car vous n'étiez pas venu ici depuis un moment"
@@ -1603,6 +1606,9 @@ msgstr "Chaque page a un onglet <strong>Discussion</strong> pour les questions e
 msgid "To hear about a page, <strong>watch</strong> it with the star at its top. You then hear about changes and comments. You also hear about replies in topics you've taken part in."
 msgstr "Pour avoir des nouvelles d'une page, <strong>surveillez-la</strong> avec l'étoile en haut. Vous êtes alors averti des changements et des commentaires. Vous l'êtes aussi des réponses dans les sujets auxquels vous avez participé."
 
+msgid "To alert someone, <b>mention</b> them in a comment: write <code>@ann</code> for someone on your own server, or <code2>@ann@example.org</code2> for someone on another Fediwiki server. If the name becomes a link, it worked. One comment can alert up to 10 people, and never those who have blocked you."
+msgstr "Pour alerter quelqu'un, <b>mentionnez</b>-le dans un commentaire : écrivez <code>@ann</code> pour quelqu'un de votre propre serveur, ou <code2>@ann@example.org</code2> pour quelqu'un d'un autre serveur Fediwiki. Si le nom devient un lien, c'est réussi. Un commentaire peut alerter jusqu'à 10 personnes, mais jamais celles qui vous ont bloqué."
+
 msgid "The <strong>bell</strong> at the top shows how many of these are new. For moderators and admins it also counts edits to review and reports. The <strong2>envelope</strong2> beside it counts new private messages."
 msgstr "La <strong>cloche</strong> en haut montre combien sont nouveaux. Pour la modération et les admins, elle compte aussi les modifications à examiner et les signalements. L'<strong2>enveloppe</strong2> à côté compte les nouveaux messages privés."
 
@@ -2425,6 +2431,9 @@ msgstr "{domain} est injoignable pour le moment, les commentaires les plus réce
 
 msgid "Start a topic"
 msgstr "Lancer un sujet"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. To alert someone, write @ and their name, like <code>@ann</code> or <code2>@ann@example.org</code2>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Vous pouvez utiliser les [[liens]] et le reste du <a>wikitexte</a>. Pour alerter quelqu'un, écrivez @ et son nom, par exemple <code>@ann</code> ou <code2>@ann@example.org</code2>. Les commentaires sont publics, sous {license}, et d'autres serveurs en gardent des copies."
 
 msgid "Join in from another app"
 msgstr "Participer depuis une autre application"

@@ -53,10 +53,10 @@ def missing(db: Session, targets: Iterable[Target]) -> set[Target]:
 
 
 def rendered(db: Session, wiki: Wiki, source: str, absolute: bool = False, edit: str = "",
-             section_links: bool = False, category_lines: bool = True, title: str = "") -> Rendered:
+             section_links: bool = False, category_lines: bool = True, title: str = "", people=None) -> Rendered:
     """Without `category_lines`, it isn't a page's text, and can't use templates either. `title` is the page's own."""
     return render(source, wiki.name, wiki.domain, files=wiki.files_url or "", absolute=absolute, edit=edit,
-                  section_links=section_links, category_lines=category_lines, title=title,
+                  section_links=section_links, category_lines=category_lines, title=title, people=people,
                   template=(lambda name: template_text(db, wiki, name)) if category_lines else None,
                   missing=lambda targets: missing(db, targets))
 

@@ -49,7 +49,9 @@ def page_changed(db: Session, page: Page, revision: Revision, old: int) -> None:
 
 
 def commented(db: Session, comment: Comment) -> None:
-    """Tell those in the topic, and those watching the page. Not about comments from before they were."""
+    """Tell those it mentions, those in the topic, and those watching the page. Not about comments from before they were."""
+    from .comments import mentioned
+    from .messages import has_blocked
     by = comment.published_at + CLOCKS_DIFFER
     told: dict[int, str] = {
         user_id: "comment" for user_id in db.scalars(select(Watch.user_id).where(
@@ -59,6 +61,9 @@ def commented(db: Session, comment: Comment) -> None:
             User, Comment.author_id == User.id).where(
             (Comment.id == comment.topic_id) | (Comment.topic_id == comment.topic_id), Comment.status == "shown",
             Comment.published_at <= by, User.local, User.deleted.is_(False))))
+    # Someone's mentions don't reach those who've blocked them.
+    told.update((who.id, "mention") for who in mentioned(db, comment)
+                if who.local and who.created_at <= by and not has_blocked(db, who, comment.author))
     told.pop(comment.author_id, None)
     for user_id, kind in told.items():
         db.add(Alert(user_id=user_id, kind=kind, page_id=comment.page_id, actor_id=comment.author_id,

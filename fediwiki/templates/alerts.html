@@ -6,11 +6,12 @@
 {% if found %}<h2>Waiting for you</h2>
 <ul class="changes">{% for w in found %}<li><a class="what" href="{{ w.path }}">{{ w.text }}</a>{% if w.fresh %} <span class="mark new">{{ w.fresh }} new</span>{% endif %}</li>{% endfor %}</ul>
 <h2>Pages and subwikis</h2>{% endif %}
-{% if not alerts %}<p>Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top.</p>{% endif %}
+{% if not alerts %}<p>Nothing yet. You'll hear here about changes and comments on pages you watch, replies in topics you've taken part in, and comments that mention you. To watch a page, use the star at its top.</p>{% endif %}
 <ul class="changes">
 {% for a in alerts %}<li>
   <div>{% if a.kind == 'change' %}{{ person(a.actor) }} changed <a class="what" href="/page/{{ a.page_id }}/diff?old={{ a.old }}&amp;new={{ a.new }}">{{ a.page.title }}</a>{% if a.new - a.old > 1 %}, {{ tr('the latest of {n} changes', n=a.new - a.old) }}{% endif %}
   {% elif a.kind == 'reply' %}{{ person(a.actor) }} replied in <a class="what" href="{{ a.comment.path }}">{{ (a.comment.topic and a.comment.topic.title) or tr('a topic') }}</a> about {{ a.page.title }}
+  {% elif a.kind == 'mention' %}{{ person(a.actor) }} mentioned you in <a class="what" href="{{ a.comment.path }}">{{ (a.comment.topic or a.comment).title or tr('a topic') }}</a> about {{ a.page.title }}
   {% elif a.kind == 'asks' %}{{ person(a.actor) }} offered to run <a class="what" href="{{ a.page.wiki.path }}">{{ a.page.wiki.title }}</a>, because you hadn't been here for a while
   {% elif a.kind == 'chosen' %}{{ person(a.actor) }} made you a moderator of <a class="what" href="/wiki/{{ a.page.wiki.handle }}/settings">{{ a.page.wiki.title }}</a>, as you offered
   {% elif a.kind == 'declined' %}{{ person(a.actor) }} turned down your offer to run <a class="what" href="/wiki/{{ a.page.wiki.handle }}/adopt">{{ a.page.wiki.title }}</a>

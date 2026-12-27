@@ -13,15 +13,16 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import alerts, spam, urls, wikis
+from . import accounts, alerts, pages, spam, urls, wikis
 from .config import settings
 from .editing import LOCK, MAX_HELD
 from .errors import ServiceError
 from .lang import tr
 from .models import Comment, Page, User, Wiki, utcnow
-from .wikitext import clean_line, normalize_text
+from .wikitext import Rendered, clean_line, normalize_text
 
 MAX_BYTES = 20_000
+MAX_MENTIONS = 10                # people one comment can alert
 POLICIES = {
     "wikis": "People on Fediwiki servers",
     "anyone": "Anyone on the Fediverse: public replies from Mastodon and other software show here too",
@@ -65,6 +66,24 @@ def topics(db: Session, page: Page, user: User | None) -> list[Topic]:
             found[c.topic_id].replies.append(c)
     return sorted((t for t in found.values() if visible(t.start) or (t.start.status == "removed" and t.replies)),
                   key=lambda t: (t.latest.published_at, t.latest.id), reverse=True)
+
+
+def rendered(db: Session, comment: Comment, absolute: bool = False) -> Rendered:
+    """What it says, with the people it mentions. @name is someone on its author's server, wherever it's read."""
+    author = comment.author
+
+    def person(name: str, domain: str) -> User | None:
+        who = accounts.find_handle(db, f"{name}@{domain or author.domain}")
+        return None if who is None or who.deleted or who.anonymous or who.is_bot else who
+    return pages.rendered(db, comment.page.wiki, comment.source, absolute=absolute, category_lines=False,
+                          people=None if comment.outside or author is None else person)
+
+
+def mentioned(db: Session, comment: Comment) -> list[User]:
+    """The people to tell. Naming many at once doesn't reach them all."""
+    if "@" not in comment.source:
+        return []
+    return [who for who in rendered(db, comment).mentions if who.id != comment.author_id][:MAX_MENTIONS]
 
 
 def count(db: Session, page: Page) -> int:

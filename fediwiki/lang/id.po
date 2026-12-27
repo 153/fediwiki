@@ -327,14 +327,17 @@ msgstr "{fresh} baru"
 msgid "Pages and subwikis"
 msgstr "Halaman dan subwiki"
 
-msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, and replies in topics you've taken part in. To watch a page, use the star at its top."
-msgstr "Belum ada apa-apa. Di sini Anda akan diberi tahu tentang perubahan dan komentar di halaman yang Anda pantau, serta balasan di topik yang Anda ikuti. Untuk memantau halaman, gunakan bintang di bagian atasnya."
+msgid "Nothing yet. You'll hear here about changes and comments on pages you watch, replies in topics you've taken part in, and comments that mention you. To watch a page, use the star at its top."
+msgstr "Belum ada apa-apa. Di sini Anda akan diberi tahu tentang perubahan dan komentar di halaman yang Anda pantau, balasan di topik yang Anda ikuti, dan komentar yang menyebut Anda. Untuk memantau halaman, gunakan bintang di bagian atasnya."
 
 msgid "{person} changed {title}"
 msgstr "{person} mengubah {title}"
 
 msgid "{person} replied in {value} about {title}"
 msgstr "{person} membalas dalam {value} tentang {title}"
+
+msgid "{person} mentioned you in {value} about {title}"
+msgstr "{person} menyebut Anda dalam {value} tentang {title}"
 
 msgid "{person} offered to run {title}, because you hadn't been here for a while"
 msgstr "{person} menawarkan diri mengelola {title}, karena Anda sudah lama tidak ke sini"
@@ -1589,6 +1592,9 @@ msgstr "Setiap halaman punya tab <strong>Diskusi</strong> untuk pertanyaan dan p
 msgid "To hear about a page, <strong>watch</strong> it with the star at its top. You then hear about changes and comments. You also hear about replies in topics you've taken part in."
 msgstr "Untuk mendapat kabar tentang suatu halaman, <strong>pantau</strong> dengan bintang di bagian atasnya. Anda lalu diberi tahu tentang perubahan dan komentar. Anda juga diberi tahu tentang balasan di topik yang Anda ikuti."
 
+msgid "To alert someone, <b>mention</b> them in a comment: write <code>@ann</code> for someone on your own server, or <code2>@ann@example.org</code2> for someone on another Fediwiki server. If the name becomes a link, it worked. One comment can alert up to 10 people, and never those who have blocked you."
+msgstr "Untuk memberi tahu seseorang, <b>sebut</b> namanya dalam komentar: tulis <code>@ann</code> untuk orang di server Anda sendiri, atau <code2>@ann@example.org</code2> untuk orang di server Fediwiki lain. Jika namanya menjadi tautan, berarti berhasil. Satu komentar bisa memberi tahu paling banyak 10 orang, dan tidak pernah orang yang memblokir Anda."
+
 msgid "The <strong>bell</strong> at the top shows how many of these are new. For moderators and admins it also counts edits to review and reports. The <strong2>envelope</strong2> beside it counts new private messages."
 msgstr "<strong>Lonceng</strong> di atas menunjukkan berapa banyak yang baru. Bagi moderator dan admin, lonceng juga menghitung suntingan yang perlu ditinjau dan laporan. <strong2>Amplop</strong2> di sampingnya menghitung pesan pribadi baru."
 
@@ -2407,6 +2413,9 @@ msgstr "{domain} sedang tidak bisa dihubungi, jadi komentar terbaru mungkin belu
 
 msgid "Start a topic"
 msgstr "Mulai topik"
+
+msgid "You can use [[links]] and the rest of <a>wiki text</a>. To alert someone, write @ and their name, like <code>@ann</code> or <code2>@ann@example.org</code2>. Comments are public, under {license}, and other servers keep copies."
+msgstr "Anda bisa memakai [[tautan]] dan <a>teks wiki</a> lainnya. Untuk memberi tahu seseorang, tulis @ dan namanya, seperti <code>@ann</code> atau <code2>@ann@example.org</code2>. Komentar bersifat publik, di bawah {license}, dan server lain menyimpan salinannya."
 
 msgid "Join in from another app"
 msgstr "Ikut serta dari aplikasi lain"

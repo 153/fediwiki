@@ -380,8 +380,8 @@ class Watch(Base):
 
 
 class Alert(Base):
-    """kind: change (to a watched page), comment (on a watched page) or reply (in a topic they're in); or about a
-    subwiki, whose front page it names: asks (someone offers to run it), chosen or declined (the answer to them)."""
+    """kind: change (to a watched page), comment (on a watched page), reply (in a topic they're in) or
+    mention (of them, in a comment); or about a subwiki, whose front page it names: asks (someone offers to run it), chosen or declined (the answer to them)."""
     __tablename__ = "alerts"
     __table_args__ = (Index("ix_alerts_user", "user_id", "seen"),)
 

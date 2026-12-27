@@ -254,6 +254,7 @@ class Rendered:
     links: list[Target] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list)          # names of the pictures it shows
+    mentions: list = field(default_factory=list)            # the people it names, as `people` gave them
     templates: list[str] = field(default_factory=list)      # titles of those it uses, also inside others and missing ones
     redirect: Target | None = None
 
@@ -335,10 +336,44 @@ def _wikilink(state: StateInline, silent: bool) -> bool:
     return True
 
 
+_MENTION_RE = re.compile(r"@([a-z0-9_]+(?:[.-][a-z0-9_]+)*)(?:@([a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d+)?))?", re.I)
+
+
+def _mention(state: StateInline, silent: bool) -> bool:
+    """@ann or @ann@example.org, in a comment. Only someone we know becomes a link, so that other uses of @ stay as they are."""
+    people = state.env.get("people")
+    if people is None or state.linkLevel > 0 or state.src[state.pos] != "@" \
+            or (state.pos and re.match(r"[\w@/.]", state.src[state.pos - 1]) and state.src[state.pos - 1] != "_"):
+        return False
+    m = _MENTION_RE.match(state.src, state.pos, state.posMax)
+    if not m:
+        return False
+    name, domain, end = m[1], m[2] or "", m.end()
+    person = people(name, domain)
+    if person is None and not domain and name.endswith("_"):         # the end of _emphasis_
+        name = name.rstrip("_")
+        person, end = people(name, "") if name else None, m.start() + 1 + len(name)
+    if person is None:
+        return False
+    if not silent:
+        token = state.push("mention", "", 0)
+        token.meta = {"person": person, "label": state.src[state.pos:end]}
+        if person not in state.env["mentions"]:
+            state.env["mentions"].append(person)
+    state.pos = end
+    return True
+
+
+def _render_mention(renderer, tokens, idx, options, env) -> str:
+    person, label = tokens[idx].meta["person"], tokens[idx].meta["label"]
+    href = (person.url or person.ap_id) if env["absolute"] else f"/u/{person.handle}"
+    return f'<a class="mention" href="{html.escape(href)}" title="@{html.escape(person.username)}@{html.escape(person.domain)}">{html.escape(label)}</a>'
+
+
 def _with_label(state: StateInline, token, label: str) -> None:
     """A link's own text can be struck through or emphasised. Addresses in it aren't links, and templates there are just
     what's written: they're only filled in the page's own text."""
-    env = {key: value for key, value in state.env.items() if key != "filler"}
+    env = {key: value for key, value in state.env.items() if key not in ("filler", "people")}
     env.update(links=[], categories=[])
     parsed: list = []
     state.md.inline.parse(label, state.md, env, parsed)
@@ -476,6 +511,7 @@ def _parser() -> MarkdownIt:
     md.linkify.set({"fuzzy_link": False, "fuzzy_email": False, "fuzzy_ip": False})
     md.inline.ruler.at("linkify", _linkify)
     md.inline.ruler.before("link", "wikilink", _wikilink)
+    md.inline.ruler.before("link", "mention", _mention)
     md.block.ruler.before("heading", "category", _category_line, {"alt": ["paragraph", "reference", "blockquote", "list"]})
     blocks.add_to(md)
     transclude.add_to(md)
@@ -483,6 +519,7 @@ def _parser() -> MarkdownIt:
     md.add_render_rule("wikilink", _render_wikilink)
     md.add_render_rule("categorylink", _render_categorylink)
     md.add_render_rule("wikifile", _render_file)
+    md.add_render_rule("mention", _render_mention)
     md.add_render_rule("image", _render_image)
     md.add_render_rule("softbreak", _render_softbreak)
     md.add_render_rule("link_open", _render_link_open)
@@ -513,7 +550,7 @@ def _inline_text(token, written: bool = False) -> str:
             parts.append(t.content if written else f"{{{{{template_of(t.meta['title'])}}}}}")
         elif t.type in ("text", "code_inline", "maths"):
             parts.append(t.content)
-        elif t.type in ("wikilink", "categorylink"):
+        elif t.type in ("wikilink", "categorylink", "mention"):
             parts.append(t.meta["label"])
         elif t.type in ("softbreak", "hardbreak"):
             parts.append(" ")
@@ -540,7 +577,8 @@ def _headings(tokens) -> Iterator[tuple[int, str, str]]:
 
 def render(source: str, name: str, domain: str, *, files: str = "", edit: str = "", section_links: bool = False,
            missing: Callable[[Iterable[Target]], set[Target]] | None = None, absolute: bool = False,
-           category_lines: bool = True, title: str = "", template: Callable[[str], str | None] | None = None) -> Rendered:
+           category_lines: bool = True, title: str = "", template: Callable[[str], str | None] | None = None,
+           people: Callable[[str, str], object | None] | None = None) -> Rendered:
     """Render a page of the subwiki `name`@`domain`.
 
     `missing` picks out the links whose pages don't exist. `absolute` writes full addresses, for
@@ -548,6 +586,7 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
     `section_links` adds a link to each section, for copying. Without `category_lines`, "Category: History" is
     ordinary text, as it should be in a comment. `title` is the page's own, and `template` gives the text of the
     template with a title, or None. Without it, {{Bread}} is ordinary text.
+    `people` gives the User that @name or @name@server means, or None. Without it, those are ordinary text too.
     """
     out = Rendered()
 
@@ -564,7 +603,7 @@ def render(source: str, name: str, domain: str, *, files: str = "", edit: str = 
 
     env: dict = {"absolute": absolute, "title": title, "category": category, "picture": picture, "category_lines": category_lines, "name": name, "domain": domain, "files": files, "links": out.links,
                  "categories": out.categories, "href": href, "missing": set(), "edit": edit,
-                 "shown_files": out.files, "self": title_key(title) if title else ""}
+                 "shown_files": out.files, "people": people, "mentions": out.mentions, "self": title_key(title) if title else ""}
     if template is not None:
         env["filler"] = transclude.Filler(template, title, env["self"])
     if m := _REDIRECT_RE.match(source):

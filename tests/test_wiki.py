@@ -679,6 +679,46 @@ def test_talk(people, make_client):
     assert bob.post(talk, source="Back again.", title="Me").status_code == 403
 
 
+def test_mentions(people):
+    ann, bob, cat = people("ann"), people("bob"), people("cat")
+    w = ann.wiki("mentions")
+    ann.write(w, "Bread", "Not in pages: @" + bob.name)
+    talk = f"/page/{page_of(w, 'Bread').id}/talk"
+    link = f'<a class="mention" href="/u/{bob.name}" title="@{bob.name}@testserver">@{bob.name}</a>'
+    assert 'class="mention"' not in ann.get(f"/w/{w}/Bread") and "about pages" not in bob.get("/")
+    ann.post(talk, title="Salt?", source=f"@{bob.name}, _@{bob.name}_ and @{bob.name}@testserver: how much? @nobody_here x@{cat.name} `@{cat.name}` "
+                                         f"[@{cat.name}](https://example.com) @{ann.name}")
+    html = ann.get(talk)
+    assert html.count(link) == 2 and f"<em>{link}</em>" in html and f">@{bob.name}@testserver</a>" in html
+    assert f'href="/u/{cat.name}"' not in html and 'href="/u/nobody_here"' not in html
+    assert "1 about pages" in bob.get("/") and "about pages" not in cat.get("/") and "about pages" not in ann.get("/")
+    alerts = bob.get("/alerts")
+    assert "mentioned you in" in alerts and ">Salt?</a>" in alerts
+    # In a topic they're in, it's one alert, and says the more important thing.
+    topic = comments_on(page_of(w, "Bread").id)[0]
+    ann.post(f"/messages/{cat.name}", text="Hi")
+    bob.post(talk, source="A pinch.", topic=topic.id)
+    ann.post(talk, source=f"Thanks @{bob.name.upper()}", topic=topic.id)
+    assert "1 about pages" in bob.get("/") and bob.get("/alerts").count("mentioned you in") == 2
+    # Not from someone they've blocked.
+    assert cat.post(f"/messages/{ann.name}/block").status_code == 303
+    ann.post(talk, source=f"@{cat.name}?", topic=topic.id)
+    assert "about pages" not in cat.get("/")
+    bob.post(talk, source=f"@{cat.name}?", topic=topic.id)
+    assert "1 about pages" in cat.get("/")
+
+
+def test_mentions_wait_for_review(people):
+    ann, bob, cat = people("ann"), people("bob"), people("cat")
+    w = ann.wiki("mentionheld", "reviewNewcomers")
+    ann.write(w, "Bread", "x")
+    page = page_of(w, "Bread")
+    bob.post(f"/page/{page.id}/talk", title="Hello", source=f"@{cat.name} look")
+    assert "about pages" not in cat.get("/")
+    ann.post(f"/comments/{comments_on(page.id)[0].id}/approve")
+    assert "1 about pages" in cat.get("/")
+
+
 def test_random_page(people):
     ann = people("ann")
     w = ann.wiki("randomly")

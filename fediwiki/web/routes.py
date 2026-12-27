@@ -1352,7 +1352,7 @@ def review(request: Request, user: User = Depends(require_user), db: Session = D
     edits = wikis.held_edits(db, mine)
     anonymity.reveal_edits(db, user, edits)
     return render(request, "review.html", user, edits=edits, moderates=bool(mine),
-                  comments=[(c, pages.rendered(db, c.page.wiki, c.source, category_lines=False).html) for c in comments.held(db, mine)],
+                  comments=[(c, comments.rendered(db, c).html) for c in comments.held(db, mine)],
                   forks=forks.held(db, wikis.moderated_by(db, user)),
                   known={e.id: wikis.accepted_edits(db, e.wiki, e.author) for e in edits if not e.credited.anonymous or e.writer})
 
@@ -1395,7 +1395,7 @@ def _talk(request: Request, db: Session, page: Page, user: User | None, status: 
             unreachable = True
         page = _live_page(db, page_id)
     found = comments.topics(db, page, user)
-    html = {c.id: pages.rendered(db, wiki, c.source, category_lines=False).html for t in found for c in (t.start, *t.replies) if c.status != "removed"}
+    html = {c.id: comments.rendered(db, c).html for t in found for c in (t.start, *t.replies) if c.status != "removed"}
     return render(request, "talk.html", user, status=status, page=page, topics=found, html=html, error=error, draft=draft,
                   title=title, answering=topic, unreachable=unreachable,
                   review=user is not None and wiki.local and comments.needs_review(db, wiki, user),

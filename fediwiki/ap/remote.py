@@ -851,6 +851,12 @@ def mark_shown(db: Session, comment: Comment) -> None:
         outbound.tell_outside(db, comment)
 
 
+def _mentions_us(data: dict) -> bool:
+    """Whether a comment is for someone here. Who it is, and whether they're told, is decided from its text."""
+    return any(isinstance(tag, dict) and tag.get("type") == "Mention" and urls.is_local(text_of(tag.get("href")))
+               for tag in as_list(data.get("tag"))[:50])
+
+
 def store_comment(db: Session, wiki: Wiki, data: dict) -> Comment | None:
     """Keep a comment that the subwiki's server shows. It may live on another server: the subwiki's is
     believed for what's on the talk page, and the author's is asked later whether they wrote it."""
@@ -869,6 +875,8 @@ def store_comment(db: Session, wiki: Wiki, data: dict) -> Comment | None:
     if urls.is_local(ap_id):
         raise FetchError("nobody here wrote that comment")
     page = db.scalar(select(Page).where(Page.ap_id == id_of(data.get("page")), Page.wiki_id == wiki.id))
+    if page is None and _mentions_us(data) and urls.host_of(id_of(data.get("page"))) == urls.host_of(wiki.ap_id):
+        page = store_page(db, wiki, fetch(db, id_of(data.get("page")) or ""))     # so there's something to show them
     if page is None:
         return None                                      # we don't have the page; its talk page comes with it
     text = comment_text(data)
