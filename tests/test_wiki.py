@@ -2004,6 +2004,35 @@ def test_subwiki_subdomains(people, monkeypatch):
         assert s.scalar(select(Wiki.ap_id).where(Wiki.name == w)) == f"http://testserver/w/{w}"
 
 
+def test_to_the_subdomain(people, monkeypatch):
+    from fediwiki.config import settings
+    ann = people("ann")
+    w, other = ann.wiki("sentto"), ann.wiki("sent_to")
+    ann.write(w, "Café au lait", "x\n\nCategory: Drinks")
+    ann.write(w, "search", "x")
+    ann.write(other, "Tea", "x")
+    html, own = {"accept": "text/html,application/xhtml+xml,*/*;q=0.8"}, f"http://{w}.testserver"
+
+    def sent(path, headers=html):
+        r = ann.c.get(path, headers=headers)
+        return r.headers["location"] if r.status_code == 307 else r.status_code
+    page = f"/w/{w}/Caf%C3%A9_au_lait"
+    assert sent(page) == 200                                                # off
+    monkeypatch.setattr(settings, "wiki_subdomains", True)
+    assert sent(page) == f"{own}/Caf%C3%A9_au_lait" and sent(f"{page}?a=b%20c") == f"{own}/Caf%C3%A9_au_lait?a=b%20c"
+    assert sent(f"/w/{w}") == f"{own}/" and sent(f"/w/{w}/search") == f"{own}/w/{w}/search"
+    assert sent(f"/wiki/{w}/category/Drinks") == f"{own}/wiki/{w}/category/Drinks"
+    r = ann.c.get("/Caf%C3%A9_au_lait", headers=html | {"host": f"{w}.testserver"})     # and it stays there
+    assert r.status_code == 200 and f'rel="canonical" href="{own}/Caf%C3%A9_au_lait"' in r.text
+    assert ann.c.get(f"/w/{w}/search", headers=html | {"host": f"{w}.testserver"}).status_code == 200
+    # Not what other servers ask for, what has no address of its own, or the site's other pages.
+    r = ann.c.get(f"/w/{w}", headers={"accept": "application/activity+json"})
+    assert r.status_code == 200 and r.json()["id"] == f"http://testserver/w/{w}"
+    assert sent(page, {"accept": "application/activity+json, text/html;q=0.1"}) != f"{own}/Caf%C3%A9_au_lait"
+    assert sent(f"/w/{other}/Tea") == 200 and sent("/w/nothere/Tea") == 404
+    assert sent(f"/wiki/{w}/recent") == 200 and sent("/about") == 200
+
+
 def test_subdomain_cookies(monkeypatch):
     import asyncio
     from fediwiki.config import settings

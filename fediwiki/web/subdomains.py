@@ -1,6 +1,7 @@
 """Each subwiki at its own address, like philosophy.example.org, if wiki_subdomains is on.
 
-Only for reading and using the site: ActivityPub ids stay on base_url, so nothing changes for other servers.
+Only for reading and using the site: ActivityPub ids stay on base_url, so nothing changes for other servers. A browser
+that opens one of its pages on base_url is sent on to the subwiki's address.
 On a subwiki's address, / is its front page and /Some_page one of its pages; every other address of the site
 works there too. Links in the pages it sends are shortened to match, and cookies are shared with the main
 address, so people stay logged in.
@@ -9,10 +10,11 @@ address, so people stay logged in.
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from sqlalchemy import select
 
+from ..ap import wants_activitypub
 from ..config import settings
 from ..db import SessionLocal
 from ..models import Wiki
@@ -96,6 +98,8 @@ class Subdomains:
         headers = dict(scope["headers"])
         name = _name_in(headers.get(b"host", b"").decode("latin-1"))
         if name is None:
+            if there := _elsewhere(scope, headers):
+                return await _redirect(send, there)
             return await self.app(scope, receive, _sharing_cookies(send))
         if not _is_subwiki(name):
             return await _redirect(send, settings.base_url + scope["path"] + _query(scope))
@@ -106,6 +110,21 @@ class Subdomains:
         await self.app(scope, receive, _shortening(_sharing_cookies(send), name, _taken))
 
 
+def _elsewhere(scope, headers: dict[bytes, bytes]) -> str:
+    """Where to send a browser that opens a subwiki's page on the site's main address, or "". Only browsers, which ask for
+    HTML: for other servers these addresses are ids, and what they ask for is here."""
+    accept = headers.get(b"accept", b"").decode("latin-1")
+    if scope["method"] not in ("GET", "HEAD") or "text/html" not in accept.lower() or wants_activitypub(accept) \
+            or headers.get(b"host", b"").decode("latin-1").lower() != urlsplit(settings.base_url).netloc.lower():
+        return ""
+    path = (scope.get("raw_path") or quote(scope["path"]).encode()).decode("latin-1").split("?", 1)[0]
+    m = re.match(r"/w/([a-z0-9]{2,32})(?=/|$)|/wiki/([a-z0-9]{2,32})/(?:category|file)/", path)     # none with "_": see own_address
+    if not m or not _is_subwiki(name := m[1] or m[2]):
+        return ""
+    site = urlsplit(settings.base_url)
+    return f"{site.scheme}://{name}.{site.netloc}{_short_location(path, name, _taken)}{_query(scope)}"
+
+
 def _query(scope) -> str:
     query = scope.get("query_string", b"").decode("latin-1")
     return f"?{query}" if query else ""
@@ -113,7 +132,7 @@ def _query(scope) -> str:
 
 async def _redirect(send, location: str) -> None:
     await send({"type": "http.response.start", "status": 307,
-                "headers": [(b"location", location.encode()), (b"content-length", b"0")]})
+                "headers": [(b"location", location.encode()), (b"content-length", b"0"), (b"vary", b"Accept")]})
     await send({"type": "http.response.body", "body": b""})
 
 

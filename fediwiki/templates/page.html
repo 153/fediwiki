@@ -1,7 +1,7 @@
 {% extends "wiki.html" %}
 {% from "macros.html" import token, when, person, edit_state %}
 {% block title %}{{ wiki.title if is_home else page.title ~ ' · ' ~ wiki.title }}{% endblock %}
-{% block wiki_head %}<link rel="canonical" href="{{ home_url(page) }}"><link rel="alternate" type="application/activity+json" href="{{ page.ap_id }}">{% endblock %}
+{% block wiki_head %}{% set own = wiki_link(wiki, page.path) %}<link rel="canonical" href="{{ own if own.startswith("http") else home_url(page) }}"><link rel="alternate" type="application/activity+json" href="{{ page.ap_id }}">{% endblock %}
 {% block content %}
 {% set tab = 'read' %}{% include "page_tabs.html" %}
 {% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now. This is the copy from {{ page.fetched_at|day }}.</p>{% endif %}
