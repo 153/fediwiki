@@ -474,6 +474,7 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
 }
 
 /* ---- on paper, or as a PDF: only the page itself, in dark ink ---- */
+@page { margin: 2cm; }
 @media print {
   :root { color-scheme: light !important; --page: #fff !important; --sheet: #fff !important; --ink: #000 !important; }
   .skip, #menu-open, header.site, footer.site, .side, .tabs, .flash, .mod, .on-screen, .lightbox, .toc:not([open]), .text .navbox { display: none !important; }
