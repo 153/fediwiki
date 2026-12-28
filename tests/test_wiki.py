@@ -2104,3 +2104,14 @@ def test_subdomain_cookies(monkeypatch):
     assert b"fediwiki_session=abc; path=/; Domain=wiki.example.org" in cookies
     assert b"theme=moss; Domain=wiki.example.org" in cookies
     assert any(c.startswith(b'fediwiki_session=""; Max-Age=0') for c in cookies)   # the old one, for this address only
+
+
+def test_print_button(people):
+    ann = people("ann")
+    w = ann.wiki("printed")
+    ann.write(w, "Bread", "Flour and water")
+    page = page_of(w, "Bread")
+    read = people("bob").get(f"/w/{w}/Bread")
+    assert 'class="print"' in read and re.search(rf'class="on-paper">[^<]*http[^<]*/w/{w}/Bread</p>', read)
+    for other in ("talk", "history", "edit"):
+        assert 'class="print"' not in ann.get(f"/page/{page.id}/{other}")

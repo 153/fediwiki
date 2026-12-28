@@ -181,8 +181,10 @@ footer.site a { color: inherit; }
 .narrow-only { display: none; }
 .tabs nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-bottom: -1px; }
 .tabs .count { font-size: .8rem; background: var(--wash); color: var(--ink); border-radius: 1rem; padding: .05rem .45rem; }
-.watch { display: inline-flex; padding: .25rem; background: none; border-color: transparent; color: var(--faint); }
-.watch:hover { color: var(--link); filter: none; } .watch.on { color: var(--link); } .watch.on svg { fill: currentColor; }
+.on-paper { display: none; }
+.page-tools { display: flex; gap: .2rem; } .print[hidden] { display: none; }
+:is(.watch, .print) { display: inline-flex; padding: .25rem; background: none; border-color: transparent; color: var(--faint); }
+:is(.watch, .print):hover { color: var(--link); filter: none; } .watch.on { color: var(--link); } .watch.on svg { fill: currentColor; }
 .tabs { display: flex; justify-content: space-between; align-items: start; gap: .6rem; border-bottom: 1px solid var(--rule); margin-bottom: 1.4rem; }
 .tabs a { padding: .1rem 0 .5rem; text-decoration: none; color: var(--faint); border-bottom: 2px solid transparent; }
 .tabs a:hover { color: var(--ink); }
@@ -469,4 +471,21 @@ form.inline { display: flex; gap: .4rem; flex-wrap: wrap; }
   .figure.right, .figure.left { float: none; margin: 1rem auto; } .text .infobox { float: none; width: 100%; max-width: 100%; margin: 0 0 1.1rem; }
   /* The page goes from edge to edge. */
   article { margin: 0 -1.1rem; padding: 1.1rem; border-width: 1px 0; border-radius: 0; } .tabs:has(+ article) { margin-bottom: 0; border: 0; } .section-link { padding: .5em .15em; } article h1 { font-size: 1.75rem; } .text { font-size: 1.05rem; }
+}
+
+/* ---- on paper, or as a PDF: only the page itself, in dark ink ---- */
+@media print {
+  :root { color-scheme: light !important; --page: #fff !important; --sheet: #fff !important; --ink: #000 !important; }
+  .skip, #menu-open, header.site, footer.site, .side, .tabs, .flash, .mod, .on-screen, .lightbox, .toc:not([open]), .text .navbox { display: none !important; }
+  .on-paper { display: block; overflow-wrap: anywhere; }
+  body, .frame.with-side { display: block; } .frame { max-width: none; padding: 0; }
+  article { margin: 0; padding: 0; border: 0; }
+  .text { font-size: 11pt; line-height: 1.5; } .text > *, .page-foot, .categories { max-width: none !important; }
+  .page-foot, .categories { font-size: 9pt; }
+  /* What scrolls sideways on a screen is cut off on paper. */
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; } .text table:not(.infobox) { display: table; } .maths { overflow: visible; }
+  /* Paper is as narrow as a small screen, but has room for these beside the text. */
+  .figure.right, .text .infobox { float: right; margin: .3rem 0 1rem 1.6rem; } .figure.left { float: left; margin: .3rem 1.6rem 1rem 0; }
+  .text .infobox { width: 17rem; max-width: 45%; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; } tr, .figure, .infobox, .gallery li, blockquote { break-inside: avoid; }
 }

@@ -84,6 +84,21 @@ document.addEventListener("click", (e) => {
   showLarge(img, link);
 });
 
+// Print the page, or save it as a PDF. Pictures further down may not have been loaded yet, so wait a moment for them.
+const printer = document.querySelector("button.print");
+if (printer) {
+  printer.hidden = false;
+  printer.addEventListener("click", async () => {
+    printer.disabled = true;
+    const pictures = [...document.querySelectorAll("article img")];
+    for (const img of pictures) img.loading = "eager";
+    const loaded = Promise.all(pictures.map((img) => img.complete || new Promise((done) => { img.onload = img.onerror = done; })));
+    await Promise.race([loaded, new Promise((done) => setTimeout(done, 5000))]);
+    printer.disabled = false;
+    window.print();
+  });
+}
+
 // The envelope and bell, on a page that stays open.
 const signs = document.querySelectorAll("[data-count]");
 if (signs.length) {

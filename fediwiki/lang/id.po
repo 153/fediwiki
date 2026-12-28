@@ -1565,6 +1565,9 @@ msgstr "Gambar juga bisa masuk kategori: buka gambarnya, pilih “Sunting”, da
 msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
 msgstr "“Semua halaman” juga mencantumkan halaman yang tidak ditautkan dari mana pun, dan tautan ke halaman yang belum ditulis siapa pun."
 
+msgid "To print a page, choose the printer at its top. To get a PDF, choose “Save as PDF” in place of a printer in the window that opens. Only the page itself is printed, without the menus around it."
+msgstr "Untuk mencetak halaman, pilih gambar printer di bagian atasnya. Untuk mendapatkan PDF, pilih “Simpan sebagai PDF” sebagai ganti printer di jendela yang terbuka. Hanya halaman itu sendiri yang dicetak, tanpa menu di sekitarnya."
+
 msgid "Editing with others"
 msgstr "Menyunting bersama orang lain"
 
@@ -2133,6 +2136,9 @@ msgstr[0] "{n} halaman menautkan ke sana"
 # ---- page_tabs.html
 msgid "Links here"
 msgstr "Pranala balik"
+
+msgid "Print this page, or save it as a PDF"
+msgstr "Cetak halaman ini, atau simpan sebagai PDF"
 
 msgid "You're watching this page. Click to stop"
 msgstr "Anda memantau halaman ini. Klik untuk berhenti"

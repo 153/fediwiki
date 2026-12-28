@@ -5,11 +5,11 @@
 {% block content %}
 {% set tab = 'read' %}{% include "page_tabs.html" %}
 {% if unreachable %}<p class="notice warn">{{ wiki.domain }} can't be reached right now. This is the copy from {{ page.fetched_at|day }}.</p>{% endif %}
-{% if abandoned and not moderator %}<p class="notice">Nobody is looking after this subwiki at the moment. <a href="/wiki/{{ wiki.handle }}/adopt">Would you like to run it?</a></p>{% endif %}
-{% for e in mine %}<p class="notice"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
+{% if abandoned and not moderator %}<p class="notice on-screen">Nobody is looking after this subwiki at the moment. <a href="/wiki/{{ wiki.handle }}/adopt">Would you like to run it?</a></p>{% endif %}
+{% for e in mine %}<p class="notice on-screen"><a href="/edits/{{ e.id }}">Your edit of {{ e.published_at|ago }}</a>: {{ edit_state(e) }}</p>{% endfor %}
 <article>
   <h1>{{ wiki.title if is_home else tr('Category: {category}', category=category) if category else picture or page.title }}</h1>
-  {% if picture %}{% include "file_top.html" %}{% if not page.revision.source %}<p>Nobody has described this picture yet. <a href="/page/{{ page.id }}/edit">Add a description or categories</a></p>{% endif %}{% endif %}
+  {% if picture %}{% include "file_top.html" %}{% if not page.revision.source %}<p class="on-screen">Nobody has described this picture yet. <a href="/page/{{ page.id }}/edit">Add a description or categories</a></p>{% endif %}{% endif %}
   {% if page.fork_of %}<p class="from">Forked from <a href="/page/{{ page.id }}/original">{{ page.fork_title }}</a> in !{{ page.fork_wiki }}, version {{ page.fork_number }}. <a href="/page/{{ page.id }}/compare?to={{ page.fork_of|urlencode }}">Compare</a></p>{% endif %}
   {% if came_from %}<p class="from">You came here from “{{ came_from }}”.</p>{% endif %}
   {% if out.redirect %}<p class="notice">This page only points to <a href="{{ out.redirect.path() }}">{{ out.redirect.title or out.redirect.name }}</a>.</p>{% endif %}
@@ -33,7 +33,8 @@
     {% else %}Last changed {{ when(page.updated_at) }}.{% endif %}
     Text: <a href="{{ page.revision.license }}" rel="license noopener">{{ page.revision.license|license_name }}</a>.
     {% if not wiki.local %}<a href="{{ home_url(page) }}" rel="noopener">This page on {{ wiki.domain }}</a>.{% endif %}</p>
-  <p><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a>{% if not picture %} · <a href="/page/{{ page.id }}/fork">Fork this page</a>{% endif %}</p>
+  {% set own = wiki_link(wiki, page.path) %}<p class="on-paper">{{ wiki.title }}, {{ own if own.startswith("http") else home_url(page) }}</p>
+  <p class="on-screen"><a href="/page/{{ page.id }}/versions">Other versions{% if version_count %} ({{ version_count }}){% endif %}</a>{% if not picture %} · <a href="/page/{{ page.id }}/fork">Fork this page</a>{% endif %}</p>
   {% if moderator %}
   <details class="mod"><summary>Moderate this page</summary>
     <form method="post" action="/page/{{ page.id }}/protect">{{ token(csrf) }}

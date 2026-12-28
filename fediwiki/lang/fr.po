@@ -1579,6 +1579,9 @@ msgstr "Les images aussi peuvent être dans des catégories : ouvrez l'image, ch
 msgid "“All pages” lists pages that nothing links to, and links to pages nobody has written yet."
 msgstr "« Toutes les pages » liste aussi les pages vers lesquelles rien ne mène, et les liens vers des pages que personne n'a encore écrites."
 
+msgid "To print a page, choose the printer at its top. To get a PDF, choose “Save as PDF” in place of a printer in the window that opens. Only the page itself is printed, without the menus around it."
+msgstr "Pour imprimer une page, choisissez l'imprimante en haut de celle-ci. Pour obtenir un PDF, choisissez « Enregistrer au format PDF » à la place d'une imprimante dans la fenêtre qui s'ouvre. Seule la page elle-même est imprimée, sans les menus qui l'entourent."
+
 msgid "Editing with others"
 msgstr "Modifier à plusieurs"
 
@@ -2151,6 +2154,9 @@ msgstr[1] "{n} pages y mènent"
 # ---- page_tabs.html
 msgid "Links here"
 msgstr "Pages liées"
+
+msgid "Print this page, or save it as a PDF"
+msgstr "Imprimer cette page ou l'enregistrer en PDF"
 
 msgid "You're watching this page. Click to stop"
 msgstr "Vous surveillez cette page. Cliquez pour arrêter"

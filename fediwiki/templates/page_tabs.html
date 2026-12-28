@@ -6,7 +6,8 @@
   <a href="/page/{{ page.id }}/history"{% if tab == 'history' %} aria-current="page"{% endif %}>History</a>
   {% if not page.deleted %}<a href="/page/{{ page.id }}/links"{% if tab == 'links' %} aria-current="page"{% endif %}><span class="wide-only">Links here</span><span class="narrow-only">Links</span></a>{% endif %}
 </nav>
+<div class="page-tools">{% if tab == 'read' and not page.deleted %}<button type="button" class="print" title="Print this page, or save it as a PDF" aria-label="Print this page, or save it as a PDF" hidden>{{ icon("print") }}</button>{% endif %}
 {% if user and not page.deleted %}<form method="post" action="/page/{{ page.id }}/watch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ page.path if tab == 'edit' else here }}">
   {% if watching %}<button class="watch on" name="stop" value="1" title="You're watching this page. Click to stop" aria-label="Stop watching this page">{{ icon("star") }}</button>
-  {% else %}<button class="watch" title="Watch this page: get an alert when it changes or someone comments" aria-label="Watch this page">{{ icon("star") }}</button>{% endif %}</form>{% endif %}
+  {% else %}<button class="watch" title="Watch this page: get an alert when it changes or someone comments" aria-label="Watch this page">{{ icon("star") }}</button>{% endif %}</form>{% endif %}</div>
 </div>
